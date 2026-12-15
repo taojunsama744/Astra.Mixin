@@ -4,6 +4,10 @@ name: Verify Astra Mixin
 permissions:
   contents: read
 
+env:
+  # Test fixtures include non-ASCII paths, including in redirected Windows logs.
+  PYTHONUTF8: "1"
+
 jobs:
   verify:
     strategy:

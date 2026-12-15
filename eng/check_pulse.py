@@ -121,7 +121,7 @@ def check(opt, work):
     if verifier:
         require(all(str(name.name) in success.stdout for name in (app, *map(sample, MODS))) and
                 "Astra.Mixin.dll" in success.stdout, "not every staged DLL was verified")
-        print(success.stdout.strip())
+        print("PASS ILVerify checked every staged DLL in the Unicode output directory")
         # A legitimate C# stack allocation uses localloc, rejected by .NET 11 ILVerify.
         # This tests the actual verifier failure path without loading the example assembly.
         fixture = work / "scratch"
