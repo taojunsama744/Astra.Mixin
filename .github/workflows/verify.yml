@@ -20,7 +20,7 @@ jobs:
           - os: windows-2025
             rid: win-x64
             verifier: ./.verify/ilverify.exe
-          - os: macos-15
+          - os: macos-26
             rid: osx-arm64
             verifier: ./.verify/ilverify
     runs-on: ${{ matrix.os }}
@@ -111,7 +111,7 @@ jobs:
             rid: linux-x64
           - os: windows-2025
             rid: win-x64
-          - os: macos-15
+          - os: macos-26
             rid: osx-arm64
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15

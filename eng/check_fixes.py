@@ -12,6 +12,8 @@ from check_pulse import ROOT, VERSION, require
 
 
 def check(work, options, *, runtime=None):
+    # MSBuild expands Windows 8.3 paths. Give dotnet format the same path or it can skip every file.
+    work = work.resolve()
     feed = ROOT / ("packages" if options.bundle else "artifacts/packages")
     release = Path("bin/Release/net11.0")
     sample = ROOT / "samples/Workshop"
