@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Astra Mixin 部署用 Refmap",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "type": "integer",
+      "const": 1
+    },
+    "mod": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "environment": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$"
+    },
+    "types": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/type"
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "format",
+    "mod",
+    "environment",
+    "types"
+  ],
+  "$defs": {
+    "type": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "assembly": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "source": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "target": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/field"
+          }
+        },
+        "methods": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/method"
+          }
+        }
+      },
+      "required": [
+        "assembly",
+        "source",
+        "target",
+        "fields",
+        "methods"
+      ]
+    },
+    "field": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "target": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "type": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "static": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "source",
+        "target",
+        "type",
+        "static"
+      ]
+    },
+    "method": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "target": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "description": "按声明顺序列出 CLR 类型名，空数组指定无参重载。"
+        },
+        "returns": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "static": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "source",
+        "target",
+        "parameters",
+        "returns",
+        "static"
+      ]
+    }
+  }
+}

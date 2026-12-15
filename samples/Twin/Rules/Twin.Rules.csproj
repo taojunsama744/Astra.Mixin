@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../App/Twin.App.csproj" Private="false" />
+    <ProjectReference Include="../../../src/Astra.Mixin/Astra.Mixin.csproj" />
+    <ProjectReference Include="../../../src/Astra.Mixin.Analyzers/Astra.Mixin.Analyzers.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../../../src/Astra.Mixin.Generator/Astra.Mixin.Generator.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>

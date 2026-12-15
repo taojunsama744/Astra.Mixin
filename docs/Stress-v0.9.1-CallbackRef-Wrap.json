@@ -1,0 +1,137 @@
+{
+  "version": "0.9.1",
+  "runtime": "11.0.1",
+  "rid": "linux-x64",
+  "processors": 2,
+  "wrap": true,
+  "callback": "CallbackRef",
+  "samples": 9,
+  "calls": 2048,
+  "scenarios": [
+    {
+      "mods": 0,
+      "weave": {
+        "ns": 235800,
+        "bytes": 73016
+      },
+      "bind": {
+        "ns": 196700,
+        "bytes": 4760
+      },
+      "first": {
+        "ns": 705400,
+        "bytes": 4352
+      },
+      "mixed": {
+        "ns": 97.66,
+        "bytes": 0
+      },
+      "direct": {
+        "ns": 11.77,
+        "bytes": 0
+      },
+      "sha256": "006663BAD90038F6D1893B566910B0DEDB82B70E28C44275F18E7711554577AE",
+      "reportSha256": "4F53CDA18C2BAA0C0354BB5F9A3ECBE5ED12AB4D8E11BA873C2F11161202B945"
+    },
+    {
+      "mods": 1,
+      "weave": {
+        "ns": 1663900,
+        "bytes": 374792
+      },
+      "bind": {
+        "ns": 453600,
+        "bytes": 46016
+      },
+      "first": {
+        "ns": 1788700,
+        "bytes": 6664
+      },
+      "mixed": {
+        "ns": 189.16,
+        "bytes": 0
+      },
+      "direct": {
+        "ns": 10.84,
+        "bytes": 0
+      },
+      "sha256": "18E832CA2080B4F2A1DEBD84549B9C832CA500CFA4B1023C59043688B4EB5185",
+      "reportSha256": "0E80CB84BCB75CC7C0EFBD33EBFB53F5C36B59EEF4FCD63555778D445ADA449E"
+    },
+    {
+      "mods": 10,
+      "weave": {
+        "ns": 4877900,
+        "bytes": 1453112
+      },
+      "bind": {
+        "ns": 489800,
+        "bytes": 48328
+      },
+      "first": {
+        "ns": 6150400,
+        "bytes": 21104
+      },
+      "mixed": {
+        "ns": 1023,
+        "bytes": 0
+      },
+      "direct": {
+        "ns": 11.43,
+        "bytes": 0
+      },
+      "sha256": "1236D60887EFF7973CF7E928B6A8613564F01AA6066CBE834BD457E88508C26D",
+      "reportSha256": "13604C9E37C37FB8B303D888A45643BFE01F748242083AB1F1BA655820EA39F6"
+    },
+    {
+      "mods": 50,
+      "weave": {
+        "ns": 23689800,
+        "bytes": 6227968
+      },
+      "bind": {
+        "ns": 792900,
+        "bytes": 58952
+      },
+      "first": {
+        "ns": 35350700,
+        "bytes": 85472
+      },
+      "mixed": {
+        "ns": 6012.11,
+        "bytes": 0
+      },
+      "direct": {
+        "ns": 12.01,
+        "bytes": 0
+      },
+      "sha256": "8206BDB60587418D769131BED3877308D9E7E261B10CD329A15CAD9B51F64B05",
+      "reportSha256": "7511C3C0B89C10B153E5BE2E1D297A8B32349ED86B5708E8E2B959786D386805"
+    },
+    {
+      "mods": 100,
+      "weave": {
+        "ns": 51357200,
+        "bytes": 12218424
+      },
+      "bind": {
+        "ns": 1193100,
+        "bytes": 71896
+      },
+      "first": {
+        "ns": 73251800,
+        "bytes": 165976
+      },
+      "mixed": {
+        "ns": 14215.28,
+        "bytes": 0
+      },
+      "direct": {
+        "ns": 12.7,
+        "bytes": 0
+      },
+      "sha256": "E94DA98C3E4363623EEFB8363B7EF0E8348C6A5C96CFAD37C0F499564BDC5D63",
+      "reportSha256": "1574F198948CDB87372E2169F286A374234BBCD3AED0DC3986005A64AC2A66F4"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Delivery.Rebate</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Stable/Stable.csproj" Private="false" />
+    <PackageReference Include="Astra.Mixin" Version="[$(AstraVersion)]" />
+  </ItemGroup>
+</Project>

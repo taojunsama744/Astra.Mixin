@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "pulse.fixed",
+  "name": "固定读数",
+  "version": "1.0.0",
+  "assembly": "Pulse.Fixed.dll",
+  "mixins": [
+    {
+      "id": "pulse.fixed"
+    }
+  ]
+}

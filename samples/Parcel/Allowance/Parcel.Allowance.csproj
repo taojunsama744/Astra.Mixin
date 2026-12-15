@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Desk/Parcel.Desk.csproj" />
+    <ProjectReference Include="../../../src/Astra.Mixin/Astra.Mixin.csproj" />
+    <ProjectReference Include="../../../src/Astra.Mixin.Analyzers/Astra.Mixin.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>

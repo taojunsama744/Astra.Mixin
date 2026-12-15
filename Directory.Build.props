@@ -1,0 +1,45 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <LangVersion>15.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+    <Version>1.0.0-rc.3</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <!-- Older loaders must reject rules they cannot interpret. -->
+    <AstraContractVersion>1.0.0.3</AstraContractVersion>
+    <AssemblyVersion Condition="'$(MSBuildProjectName)' == 'Astra.Mixin'">$(AstraContractVersion)</AssemblyVersion>
+    <Authors>Astra Mixin contributors</Authors>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/taojunsama744/Astra.Mixin</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/taojunsama744/Astra.Mixin</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <IsPackable>false</IsPackable>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <AstraRoot>$(MSBuildThisFileDirectory)</AstraRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="$(AstraRoot)docs/schemas/*.schema.json" Pack="true" PackagePath="docs/schemas/" />
+    <None Include="$(AstraRoot)docs/*.md" Pack="true" PackagePath="docs/" />
+    <None Include="$(AstraRoot)docs/Stress-v*.json;$(AstraRoot)docs/Compatibility-v*.json" Pack="true" PackagePath="docs/" />
+    <None Include="$(AstraRoot)docs/Audit-v*.html" Pack="true" PackagePath="docs/" />
+    <None Include="$(AstraRoot)README.md" Pack="true" PackagePath="/" />
+    <None Include="$(AstraRoot)README.zh-CN.md" Pack="true" PackagePath="/" />
+    <None Include="$(AstraRoot)LICENSE" Pack="true" PackagePath="/" />
+    <None Include="$(AstraRoot)THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Astra.Mixin.Generator' Or '$(MSBuildProjectName)' == 'Astra.Mixin.Analyzers' Or '$(MSBuildProjectName)' == 'Astra.Mixin.CodeFixes'">
+    <Reference Include="Microsoft.CodeAnalysis" HintPath="$(MSBuildToolsPath)/Roslyn/bincore/Microsoft.CodeAnalysis.dll" Private="false" />
+    <Reference Include="Microsoft.CodeAnalysis.CSharp" HintPath="$(MSBuildToolsPath)/Roslyn/bincore/Microsoft.CodeAnalysis.CSharp.dll" Private="false" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Astra.Mixin.CodeFixes' Or '$(MSBuildProjectName)' == 'Astra.Mixin.Tests'">
+    <!-- Workspaces ships with the SDK's dotnet-format. IDE hosts supply it at run time. -->
+    <Reference Include="Microsoft.CodeAnalysis.Workspaces" HintPath="$(MSBuildToolsPath)/DotnetTools/dotnet-format/Microsoft.CodeAnalysis.Workspaces.dll" />
+    <Reference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" HintPath="$(MSBuildToolsPath)/DotnetTools/dotnet-format/Microsoft.CodeAnalysis.CSharp.Workspaces.dll" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Astra.Mixin.Tests'">
+    <Reference Include="System.Composition.AttributedModel" HintPath="$(MSBuildToolsPath)/DotnetTools/dotnet-format/System.Composition.AttributedModel.dll" />
+  </ItemGroup>
+</Project>

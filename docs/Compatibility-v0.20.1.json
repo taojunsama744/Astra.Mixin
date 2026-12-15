@@ -1,0 +1,102 @@
+{
+  "version": "0.20.1",
+  "sourceSDK": "11.0.101",
+  "nativeHost": "linux-x64",
+  "SDKPairs": [
+    {
+      "version": "0.20.1",
+      "sdk": "11.0.100",
+      "runtime": "11.0.0",
+      "system": "Linux",
+      "machine": "x86_64",
+      "tests": 1413,
+      "scale": "passed",
+      "packagedPlugin": "passed",
+      "offlineHelp": "passed",
+      "sdkFormatter": "not-run"
+    },
+    {
+      "version": "0.20.1",
+      "sdk": "11.0.101",
+      "runtime": "11.0.1",
+      "system": "Linux",
+      "machine": "x86_64",
+      "tests": 1413,
+      "scale": "passed",
+      "packagedPlugin": "passed",
+      "offlineHelp": "passed",
+      "sdkFormatter": "passed"
+    }
+  ],
+  "platforms": [
+    {
+      "rid": "linux-x64",
+      "publish": "passed",
+      "native": "passed"
+    },
+    {
+      "rid": "win-x64",
+      "publish": "passed",
+      "native": "not-run"
+    },
+    {
+      "rid": "osx-arm64",
+      "publish": "passed",
+      "native": "not-run"
+    }
+  ],
+  "configurationTests": {
+    "Release": 1413,
+    "Debug": 1413
+  },
+  "regressions": {
+    "baseline": "0.20.0",
+    "existing": 1402,
+    "added": 11,
+    "removed": 0,
+    "failed": 0,
+    "archiveVersionsReplayed": [
+      "0.19.0",
+      "0.20.0"
+    ],
+    "examplesReplayed": [
+      "Workshop",
+      "Generic",
+      "Twin"
+    ],
+    "verifiedFindings": [
+      "AM332",
+      "AM196"
+    ],
+    "planSchema": 17,
+    "unchangedCompilerHelpEntries": 47
+  },
+  "onboarding": {
+    "commands": 9,
+    "invalidInvocationsWithoutSideEffects": 17,
+    "weaverHelpEntries": 136,
+    "reorderedPlanBlocked": [
+      "audit",
+      "run",
+      "weave"
+    ],
+    "compileErrorAndRepair": "ASA004",
+    "localPrereleaseSuffix": "passed",
+    "hostArgumentsPreserved": true
+  },
+  "scale": {
+    "plugins": 256,
+    "hooks": 1024,
+    "generatedMethods": 8192,
+    "closedBindings": 32,
+    "cancellationPositions": 256,
+    "preservedInputs": true,
+    "identicalReversedPlan": true,
+    "ILVerify": {
+      "assemblies": 257,
+      "wovenHostMethodsVerified": 8237
+    }
+  },
+  "packageChecks": 27,
+  "auditExamples": 47
+}

@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "id": "store.promo",
+  "version": "2.0.0",
+  "assembly": "Market.Promo.dll",
+  "requires": {
+    "store.fees": {}
+  },
+  "after": [
+    "sale.weekend"
+  ],
+  "mixins": [
+    {
+      "id": "market.discount"
+    },
+    {
+      "id": "market.shipping"
+    }
+  ]
+}

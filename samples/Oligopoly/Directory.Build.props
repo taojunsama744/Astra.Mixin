@@ -1,0 +1,14 @@
+<Project>
+  <Import Project="../../Directory.Build.props" />
+  <PropertyGroup>
+    <UseAppHost>false</UseAppHost>
+    <OligopolyDll Condition="'$(OligopolyDll)' == ''">$(MSBuildThisFileDirectory)Game/Oligopoly.dll</OligopolyDll>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Astra.Mixin" Version="[$(Version)]" />
+    <Reference Include="Oligopoly" HintPath="$(OligopolyDll)" Private="false" />
+  </ItemGroup>
+  <Target Name="RequireGame" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(OligopolyDll)')" Text="Set OligopolyDll to your original Oligopoly.dll. See samples/Oligopoly/README.md." />
+  </Target>
+</Project>

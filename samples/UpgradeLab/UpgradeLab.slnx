@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="Stable/Stable.csproj" />
+  <Project Path="Changed/Changed.csproj" />
+  <Project Path="Renamed/Renamed.csproj" />
+  <Project Path="Plugin/Plugin.csproj" />
+  <Project Path="Runner/Runner.csproj" />
+</Solution>

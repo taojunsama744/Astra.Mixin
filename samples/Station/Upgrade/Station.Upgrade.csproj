@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Station.App</AssemblyName>
+    <DefineConstants>$(DefineConstants);UPGRADE</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup><Compile Include="../Ship/Program.cs" Link="Program.cs" /></ItemGroup>
+</Project>

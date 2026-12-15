@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Starter/Starter.csproj" />
+  <Project Path="Sale/Sale.csproj" />
+  <Project Path="Scenario/Scenario.csproj" />
+</Solution>

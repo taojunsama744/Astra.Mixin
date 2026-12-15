@@ -1,0 +1,17 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseAppHost>false</UseAppHost>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <OPENRA_DIR Condition="'$(OPENRA_DIR)' == ''">$(MSBuildThisFileDirectory)Game</OPENRA_DIR>
+    <AstraVersion>1.0.0-rc.3</AstraVersion>
+    <RestoreSources>$(MSBuildThisFileDirectory)packages</RestoreSources>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'Mod'">
+    <Reference Include="OpenRA.Game" HintPath="$(OPENRA_DIR)/OpenRA.Game.dll" Private="false" />
+    <PackageReference Condition="'$(MSBuildProjectName)' != 'Offline'" Include="Astra.Mixin" Version="[$(AstraVersion)]" />
+    <Reference Condition="'$(MSBuildProjectName)' != 'Offline' And '$(MSBuildProjectName)' != 'Headless' And '$(MSBuildProjectName)' != 'ClientTest'"
+               Include="OpenRA.Mods.Common" HintPath="$(OPENRA_DIR)/OpenRA.Mods.Common.dll" Private="false" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(MSBuildToolsPath)/DotnetTools/dotnet-format/System.Composition.*.dll" Exclude="$(MSBuildToolsPath)/DotnetTools/dotnet-format/System.Composition.AttributedModel.dll" />
+    <EmbeddedResource Include="$(AstraRoot)docs/PublicAPI.md" LogicalName="PublicAPI.md" />
+    <ProjectReference Include="../../src/Astra.Mixin.Runtime/Astra.Mixin.Runtime.csproj" />
+    <ProjectReference Include="../../src/Astra.Mixin.Generator/Astra.Mixin.Generator.csproj" />
+    <ProjectReference Include="../../src/Astra.Mixin.CodeFixes/Astra.Mixin.CodeFixes.csproj" />
+    <ProjectReference Include="../../src/Astra.Mixin.Analyzers/Astra.Mixin.Analyzers.csproj" />
+    <Reference Include="Microsoft.CodeAnalysis" HintPath="$(MSBuildToolsPath)/Roslyn/bincore/Microsoft.CodeAnalysis.dll" />
+    <Reference Include="Microsoft.CodeAnalysis.CSharp" HintPath="$(MSBuildToolsPath)/Roslyn/bincore/Microsoft.CodeAnalysis.CSharp.dll" />
+  </ItemGroup>
+  <Target Name="RunAstraChecks" BeforeTargets="VSTest" DependsOnTargets="Build">
+    <Exec Command="dotnet &quot;$(TargetPath)&quot;" />
+  </Target>
+</Project>

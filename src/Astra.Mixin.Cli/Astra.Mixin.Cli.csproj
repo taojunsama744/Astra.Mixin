@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <Description>Astra Mixin inspection, execution and bundle tool.</Description>
+    <OutputType>Exe</OutputType>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>astra-mixin</ToolCommandName>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../../docs/schemas/profile.schema.json;../../docs/schemas/manifest.schema.json;../../docs/schemas/mapping.schema.json;../../docs/schemas/refmap.schema.json"
+                      LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../samples/Pulse/App/Program.cs" LogicalName="Pulse.cs" />
+    <ProjectReference Include="../Astra.Mixin.Runtime/Astra.Mixin.Runtime.csproj" />
+  </ItemGroup>
+</Project>

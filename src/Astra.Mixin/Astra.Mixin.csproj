@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Description>Astra Mixin callback contracts, compile-time member composition and handler diagnostics for .NET 11.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Update="build/Astra.Mixin.targets" Pack="true" PackagePath="build/Astra.Mixin.targets" />
+    <ProjectReference Include="../Astra.Mixin.Generator/Astra.Mixin.Generator.csproj;../Astra.Mixin.CodeFixes/Astra.Mixin.CodeFixes.csproj;../Astra.Mixin.Analyzers/Astra.Mixin.Analyzers.csproj"
+                      ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <None Include="../Astra.Mixin.Generator/bin/$(Configuration)/$(TargetFramework)/Astra.Mixin.Generator.dll"
+          Pack="true" PackagePath="analyzers/dotnet/cs" />
+    <None Include="../Astra.Mixin.CodeFixes/bin/$(Configuration)/$(TargetFramework)/Astra.Mixin.CodeFixes.dll"
+          Pack="true" PackagePath="analyzers/dotnet/cs" />
+    <None Include="../Astra.Mixin.Analyzers/bin/$(Configuration)/$(TargetFramework)/Astra.Mixin.Analyzers.dll"
+          Pack="true" PackagePath="analyzers/dotnet/cs" />
+  </ItemGroup>
+</Project>

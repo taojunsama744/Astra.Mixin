@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "plugins": [
+    "promo.json",
+    "fee.json",
+    "flash.json",
+    "standard.json"
+  ],
+  "features": []
+}

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsRoslynComponent>true</IsRoslynComponent>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Astra.Mixin.Weaver/RefmapFormat.cs" Link="RefmapFormat.cs" />
+    <Compile Include="../Astra.Mixin.Analyzers/MemberLookup.cs" Link="MemberLookup.cs" />
+  </ItemGroup>
+</Project>

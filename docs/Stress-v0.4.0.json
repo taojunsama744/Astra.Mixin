@@ -1,0 +1,1472 @@
+{
+  "sdk": "11.0.101",
+  "runtime": "11.0.1",
+  "rid": "linux-x64",
+  "processors": 2,
+  "samples": 9,
+  "calls": 2048,
+  "baselineSha256": "d623245edb86c73df24a731f1e266341d9c7c76a3282510d4b715590955aa496",
+  "order": [
+    "0.3.1",
+    "0.4.0",
+    "0.4.0+wrap",
+    "0.4.0",
+    "0.4.0+wrap",
+    "0.3.1",
+    "0.4.0+wrap",
+    "0.3.1",
+    "0.4.0"
+  ],
+  "scenarios": [
+    {
+      "mods": 0,
+      "versions": {
+        "0.3.1": {
+          "mods": 0,
+          "sha256": "006663BAD90038F6D1893B566910B0DEDB82B70E28C44275F18E7711554577AE",
+          "reportSha256": "4F53CDA18C2BAA0C0354BB5F9A3ECBE5ED12AB4D8E11BA873C2F11161202B945",
+          "median": {
+            "weave": {
+              "ns": 177800,
+              "bytes": 70488
+            },
+            "bind": {
+              "ns": 195900,
+              "bytes": 4760
+            },
+            "first": {
+              "ns": 605900,
+              "bytes": 4352
+            },
+            "mixed": {
+              "ns": 75,
+              "bytes": 0
+            },
+            "direct": {
+              "ns": 12.06,
+              "bytes": 0
+            }
+          },
+          "runs": [
+            {
+              "weave": {
+                "ns": 260200,
+                "bytes": 70488
+              },
+              "bind": {
+                "ns": 225100,
+                "bytes": 4760
+              },
+              "first": {
+                "ns": 605900,
+                "bytes": 4352
+              },
+              "mixed": {
+                "ns": 74.95,
+                "bytes": 0
+              },
+              "direct": {
+                "ns": 12.06,
+                "bytes": 0
+              }
+            },
+            {
+              "weave": {
+                "ns": 152200,
+                "bytes": 70488
+              },
+              "bind": {
+                "ns": 174400,
+                "bytes": 4760
+              },
+              "first": {
+                "ns": 578600,
+                "bytes": 4352
+              },
+              "mixed": {
+                "ns": 76.03,
+                "bytes": 0
+              },
+              "direct": {
+                "ns": 12.11,
+                "bytes": 0
+              }
+            },
+            {
+              "weave": {
+                "ns": 177800,
+                "bytes": 70488
+              },
+              "bind": {
+                "ns": 195900,
+                "bytes": 4760
+              },
+              "first": {
+                "ns": 613100,
+                "bytes": 4352
+              },
+              "mixed": {
+                "ns": 75,
+                "bytes": 0
+              },
+              "direct": {
+                "ns": 11.96,
+                "bytes": 0
+              }
+            }
+          ]
+        },
+        "0.4.0": {
+          "mods": 0,
+          "sha256": "006663BAD90038F6D1893B566910B0DEDB82B70E28C44275F18E7711554577AE",
+          "reportSha256": "4F53CDA18C2BAA0C0354BB5F9A3ECBE5ED12AB4D8E11BA873C2F11161202B945",
+          "median": {
+            "weave": {
+              "ns": 172000,
+              "bytes": 70800
+            },
+            "bind": {
+              "ns": 183600,
+              "bytes": 4760
+            },
+            "first": {
+              "ns": 578500,
+              "bytes": 4352
+            },
+            "mixed": {
+              "ns": 77.73,
+              "bytes": 0
+            },
+            "direct": {
+              "ns": 11.96,
+              "bytes": 0
+            }
+          },
+          "runs": [
+            {
+              "weave": {
+                "ns": 172000,
+                "bytes": 70800
+              },
+              "bind": {
+                "ns": 188600,
+                "bytes": 4760
+              },
+              "first": {
+                "ns": 576300,
+                "bytes": 4352
+              },
+              "mixed": {
+                "ns": 77.73,
+                "bytes": 0
+              },
+              "direct": {
+                "ns": 12.06,
+                "bytes": 0
+              }
+            },
+            {
+              "weave": {
+                "ns": 195300,
+                "bytes": 70800
+              },
+              "bind": {
+                "ns": 183600,
+                "bytes": 4760
+              },
+              "first": {
+                "ns": 626300,
+                "bytes": 4352
+              },
+              "mixed": {
+                "ns": 90.72,
+                "bytes": 0
+              },
+              "direct": {
+                "ns": 11.96,
+                "bytes": 0
+              }
+            },
+            {
+              "weave": {
+                "ns": 165200,
+                "bytes": 70800
+              },
+              "bind": {
+                "ns": 175500,
+                "bytes": 4760
+              },
+              "first": {
+                "ns": 578500,
+                "bytes": 4352
+              },
+              "mixed": {
+                "ns": 75.83,
+                "bytes": 0
+              },
+              "direct": {
+                "ns": 11.96,
+                "bytes": 0
+              }
+            }
+          ]
+        },
+        "0.4.0+wrap": {
+          "mods": 0,
+          "sha256": "006663BAD90038F6D1893B566910B0DEDB82B70E28C44275F18E7711554577AE",
+          "reportSha256": "4F53CDA18C2BAA0C0354BB5F9A3ECBE5ED12AB4D8E11BA873C2F11161202B945",
+          "median": {
+            "weave": {
+              "ns": 170100,
+              "bytes": 70800
+            },
+            "bind": {
+              "ns": 189500,
+              "bytes": 4760
+            },
+            "first": {
+              "ns": 616500,
+              "bytes": 4352
+            },
+            "mixed": {
+              "ns": 76.37,
+              "bytes": 0
+            },
+            "direct": {
+              "ns": 12.16,
+              "bytes": 0
+            }
+          },
+          "runs": [
+            {
+              "weave": {
+                "ns": 232000,
+                "bytes": 70800
+              },
+              "bind": {
+                "ns": 221100,
+                "bytes": 4760
+              },
+              "first": {
+                "ns": 616500,
+                "bytes": 4352
+              },
+              "mixed": {
+                "ns": 76.37,
+                "bytes": 0
+              },
+              "direct": {
+                "ns": 12.26,
+                "bytes": 0
+              }
+            },
+            {
+              "weave": {
+                "ns": 168500,
+                "bytes": 70800
+              },
+              "bind": {
+                "ns": 182800,
+                "bytes": 4760
+              },
+              "first": {
+                "ns": 570000,
+                "bytes": 4352
+              },
+              "mixed": {
+                "ns": 75.73,
+                "bytes": 0
+              },
+              "direct": {
+                "ns": 12.16,
+                "bytes": 0
+              }
+            },
+            {
+              "weave": {
+                "ns": 170100,
+                "bytes": 76944
+              },
+              "bind": {
+                "ns": 189500,
+                "bytes": 4760
+              },
+              "first": {
+                "ns": 616600,
+                "bytes": 4352
+              },
+              "mixed": {
+                "ns": 79.88,
+                "bytes": 0
+              },
+              "direct": {
+                "ns": 11.91,
+                "bytes": 0
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "mods": 1,
+      "versions": {
+        "0.3.1": {
+          "mods": 1,
+          "sha256": "BD1ED835821DCD77A8D1F114C428D98C09151B1CD108E25A625663C0DCED1B16",
+          "reportSha256": "57F0EA34C91E43D1B61991888592A165420AD7A14929E984CBE97F613D099609",
+          "median": {
+            "weave": {
+              "ns": 1153000,
+              "bytes": 344128
+            },
+            "bind": {
+              "ns": 305300,
+              "bytes": 46016
+            },
+            "first": {
+              "ns": 1153400,
+              "bytes": 6768
+            },
+            "mixed": {
+              "ns": 159.33,
+              "bytes": 48
+            },
+            "direct": {
+              "ns": 11.52,
+              "bytes": 0
+            }
+          },
+          "runs": [
+            {
+              "weave": {
+                "ns": 1305300,
+                "bytes": 344128
+              },
+              "bind": {
+                "ns": 320000,
+                "bytes": 46016
+              },
+              "first": {
+                "ns": 1153400,
+                "bytes": 6768
+              },
+              "mixed": {
+                "ns": 169.38,
+                "bytes": 48
+              },
+              "direct": {
+                "ns": 11.52,
+                "bytes": 0
+              }
+            },
+            {
+              "weave": {
+                "ns": 1130300,
+                "bytes": 344128
+              },
+              "bind": {
+                "ns": 302300,
+                "bytes": 46016
+              },
+              "first": {
+                "ns": 1244000,
+                "bytes": 6768
+              },
+              "mixed": {
+                "ns": 147.61,
+                "bytes": 48
+              },
+              "direct": {
+                "ns": 11.23,
+                "bytes": 0
+              }
+            },
+            {
+              "weave": {
+                "ns": 1153000,
+                "bytes": 344128
+              },
+              "bind": {
+                "ns": 305300,
+                "bytes": 46016
+              },
+              "first": {
+                "ns": 1134600,
+                "bytes": 6768
+              },
+              "mixed": {
+                "ns": 159.33,
+                "bytes": 48
+              },
+              "direct": {
+                "ns": 11.72,
+                "bytes": 0
+              }
+            }
+          ]
+        },
+        "0.4.0": {
+          "mods": 1,
+          "sha256": "7B83CFD2A4966F1AAE9BEBA10EC8342BA722182B6B41C18FA9985747D758F8E8",
+          "reportSha256": "57F0EA34C91E43D1B61991888592A165420AD7A14929E984CBE97F613D099609",
+          "median": {
+            "weave": {
+              "ns": 1141900,
+              "bytes": 347032
+            },
+            "bind": {
+              "ns": 275600,
+              "bytes": 46016
+            },
+            "first": {
+              "ns": 1143500,
+              "bytes": 6768
+            },
+            "mixed": {
+              "ns": 145.75,
+              "bytes": 48
+            },
+            "direct": {
+              "ns": 11.67,
+              "bytes": 0
+            }
+          },
+          "runs": [
+            {
+              "weave": {
+                "ns": 1077700,
+                "bytes": 347032
+              },
+              "bind": {
+                "ns": 255500,
+                "bytes": 46016
+              },
+              "first": {
+                "ns": 1143500,
+                "bytes": 6768
+              },
+              "mixed": {
+                "ns": 150.88,
+                "bytes": 48
+              },
+              "direct": {
+                "ns": 11.96,
+                "bytes": 0
+              }
+            },
+            {
+              "weave": {
+                "ns": 1437400,
+                "bytes": 347032
+              },
+              "bind": {
+                "ns": 327800,
+                "bytes": 46016
+              },
+              "first": {
+                "ns": 1308000,
+                "bytes": 6768
+              },
+              "mixed": {
+                "ns": 145.75,
+                "bytes": 48
+              },
+              "direct": {
+                "ns": 11.62,
+                "bytes": 0
+              }
+            },
+            {
+              "weave": {
+                "ns": 1141900,
+                "bytes": 347032
+              },
+              "bind": {
+                "ns": 275600,
+                "bytes": 46016
+              },
+              "first": {
+                "ns": 1094800,
+                "bytes": 6768
+              },
+              "mixed": {
+                "ns": 145.61,
+                "bytes": 48
+              },
+              "direct": {
+                "ns": 11.67,
+                "bytes": 0
+              }
+            }
+          ]
+        },
+        "0.4.0+wrap": {
+          "mods": 1,
+          "sha256": "0DC0CDBF59C16321C24E31EA495AAAE1E8E0287EAF7E192545EB0E54FDF0A756",
+          "reportSha256": "E66269161D4FE33FF7D697CE6F53D3388A94043B684D052681DA91E9AD02D5DC",
+          "median": {
+            "weave": {
+              "ns": 1241300,
+              "bytes": 381296
+            },
+            "bind": {
+              "ns": 285000,
+              "bytes": 46016
+            },
+            "first": {
+              "ns": 1376000,
+              "bytes": 6856
+            },
+            "mixed": {
+              "ns": 180.76,
+              "bytes": 48
+            },
+            "direct": {
+              "ns": 11.87,
+              "bytes": 0
+            }
+          },
+          "runs": [
+            {
+              "weave": {
+                "ns": 1329800,
+                "bytes": 381296
+              },
+              "bind": {
+                "ns": 285000,
+                "bytes": 46016
+              },
+              "first": {
+                "ns": 1444100,
+                "bytes": 6856
+              },
+              "mixed": {
+                "ns": 180.76,
+                "bytes": 48
+              },
+              "direct": {
+                "ns": 11.96,
+                "bytes": 0
+              }
+            },
+            {
+              "weave": {
+                "ns": 1188900,
+                "bytes": 381296
+              },
+              "bind": {
+                "ns": 282400,
+                "bytes": 46016
+              },
+              "first": {
+                "ns": 1323700,
+                "bytes": 6856
+              },
+              "mixed": {
+                "ns": 172.75,
+                "bytes": 48
+              },
+              "direct": {
+                "ns": 11.77,
+                "bytes": 0
+              }
+            },
+            {
+              "weave": {
+                "ns": 1241300,
+                "bytes": 387440
+              },
+              "bind": {
+                "ns": 297400,
+                "bytes": 46016
+              },
+              "first": {
+                "ns": 1376000,
+                "bytes": 6856
+              },
+              "mixed": {
+                "ns": 193.02,
+                "bytes": 48
+              },
+              "direct": {
+                "ns": 11.87,
+                "bytes": 0
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "mods": 10,
+      "versions": {
+        "0.3.1": {
+          "mods": 10,
+          "sha256": "39F60F31E9A13433D0BA4CEA4200371EBDB74E45BE949E3218BBD67E9C669C0D",
+          "reportSha256": "24205773A74182B4A025D466C2571F34611F220F792E464AEFFF5E92056E67B0",
+          "median": {
+            "weave": {
+              "ns": 3491600,
+              "bytes": 1071368
+            },
+            "bind": {
+              "ns": 435800,
+              "bytes": 48328
+            },
+            "first": {
+              "ns": 3925500,
+              "bytes": 21928
+            },
+            "mixed": {
+              "ns": 814.55,
+              "bytes": 480
+            },
+            "direct": {
+              "ns": 11.62,
+              "bytes": 0
+            }
+          },
+          "runs": [
+            {
+              "weave": {
+                "ns": 3836100,
+                "bytes": 1071368
+              },
+              "bind": {
+                "ns": 435800,
+                "bytes": 48328
+              },
+              "first": {
+                "ns": 4337200,
+                "bytes": 21928
+              },
+              "mixed": {
+                "ns": 814.55,
+                "bytes": 480
+              },
+              "direct": {
+                "ns": 11.62,
+                "bytes": 0
+              }
+            },
+            {
+              "weave": {
+                "ns": 3354800,
+                "bytes": 1071368
+              },
+              "bind": {
+                "ns": 419200,
+                "bytes": 48328
+              },
+              "first": {
+                "ns": 3925500,
+                "bytes": 21928
+              },
+              "mixed": {
+                "ns": 811.82,
+                "bytes": 480
+              },
+              "direct": {
+                "ns": 11.28,
+                "bytes": 0
+              }
+            },
+            {
+              "weave": {
+                "ns": 3491600,
+                "bytes": 1071368
+              },
+              "bind": {
+                "ns": 435900,
+                "bytes": 48328
+              },
+              "first": {
+                "ns": 3828800,
+                "bytes": 21928
+              },
+              "mixed": {
+                "ns": 890.72,
+                "bytes": 480
+              },
+              "direct": {
+                "ns": 11.77,
+                "bytes": 0
+              }
+            }
+          ]
+        },
+        "0.4.0": {
+          "mods": 10,
+          "sha256": "306162A8F6AA3982B32BF0FFD586F59F2E04B63302C1AFCB969440C1FD591CF7",
+          "reportSha256": "24205773A74182B4A025D466C2571F34611F220F792E464AEFFF5E92056E67B0",
+          "median": {
+            "weave": {
+              "ns": 3254700,
+              "bytes": 1085936
+            },
+            "bind": {
+              "ns": 409100,
+              "bytes": 48328
+            },
+            "first": {
+              "ns": 3810300,
+              "bytes": 21928
+            },
+            "mixed": {
+              "ns": 790.48,
+              "bytes": 480
+            },
+            "direct": {
+              "ns": 11.28,
+              "bytes": 0
+            }
+          },
+          "runs": [
+            {
+              "weave": {
+                "ns": 3254700,
+                "bytes": 1085936
+              },
+              "bind": {
+                "ns": 409100,
+                "bytes": 48328
+              },
+              "first": {
+                "ns": 3810300,
+                "bytes": 21928
+              },
+              "mixed": {
+                "ns": 790.48,
+                "bytes": 480
+              },
+              "direct": {
+                "ns": 11.91,
+                "bytes": 0
+              }
+            },
+            {
+              "weave": {
+                "ns": 4078200,
+                "bytes": 1085936
+              },
+              "bind": {
+                "ns": 443900,
+                "bytes": 48328
+              },
+              "first": {
+                "ns": 4232100,
+                "bytes": 21928
+              },
+              "mixed": {
+                "ns": 888.13,
+                "bytes": 480
+              },
+              "direct": {
+                "ns": 11.28,
+                "bytes": 0
+              }
+            },
+            {
+              "weave": {
+                "ns": 3163000,
+                "bytes": 1085936
+              },
+              "bind": {
+                "ns": 385000,
+                "bytes": 48328
+              },
+              "first": {
+                "ns": 3648000,
+                "bytes": 21928
+              },
+              "mixed": {
+                "ns": 784.67,
+                "bytes": 480
+              },
+              "direct": {
+                "ns": 10.99,
+                "bytes": 0
+              }
+            }
+          ]
+        },
+        "0.4.0+wrap": {
+          "mods": 10,
+          "sha256": "BDD0D1B659DFB6F24D666F2588EE41936C39333A3D441D200F31804C2C32B8A9",
+          "reportSha256": "3C631CE9E7618A910AEDD0C8A722CF191E54B27C35513F8022617A4F86255E9B",
+          "median": {
+            "weave": {
+              "ns": 3928300,
+              "bytes": 1311800
+            },
+            "bind": {
+              "ns": 385900,
+              "bytes": 48328
+            },
+            "first": {
+              "ns": 5459900,
+              "bytes": 22592
+            },
+            "mixed": {
+              "ns": 1152.93,
+              "bytes": 480
+            },
+            "direct": {
+              "ns": 11.87,
+              "bytes": 0
+            }
+          },
+          "runs": [
+            {
+              "weave": {
+                "ns": 4128100,
+                "bytes": 1311800
+              },
+              "bind": {
+                "ns": 385900,
+                "bytes": 48328
+              },
+              "first": {
+                "ns": 5459900,
+                "bytes": 22592
+              },
+              "mixed": {
+                "ns": 1152.93,
+                "bytes": 480
+              },
+              "direct": {
+                "ns": 11.96,
+                "bytes": 0
+              }
+            },
+            {
+              "weave": {
+                "ns": 3798600,
+                "bytes": 1311800
+              },
+              "bind": {
+                "ns": 370500,
+                "bytes": 48328
+              },
+              "first": {
+                "ns": 5223700,
+                "bytes": 22592
+              },
+              "mixed": {
+                "ns": 1115.53,
+                "bytes": 480
+              },
+              "direct": {
+                "ns": 11.87,
+                "bytes": 0
+              }
+            },
+            {
+              "weave": {
+                "ns": 3928300,
+                "bytes": 1317944
+              },
+              "bind": {
+                "ns": 411100,
+                "bytes": 48328
+              },
+              "first": {
+                "ns": 5587800,
+                "bytes": 22592
+              },
+              "mixed": {
+                "ns": 1201.81,
+                "bytes": 480
+              },
+              "direct": {
+                "ns": 11.82,
+                "bytes": 0
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "mods": 50,
+      "versions": {
+        "0.3.1": {
+          "mods": 50,
+          "sha256": "DBEF0EB3DBAC54CE01970BD7F46B7A4A2FC37CA37B48279DFBC6C3CA92D7B3FA",
+          "reportSha256": "A368060C89142ECC0177D801D9A313C204C82B186EA8E05C790197884C848DE6",
+          "median": {
+            "weave": {
+              "ns": 21241400,
+              "bytes": 4296576
+            },
+            "bind": {
+              "ns": 842000,
+              "bytes": 58952
+            },
+            "first": {
+              "ns": 17999300,
+              "bytes": 89496
+            },
+            "mixed": {
+              "ns": 3938.96,
+              "bytes": 2400
+            },
+            "direct": {
+              "ns": 11.62,
+              "bytes": 0
+            }
+          },
+          "runs": [
+            {
+              "weave": {
+                "ns": 24666300,
+                "bytes": 4296576
+              },
+              "bind": {
+                "ns": 999800,
+                "bytes": 58952
+              },
+              "first": {
+                "ns": 26843800,
+                "bytes": 89496
+              },
+              "mixed": {
+                "ns": 6391.06,
+                "bytes": 2400
+              },
+              "direct": {
+                "ns": 16.11,
+                "bytes": 0
+              }
+            },
+            {
+              "weave": {
+                "ns": 19948200,
+                "bytes": 4296576
+              },
+              "bind": {
+                "ns": 713400,
+                "bytes": 58952
+              },
+              "first": {
+                "ns": 17999300,
+                "bytes": 89496
+              },
+              "mixed": {
+                "ns": 3881.64,
+                "bytes": 2400
+              },
+              "direct": {
+                "ns": 11.52,
+                "bytes": 0
+              }
+            },
+            {
+              "weave": {
+                "ns": 21241400,
+                "bytes": 4296576
+              },
+              "bind": {
+                "ns": 842000,
+                "bytes": 58952
+              },
+              "first": {
+                "ns": 17462100,
+                "bytes": 89496
+              },
+              "mixed": {
+                "ns": 3938.96,
+                "bytes": 2400
+              },
+              "direct": {
+                "ns": 11.62,
+                "bytes": 0
+              }
+            }
+          ]
+        },
+        "0.4.0": {
+          "mods": 50,
+          "sha256": "8D5C0B78DD29491B5C0C66F4DA1AFF0044F7D255CD58C37CADC1073CD5835D19",
+          "reportSha256": "A368060C89142ECC0177D801D9A313C204C82B186EA8E05C790197884C848DE6",
+          "median": {
+            "weave": {
+              "ns": 17352700,
+              "bytes": 4362984
+            },
+            "bind": {
+              "ns": 705500,
+              "bytes": 58952
+            },
+            "first": {
+              "ns": 18510200,
+              "bytes": 89496
+            },
+            "mixed": {
+              "ns": 3934.38,
+              "bytes": 2400
+            },
+            "direct": {
+              "ns": 11.62,
+              "bytes": 0
+            }
+          },
+          "runs": [
+            {
+              "weave": {
+                "ns": 17746900,
+                "bytes": 4362984
+              },
+              "bind": {
+                "ns": 752800,
+                "bytes": 58952
+              },
+              "first": {
+                "ns": 18765100,
+                "bytes": 89496
+              },
+              "mixed": {
+                "ns": 3934.38,
+                "bytes": 2400
+              },
+              "direct": {
+                "ns": 11.47,
+                "bytes": 0
+              }
+            },
+            {
+              "weave": {
+                "ns": 17352700,
+                "bytes": 4362984
+              },
+              "bind": {
+                "ns": 644300,
+                "bytes": 58952
+              },
+              "first": {
+                "ns": 18510200,
+                "bytes": 89496
+              },
+              "mixed": {
+                "ns": 4102.88,
+                "bytes": 2400
+              },
+              "direct": {
+                "ns": 11.91,
+                "bytes": 0
+              }
+            },
+            {
+              "weave": {
+                "ns": 16096800,
+                "bytes": 4362984
+              },
+              "bind": {
+                "ns": 705500,
+                "bytes": 58952
+              },
+              "first": {
+                "ns": 16888600,
+                "bytes": 89496
+              },
+              "mixed": {
+                "ns": 3883.2,
+                "bytes": 2400
+              },
+              "direct": {
+                "ns": 11.62,
+                "bytes": 0
+              }
+            }
+          ]
+        },
+        "0.4.0+wrap": {
+          "mods": 50,
+          "sha256": "1D46C59437D9E4C79C07688305142138FC6D4AB09176DA1517DEECBFFF7483FF",
+          "reportSha256": "B9484141A6197DACC13B4070A9C6FCECE40BFA2F76C59C660401D5B1435D206F",
+          "median": {
+            "weave": {
+              "ns": 19160000,
+              "bytes": 5442256
+            },
+            "bind": {
+              "ns": 789000,
+              "bytes": 58952
+            },
+            "first": {
+              "ns": 24930900,
+              "bytes": 92720
+            },
+            "mixed": {
+              "ns": 6174.61,
+              "bytes": 2400
+            },
+            "direct": {
+              "ns": 11.72,
+              "bytes": 0
+            }
+          },
+          "runs": [
+            {
+              "weave": {
+                "ns": 19160000,
+                "bytes": 5442256
+              },
+              "bind": {
+                "ns": 789000,
+                "bytes": 58952
+              },
+              "first": {
+                "ns": 25964200,
+                "bytes": 92720
+              },
+              "mixed": {
+                "ns": 6174.61,
+                "bytes": 2400
+              },
+              "direct": {
+                "ns": 11.72,
+                "bytes": 0
+              }
+            },
+            {
+              "weave": {
+                "ns": 18904100,
+                "bytes": 5442256
+              },
+              "bind": {
+                "ns": 704100,
+                "bytes": 58952
+              },
+              "first": {
+                "ns": 24930900,
+                "bytes": 92720
+              },
+              "mixed": {
+                "ns": 6026.03,
+                "bytes": 2400
+              },
+              "direct": {
+                "ns": 11.33,
+                "bytes": 0
+              }
+            },
+            {
+              "weave": {
+                "ns": 19768000,
+                "bytes": 5448448
+              },
+              "bind": {
+                "ns": 828200,
+                "bytes": 58952
+              },
+              "first": {
+                "ns": 24917800,
+                "bytes": 92720
+              },
+              "mixed": {
+                "ns": 10156.4,
+                "bytes": 2400
+              },
+              "direct": {
+                "ns": 12.21,
+                "bytes": 0
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "mods": 100,
+      "versions": {
+        "0.3.1": {
+          "mods": 100,
+          "sha256": "DBB5846C8CE50AD6057FEC03DBA87A3959FA4D85CB33F44D101244954B6B465E",
+          "reportSha256": "DA31BA2255B49F50F62704BB66B5A7875D35DA0EF76E7B6853B65268EAA81302",
+          "median": {
+            "weave": {
+              "ns": 39723000,
+              "bytes": 8354000
+            },
+            "bind": {
+              "ns": 1186700,
+              "bytes": 71896
+            },
+            "first": {
+              "ns": 39868300,
+              "bytes": 174000
+            },
+            "mixed": {
+              "ns": 8650.59,
+              "bytes": 4800
+            },
+            "direct": {
+              "ns": 12.94,
+              "bytes": 0
+            }
+          },
+          "runs": [
+            {
+              "weave": {
+                "ns": 39723000,
+                "bytes": 8354000
+              },
+              "bind": {
+                "ns": 1287500,
+                "bytes": 71896
+              },
+              "first": {
+                "ns": 44638500,
+                "bytes": 174000
+              },
+              "mixed": {
+                "ns": 8579.49,
+                "bytes": 4800
+              },
+              "direct": {
+                "ns": 13.57,
+                "bytes": 0
+              }
+            },
+            {
+              "weave": {
+                "ns": 76380200,
+                "bytes": 8306000
+              },
+              "bind": {
+                "ns": 1186700,
+                "bytes": 71896
+              },
+              "first": {
+                "ns": 39707400,
+                "bytes": 174000
+              },
+              "mixed": {
+                "ns": 13879.39,
+                "bytes": 4800
+              },
+              "direct": {
+                "ns": 12.94,
+                "bytes": 0
+              }
+            },
+            {
+              "weave": {
+                "ns": 37708400,
+                "bytes": 8354000
+              },
+              "bind": {
+                "ns": 989700,
+                "bytes": 71896
+              },
+              "first": {
+                "ns": 39868300,
+                "bytes": 174000
+              },
+              "mixed": {
+                "ns": 8650.59,
+                "bytes": 4800
+              },
+              "direct": {
+                "ns": 12.16,
+                "bytes": 0
+              }
+            }
+          ]
+        },
+        "0.4.0": {
+          "mods": 100,
+          "sha256": "C54A3FFF7C64BFF7C92525968C32D7E679400DCA4BBA5D59A3036FDA5F2E7166",
+          "reportSha256": "DA31BA2255B49F50F62704BB66B5A7875D35DA0EF76E7B6853B65268EAA81302",
+          "median": {
+            "weave": {
+              "ns": 37888200,
+              "bytes": 8485208
+            },
+            "bind": {
+              "ns": 986700,
+              "bytes": 71896
+            },
+            "first": {
+              "ns": 41675600,
+              "bytes": 174000
+            },
+            "mixed": {
+              "ns": 8356.64,
+              "bytes": 4800
+            },
+            "direct": {
+              "ns": 12.21,
+              "bytes": 0
+            }
+          },
+          "runs": [
+            {
+              "weave": {
+                "ns": 37504400,
+                "bytes": 8485208
+              },
+              "bind": {
+                "ns": 986700,
+                "bytes": 71896
+              },
+              "first": {
+                "ns": 41832500,
+                "bytes": 174000
+              },
+              "mixed": {
+                "ns": 8356.64,
+                "bytes": 4800
+              },
+              "direct": {
+                "ns": 11.57,
+                "bytes": 0
+              }
+            },
+            {
+              "weave": {
+                "ns": 37888200,
+                "bytes": 8485208
+              },
+              "bind": {
+                "ns": 993500,
+                "bytes": 71896
+              },
+              "first": {
+                "ns": 41675600,
+                "bytes": 174000
+              },
+              "mixed": {
+                "ns": 8694.43,
+                "bytes": 4800
+              },
+              "direct": {
+                "ns": 12.35,
+                "bytes": 0
+              }
+            },
+            {
+              "weave": {
+                "ns": 38550600,
+                "bytes": 8485208
+              },
+              "bind": {
+                "ns": 944500,
+                "bytes": 71896
+              },
+              "first": {
+                "ns": 40105200,
+                "bytes": 174000
+              },
+              "mixed": {
+                "ns": 8326.81,
+                "bytes": 4800
+              },
+              "direct": {
+                "ns": 12.21,
+                "bytes": 0
+              }
+            }
+          ]
+        },
+        "0.4.0+wrap": {
+          "mods": 100,
+          "sha256": "62D2777BD1AF60CA7F33E1C63AFDFC08B5A06E16D6F50AFEE43F633D621A76DA",
+          "reportSha256": "E4083ED80B0E1ACFCA3F662C29A3AAC9056A2D1242EF2A5DB61BE6EBA8046CFE",
+          "median": {
+            "weave": {
+              "ns": 44438500,
+              "bytes": 10626608
+            },
+            "bind": {
+              "ns": 1107300,
+              "bytes": 71896
+            },
+            "first": {
+              "ns": 55910700,
+              "bytes": 180424
+            },
+            "mixed": {
+              "ns": 14525.78,
+              "bytes": 4800
+            },
+            "direct": {
+              "ns": 12.84,
+              "bytes": 0
+            }
+          },
+          "runs": [
+            {
+              "weave": {
+                "ns": 42387900,
+                "bytes": 10626608
+              },
+              "bind": {
+                "ns": 1002400,
+                "bytes": 71896
+              },
+              "first": {
+                "ns": 55910700,
+                "bytes": 180424
+              },
+              "mixed": {
+                "ns": 13789.36,
+                "bytes": 4800
+              },
+              "direct": {
+                "ns": 12.84,
+                "bytes": 0
+              }
+            },
+            {
+              "weave": {
+                "ns": 44438500,
+                "bytes": 10626608
+              },
+              "bind": {
+                "ns": 1107300,
+                "bytes": 71896
+              },
+              "first": {
+                "ns": 56479600,
+                "bytes": 180424
+              },
+              "mixed": {
+                "ns": 14525.78,
+                "bytes": 4800
+              },
+              "direct": {
+                "ns": 12.84,
+                "bytes": 0
+              }
+            },
+            {
+              "weave": {
+                "ns": 82880900,
+                "bytes": 10632752
+              },
+              "bind": {
+                "ns": 1137300,
+                "bytes": 71896
+              },
+              "first": {
+                "ns": 54462200,
+                "bytes": 180424
+              },
+              "mixed": {
+                "ns": 14799.8,
+                "bytes": 4800
+              },
+              "direct": {
+                "ns": 13.82,
+                "bytes": 0
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Parcel.Desk · Astra Mixin 注入检查</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f8;color:#172a40;font:15px/1.6 system-ui,sans-serif}
+main,header>div{max-width:1060px;margin:auto;padding:26px 5%}header{background:#12293e;color:white}
+header small{color:#75ddd0;letter-spacing:2px}h1{font-size:clamp(24px,4vw,38px);margin:10px 0;overflow-wrap:anywhere}
+b{font-weight:650}h2{font-size:18px;margin:18px 0 8px}p{margin:5px 0;overflow-wrap:anywhere}
+.stats{display:flex;flex-wrap:wrap;gap:12px 28px;margin-top:15px;color:#c7dcea}.stats b{color:white;font-size:20px}
+article,details{background:white;border:1px solid #d9e2e9;border-radius:10px;margin:10px 0;overflow-wrap:anywhere}
+article{padding:14px 18px;border-left:4px solid #537d9b}summary{padding:14px;cursor:pointer}
+.tag,em{display:inline-block;padding:3px 9px;border-radius:5px;font-style:normal;font-size:13px;background:#def5ef;color:#076354}
+.Review{border-left-color:#c4820e}.Error{border-left:4px solid #bf4044}.Error .tag,.Blocked{background:#ffebeb;color:#972839}
+.Review .tag,em.Review{background:#fff2c9;color:#815007}.sub,footer{color:#51697f;font-size:13px}
+code{font:13px/1.6 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.delta{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:8px;margin-top:10px}
+.delta div{background:#f2f6f9;padding:10px;border-radius:6px;min-width:0}.delta b{display:block;font-size:12px}
+ol{margin:0 16px 15px 36px;padding:0}li{padding:9px 0;border-top:1px solid #edf1f4}li::marker{color:#56738b}
+li code{display:block;color:#4b6172}footer{margin:24px 0}
+</style>
+<header><div><small>ASTRA MIXIN　 /　 注入检查</small>
+<h1>Parcel.Desk</h1><em class="Review">需要复核</em>　已对照基线
+<div class="stats"><span><b>1</b> 个已解析处理器</span>
+<span><b>1</b> 处原始指令</span><span><b>0</b> 处共享</span>
+<span><b>0</b> 项互斥冲突</span></div></div></header>
+<main><h2>检查结果</h2><article class="Review"><span class="tag">AM165</span> <b>局部变量布局、读写或捕获所在方法变化</b><p>Local access or nearby instructions changed.</p><p class="sub">Parcel.Desk / System.Int32 Parcel.Desk::Quote(Parcel.Carrier,System.Int32) / IL_0007</p><div class="delta"><div><b>基线</b><code>ldarg.2  →  callvirt [Parcel.Desk]System.Int32 Parcel.Carrier::Charge(System.Int32)  →  [stloc.0]  →  leave.s IL_001B  →  ldarg.0</code></div><div><b>当前</b><code>ldarg.2  →  callvirt [Parcel.Desk]System.Int32 Parcel.Carrier::Estimate(System.Int32)  →  [stloc.0]  →  leave.s IL_001B  →  ldarg.0</code></div></div></article><article class="Info"><span class="tag">AM169</span> <b>输入程序集变化</b><p>Input Parcel.Desk changed.</p><p class="sub">Parcel.Desk</p><div class="delta"><div><b>基线</b><code>9B7E7F1A3F04B87676C3382F07A4E7B9F102E4AED5459D0BD2B18D0DF43AD099</code></div><div><b>当前</b><code>7749748CAEABB2346C58338594D5320D8F91BB16186CFF5DD63FF6C9E2DB3132</code></div></div></article><h2>规划环境</h2><p>宿主端 <b>Any</b> · 标记 无</p><h2>Mixin 目标类</h2><article><b>parcel.limit</b> · Parcel.Limit / Limit → <code>[Parcel.Desk]Parcel.Desk</code></article><h2>目标选择</h2><details open><summary>共 1 个候选目标，跳过 0 个</summary><ol><li><span class="tag">已绑定</span> <b>Parcel.Desk::Quote</b>　候选 1 · 选中 1 · 允许 1 到 1<code>Parcel.Limit / parcel.limit / System.Int32 Limit::Cap(System.Int32) → Parcel.Desk / System.Int32 Parcel.Desk::Quote(Parcel.Carrier,System.Int32)</code></li></ol></details><h2>按原始指令查看</h2><p class="sub">展开查看声明顺序。WrapMethod 包围整个方法，每次调用下一层都会重新执行内层逻辑。包装器从外向内进入，返回时顺序相反。共享位置不一定冲突。</p><details class=""><summary><span class="tag">单独 · 1</span> <b>Parcel.Desk</b>　<code>IL_0007　System.Int32 Parcel.Desk::Quote(Parcel.Carrier,System.Int32)</code><br><code class="sub">stloc.0</code></summary><ol><li><b>parcel.limit</b> · ModifyVariable &#183; Store V_0 <span class="sub">优先级 0　顺序 0</span><code>Parcel.Limit / System.Int32 Limit::Cap(System.Int32)</code></li></ol></details><footer>Astra Mixin · 检查不启动宿主或调用注入处理器。显式注册的注入点扩展会在检查时运行。</footer></main></html>

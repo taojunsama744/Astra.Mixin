@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Beacon.App · Astra Mixin 注入检查</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f8;color:#172a40;font:15px/1.6 system-ui,sans-serif}
+main,header>div{max-width:1060px;margin:auto;padding:26px 5%}header{background:#12293e;color:white}
+header small{color:#75ddd0;letter-spacing:2px}h1{font-size:clamp(24px,4vw,38px);margin:10px 0;overflow-wrap:anywhere}
+b{font-weight:650}h2{font-size:18px;margin:18px 0 8px}p{margin:5px 0;overflow-wrap:anywhere}
+.stats{display:flex;flex-wrap:wrap;gap:12px 28px;margin-top:15px;color:#c7dcea}.stats b{color:white;font-size:20px}
+article,details{background:white;border:1px solid #d9e2e9;border-radius:10px;margin:10px 0;overflow-wrap:anywhere}
+article{padding:14px 18px;border-left:4px solid #537d9b}summary{padding:14px;cursor:pointer}
+.tag,em{display:inline-block;padding:3px 9px;border-radius:5px;font-style:normal;font-size:13px;background:#def5ef;color:#076354}
+.Review{border-left-color:#c4820e}.Error{border-left:4px solid #bf4044}.Error .tag,.Blocked{background:#ffebeb;color:#972839}
+.Review .tag,em.Review{background:#fff2c9;color:#815007}.sub,footer{color:#51697f;font-size:13px}
+code{font:13px/1.6 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.delta{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:8px;margin-top:10px}
+.delta div{background:#f2f6f9;padding:10px;border-radius:6px;min-width:0}.delta b{display:block;font-size:12px}
+ol{margin:0 16px 15px 36px;padding:0}li{padding:9px 0;border-top:1px solid #edf1f4}li::marker{color:#56738b}
+li code{display:block;color:#4b6172}footer{margin:24px 0}
+</style>
+<header><div><small>ASTRA MIXIN　 /　 注入检查</small>
+<h1>Beacon.App</h1><em class="Blocked">已阻止</em>　未对照基线
+<div class="stats"><span><b>1</b> 个已解析处理器</span>
+<span><b>1</b> 处原始指令</span><span><b>0</b> 处共享</span>
+<span><b>0</b> 项互斥冲突</span></div></div></header>
+<main><h2>检查结果</h2><article class="Error"><span class="tag">AM323</span> <b>配置插件执行失败</b><p>AM323: Config plugin &#39;beacon.rollout&#39; OnPlanReady failed: Both displays must participate.</p><p class="sub"></p></article><h2>规划环境</h2><p>宿主端 <b>Client</b> · 标记 require-both</p><p><code>[Service] beacon.service &#183; Beacon.Policy/Beacon.DisplayService &#183; revision=1 &#183; 834f1db4-7d6b-4535-8b88-0416410c0dc4</code></p><p><code>[Config] beacon.rollout &#183; Beacon.Policy/Beacon.DisplayRule &#183; revision=1 &#183; 834f1db4-7d6b-4535-8b88-0416410c0dc4 &#183; service=beacon.service</code></p><p><code>[Point] beacon.line &#183; Beacon.Policy/Beacon.TicketLine &#183; revision=1 &#183; 834f1db4-7d6b-4535-8b88-0416410c0dc4 &#183; service=beacon.service</code></p><article><span class="tag">选中</span> Beacon.Rules / beacon.display → [Beacon.App]Beacon.Board &#183; side=Client<p><b>beacon.rollout</b> · 允许 · Enabled for this display</p></article><article><span class="tag">跳过</span> Beacon.Rules / beacon.display → [Beacon.App]Beacon.Kiosk &#183; side=Client<p><b>beacon.rollout</b> · 跳过 · Kiosk rollout is closed</p></article><article><span class="tag">跳过</span> Beacon.Rules / beacon.ledger → [Beacon.App]Beacon.Board &#183; side=Server &#183; side mismatch</article><article><span class="tag">跳过</span> Beacon.Rules / beacon.ledger → [Beacon.App]Beacon.Kiosk &#183; side=Server &#183; side mismatch</article><h2>Mixin 目标类</h2><article><b>beacon.display</b> · Beacon.Rules / Beacon.Display → <code>[Beacon.App]Beacon.Board</code></article><h2>注入组</h2><p class="sub">每个成功绑定的处理器与目标方法组合计一次。每个 Mixin 的每个目标类分别检查。</p><article class=""><span class="tag">已绑定 1 / 1</span> <b>display</b>　允许 1 到 1 个<p class="sub">Beacon.Rules / beacon.display → [Beacon.App]Beacon.Board</p></article><h2>目标选择</h2><details open><summary>共 1 个候选目标，跳过 0 个</summary><ol><li><span class="tag">已绑定</span> <b>Beacon.Board::Total</b>　候选 1 · 选中 1 · 允许 1 到 1 · 组 display<code>自定义注入点　beacon.line &#183; Beacon.Policy/Beacon.TicketLine &#183; rev 1 &#183; 834f1db47d6b45358b880416410c0dc4</code><code>Beacon.Rules / beacon.display / System.Int32 Beacon.Display::Half(System.Int32) → Beacon.App / System.Int32 Beacon.Board::Total()</code></li></ol></details><h2>按原始指令查看</h2><p class="sub">展开查看声明顺序。WrapMethod 包围整个方法，每次调用下一层都会重新执行内层逻辑。包装器从外向内进入，返回时顺序相反。共享位置不一定冲突。</p><details class=""><summary><span class="tag">单独 · 1</span> <b>Beacon.App</b>　<code>IL_0002　System.Int32 Beacon.Board::Total()</code><br><code class="sub">call [Beacon.App]System.Int32 Beacon.Tickets::Line(System.Int32)</code></summary><ol><li><b>beacon.display</b> · ModifyArg &#183; beacon.line &#183; arg 0 <span class="sub">优先级 0　顺序 0</span><code>Beacon.Rules / System.Int32 Beacon.Display::Half(System.Int32)</code></li></ol></details><p>检查已被阻止。列表仅包含成功解析的位置，请修正错误后重新检查。</p><footer>Astra Mixin · 检查不启动宿主或调用注入处理器。显式注册的注入点扩展会在检查时运行。</footer></main></html>

@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Eluant" HintPath="$(OPENRA_DIR)/Eluant.dll" Private="false" />
+  </ItemGroup>
+</Project>

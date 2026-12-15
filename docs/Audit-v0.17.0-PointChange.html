@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Receipt.App · Astra Mixin 注入检查</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f8;color:#172a40;font:15px/1.6 system-ui,sans-serif}
+main,header>div{max-width:1060px;margin:auto;padding:26px 5%}header{background:#12293e;color:white}
+header small{color:#75ddd0;letter-spacing:2px}h1{font-size:clamp(24px,4vw,38px);margin:10px 0;overflow-wrap:anywhere}
+b{font-weight:650}h2{font-size:18px;margin:18px 0 8px}p{margin:5px 0;overflow-wrap:anywhere}
+.stats{display:flex;flex-wrap:wrap;gap:12px 28px;margin-top:15px;color:#c7dcea}.stats b{color:white;font-size:20px}
+article,details{background:white;border:1px solid #d9e2e9;border-radius:10px;margin:10px 0;overflow-wrap:anywhere}
+article{padding:14px 18px;border-left:4px solid #537d9b}summary{padding:14px;cursor:pointer}
+.tag,em{display:inline-block;padding:3px 9px;border-radius:5px;font-style:normal;font-size:13px;background:#def5ef;color:#076354}
+.Review{border-left-color:#c4820e}.Error{border-left:4px solid #bf4044}.Error .tag,.Blocked{background:#ffebeb;color:#972839}
+.Review .tag,em.Review{background:#fff2c9;color:#815007}.sub,footer{color:#51697f;font-size:13px}
+code{font:13px/1.6 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.delta{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:8px;margin-top:10px}
+.delta div{background:#f2f6f9;padding:10px;border-radius:6px;min-width:0}.delta b{display:block;font-size:12px}
+ol{margin:0 16px 15px 36px;padding:0}li{padding:9px 0;border-top:1px solid #edf1f4}li::marker{color:#56738b}
+li code{display:block;color:#4b6172}footer{margin:24px 0}
+</style>
+<header><div><small>ASTRA MIXIN　 /　 注入检查</small>
+<h1>Receipt.App</h1><em class="Review">需要复核</em>　已对照基线
+<div class="stats"><span><b>2</b> 个已解析处理器</span>
+<span><b>1</b> 处原始指令</span><span><b>1</b> 处共享</span>
+<span><b>0</b> 项互斥冲突</span></div></div></header>
+<main><h2>检查结果</h2><article class="Review"><span class="tag">AM254</span> <b>注入点的实现、版本或参数变化</b><p>Injection point provider, revision or argument changed.</p><p class="sub">Receipt.App / System.Int32 Receipt.Till::Total() / Receipt.Rules / receipt.ink / System.Void Ink::Count()</p><div class="delta"><div><b>基线</b><code>InjectionPointReport { Id = receipt.named, Provider = Receipt.Points/Receipt.Points.NamedLine, ModuleVersionId = 1ce1daa7-4c53-4008-8631-87bce98467e7, Revision = 1, Argument = ink }</code></div><div><b>当前</b><code>InjectionPointReport { Id = receipt.named, Provider = Receipt.Points/Receipt.Points.RevisedLine, ModuleVersionId = 1ce1daa7-4c53-4008-8631-87bce98467e7, Revision = 2, Argument = ink }</code></div></div></article><article class="Review"><span class="tag">AM254</span> <b>注入点的实现、版本或参数变化</b><p>Injection point provider, revision or argument changed.</p><p class="sub">Receipt.App / System.Int32 Receipt.Till::Total() / Receipt.Rules / receipt.ink / System.Int32 Ink::Double(System.Int32)</p><div class="delta"><div><b>基线</b><code>InjectionPointReport { Id = receipt.named, Provider = Receipt.Points/Receipt.Points.NamedLine, ModuleVersionId = 1ce1daa7-4c53-4008-8631-87bce98467e7, Revision = 1, Argument = ink }</code></div><div><b>当前</b><code>InjectionPointReport { Id = receipt.named, Provider = Receipt.Points/Receipt.Points.RevisedLine, ModuleVersionId = 1ce1daa7-4c53-4008-8631-87bce98467e7, Revision = 2, Argument = ink }</code></div></div></article><h2>规划环境</h2><p>宿主端 <b>Any</b> · 标记 无</p><h2>Mixin 目标类</h2><article><b>receipt.ink</b> · Receipt.Rules / Ink → <code>[Receipt.App]Receipt.Till</code></article><h2>目标选择</h2><details open><summary>共 2 个候选目标，跳过 0 个</summary><ol><li><span class="tag">已绑定</span> <b>Receipt.Till::Total</b>　候选 1 · 选中 1 · 允许 1 到 1<code>自定义注入点　receipt.named &#183; Receipt.Points/Receipt.Points.RevisedLine &#183; rev 2 &#183; 1ce1daa74c534008863187bce98467e7 &#183; arg=ink</code><code>Receipt.Rules / receipt.ink / System.Void Ink::Count() → Receipt.App / System.Int32 Receipt.Till::Total()</code></li><li><span class="tag">已绑定</span> <b>Receipt.Till::Total</b>　候选 1 · 选中 1 · 允许 1 到 1<code>自定义注入点　receipt.named &#183; Receipt.Points/Receipt.Points.RevisedLine &#183; rev 2 &#183; 1ce1daa74c534008863187bce98467e7 &#183; arg=ink</code><code>Receipt.Rules / receipt.ink / System.Int32 Ink::Double(System.Int32) → Receipt.App / System.Int32 Receipt.Till::Total()</code></li></ol></details><h2>按原始指令查看</h2><p class="sub">展开查看声明顺序。WrapMethod 包围整个方法，每次调用下一层都会重新执行内层逻辑。包装器从外向内进入，返回时顺序相反。共享位置不一定冲突。</p><details class="" open><summary><span class="tag">共享 · 2</span> <b>Receipt.App</b>　<code>IL_0011　System.Int32 Receipt.Till::Total()</code><br><code class="sub">call [Receipt.App]System.Int32 Receipt.Till::Line(System.Int32,System.String)</code></summary><ol><li><b>receipt.ink</b> · ModifyArg &#183; receipt.named &#183; arg 0 <span class="sub">优先级 0　顺序 0</span><code>Receipt.Rules / System.Int32 Ink::Double(System.Int32)</code></li><li><b>receipt.ink</b> · Custom &#183; receipt.named &#183; After <span class="sub">优先级 0　顺序 0</span><code>Receipt.Rules / System.Void Ink::Count()</code></li></ol></details><footer>Astra Mixin · 检查不启动宿主或调用注入处理器。显式注册的注入点扩展会在检查时运行。</footer></main></html>

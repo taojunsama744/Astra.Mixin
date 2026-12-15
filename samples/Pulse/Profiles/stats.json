@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "id": "pulse.stats",
+  "name": "调用统计",
+  "version": "1.0.0",
+  "assembly": "Pulse.Stats.dll",
+  "optional": {
+    "pulse.guard": {
+      "min": "1.0.0",
+      "maxExclusive": "2.0.0"
+    }
+  },
+  "mixins": [
+    {
+      "id": "pulse.stats",
+      "whenPlugin": "pulse.guard"
+    }
+  ]
+}

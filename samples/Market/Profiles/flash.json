@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "id": "sale.weekend",
+  "version": "2.1.0",
+  "assembly": "Market.Flash.dll",
+  "optional": {
+    "store.rates": {}
+  },
+  "mixins": [
+    {
+      "id": "flash.checkout",
+      "feature": "flash",
+      "whenPlugin": "store.rates"
+    },
+    {
+      "id": "flash.unit",
+      "feature": "flash"
+    },
+    {
+      "id": "flash.bulk"
+    }
+  ]
+}

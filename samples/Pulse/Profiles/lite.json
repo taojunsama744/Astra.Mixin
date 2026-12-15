@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "plugins": [
+    "tariff.json",
+    "stats.json",
+    "guard.json",
+    "scale.json",
+    "fixed.json"
+  ],
+  "features": [],
+  "disabled": [
+    "pulse.fixed",
+    "pulse.stats"
+  ]
+}

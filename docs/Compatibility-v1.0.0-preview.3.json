@@ -1,0 +1,212 @@
+{
+  "version": "1.0.0-preview.3",
+  "sourceSDK": "11.0.101",
+  "nativeHost": "linux-x64",
+  "SDKPairs": [
+    {
+      "version": "1.0.0-preview.3",
+      "sdk": "11.0.100",
+      "runtime": "11.0.0",
+      "system": "Linux",
+      "machine": "x86_64",
+      "tests": 1433,
+      "scale": "passed",
+      "packagedPlugin": "passed",
+      "offlineHelp": "passed",
+      "sdkFormatter": "not-run"
+    },
+    {
+      "version": "1.0.0-preview.3",
+      "sdk": "11.0.101",
+      "runtime": "11.0.1",
+      "system": "Linux",
+      "machine": "x86_64",
+      "tests": 1433,
+      "scale": "passed",
+      "packagedPlugin": "passed",
+      "offlineHelp": "passed",
+      "sdkFormatter": "passed"
+    }
+  ],
+  "platforms": [
+    {
+      "rid": "linux-x64",
+      "publish": "passed",
+      "native": "passed"
+    },
+    {
+      "rid": "win-x64",
+      "publish": "passed",
+      "native": "passed",
+      "reviewedOn": "2026-12-14",
+      "windowsBuild": 19045,
+      "sdk": "11.0.101",
+      "sdkSource": "installed",
+      "runtime": "11.0.1",
+      "releaseTests": {
+        "passed": 1433,
+        "failed": 0
+      },
+      "reportSha256": "4a140937a13fec99215603b42bef8b364da961ac32756c60e3c98b70aed7fe6c",
+      "seconds": {
+        "portable": 39.0,
+        "launcher": 13.7,
+        "regression": 32.5
+      }
+    },
+    {
+      "rid": "osx-arm64",
+      "publish": "passed",
+      "native": "not-run"
+    }
+  ],
+  "release": {
+    "passed": 1433,
+    "failed": 0
+  },
+  "packageChecks": 27,
+  "contracts": {
+    "assemblyVersion": "1.0.0.0",
+    "planSchema": 17,
+    "publicTypes": {
+      "Astra.Mixin": 54,
+      "Astra.Mixin.Weaver": 57,
+      "Astra.Mixin.Runtime": 1
+    },
+    "publicSnapshotLines": 988,
+    "sdkApiCompatComparisons": 15,
+    "pluginReplays": 15,
+    "jsonSchemaDraft": "2020-12",
+    "schemas": [
+      "audit.schema.json",
+      "manifest.schema.json",
+      "mapping.schema.json",
+      "plan.schema.json",
+      "profile.schema.json",
+      "refmap.schema.json",
+      "resolve.schema.json"
+    ],
+    "previous": [
+      {
+        "version": "0.19.0",
+        "archiveSha256": "147ebe89ea22ce36fd8b003f1ed1da7d517c6958b5db4abe04e20aae95716621",
+        "sdkApiCompat": 3,
+        "replayed": [
+          "Workshop",
+          "Generic",
+          "Twin"
+        ]
+      },
+      {
+        "version": "0.20.0",
+        "archiveSha256": "9349718528ddd0704acd9720452e883e9f86d9920b31aa58073b8d9a836219c7",
+        "sdkApiCompat": 3,
+        "replayed": [
+          "Workshop",
+          "Generic",
+          "Twin"
+        ]
+      },
+      {
+        "version": "0.20.1",
+        "archiveSha256": "ad40422d8c413329d4d592867ce8983afa4dadce29f912b302540f59958c29bb",
+        "sdkApiCompat": 3,
+        "replayed": [
+          "Workshop",
+          "Generic",
+          "Twin"
+        ]
+      },
+      {
+        "version": "1.0.0-preview.1",
+        "archiveSha256": "f72927f9e88f65ad497df8b4132121c9e9e32836da6612c7f61a7f3d84025eb4",
+        "sdkApiCompat": 3,
+        "replayed": [
+          "Workshop",
+          "Generic",
+          "Twin"
+        ]
+      },
+      {
+        "version": "1.0.0-preview.2",
+        "archiveSha256": "eafb0035575c61d4561a8acaac276bee99c4bab77265cf00c2391342e0316474",
+        "sdkApiCompat": 3,
+        "replayed": [
+          "Workshop",
+          "Generic",
+          "Twin"
+        ]
+      }
+    ]
+  },
+  "scale": {
+    "plugins": 256,
+    "hooks": 1024,
+    "generatedMethods": 8192,
+    "closedBindings": 32,
+    "cancellationPositions": 256,
+    "ILVerify": {
+      "assemblies": 257,
+      "wovenHostMethodsVerified": 8237
+    }
+  },
+  "manifestOnly": {
+    "plugins": 4096,
+    "cyclesReported": 2,
+    "otherErrors": [
+      "AM242",
+      "AM243"
+    ],
+    "identicalReverseAudit": true,
+    "recovered": true
+  },
+  "market": {
+    "plugins": 4,
+    "configErrors": [
+      "AM243",
+      "AM242",
+      "AM244"
+    ],
+    "exclusiveConflicts": [
+      "Market.App",
+      "Market.Pricing"
+    ],
+    "conflictCode": "AM134",
+    "changedFeatures": [
+      "flash"
+    ],
+    "activeAfterRepair": 4,
+    "baselineStatus": "Ready",
+    "totals": {
+      "4": 25,
+      "10": 53
+    },
+    "standaloneAfterMovingInputs": true,
+    "assembliesVerified": 9
+  },
+  "sameArchive": {
+    "version": "1.0.0-preview.3",
+    "archiveSha256": "0883b7d88ccf9e9e4c6eab923d3e2094dfecaad76408280e699e61f3be983dac",
+    "bindingsSha256": "4f70ea91ebc9d88cf39d1251ff6db3ea9755a229382363cb81dfcb79e4bd22a3",
+    "checks": [
+      "manifest",
+      "identity",
+      "plan",
+      "audit",
+      "callbacks",
+      "export",
+      "localTool",
+      "onboarding",
+      "conflictRecovery",
+      "publicApi"
+    ],
+    "verified": [
+      "linux-x64",
+      "win-x64"
+    ],
+    "pending": [
+      "osx-arm64"
+    ],
+    "complete": false
+  }
+}

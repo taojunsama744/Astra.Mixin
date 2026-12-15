@@ -1,0 +1,39 @@
+{
+  "reference": "1.0.0-rc.3",
+  "archiveSha256": "2e215f8e145519dff98c2b29c2aec553338b2d1611e2b7253acf953656544960",
+  "bindingsSha256": "6de90421cc7e862375a67a21d2293c1d16d6ab07e31874195f46c5bc601dc10f",
+  "surface": {
+    "framework": "net11.0",
+    "contract": "1.0.0.3",
+    "plan": 18,
+    "publicApi": {
+      "Astra.Mixin": "306a87dbcb020f3c6388229bf006407e09d9665d3f1d7e3dd03524032aa23837",
+      "Astra.Mixin.Weaver": "79e1676bb2de134f043a33549c9c20416648f9cbdafeb037215aa8f272bcf1c4",
+      "Astra.Mixin.Runtime": "33cc0c06266b3870cfe51b5ba769b2e38889302903eb061119d2bfb95115d746"
+    },
+    "schemas": {
+      "profile": "d595928df39de4663705d29278591662c3429889fefe292966ef7ffcce95771d",
+      "manifest": "2a70baf1c9a8f03ca9600002e9699848d148fd9c764b4444234a502b2c3e2d93",
+      "mapping": "d9f28da7a966b918f8f8eb4e60c0fff14d84d87cf0101f390ebd6e0685a570ff",
+      "refmap": "3364c98f5e4f50d77b7cadce4a3b78175aa51b47d92e508f6eadea2dbd71627e",
+      "resolve": "398751797d48dc06f0f714ce6b462d5dc37ad2ae0fe654483ea41967378edb5b",
+      "plan": "4fc55e89fae9afa23f3fda470c887b405c70cb3f278069cccc3e916d4a68fb9d",
+      "audit": "0d505bf1f8e0eb7fb9a8d75318004178b4e3f72a819c770bfa4a909272a946f1"
+    },
+    "commands": {
+      "targets": "20da7aadd77bff3e6cccebaffcfab25ca767b54ab2531bffd25b89a39b4600dc",
+      "new": "df6466126bd072a6cedf36a7716cc7b3581c0206ac5a7a0cf9f3b4b494667e1e",
+      "resolve": "a82c873efee8b47761ec69f43b8964c3c3ab7c69185274da7cf91923b8cb39d0",
+      "plan": "76f00ce4322c9d0d7507404b299d433b141b264eab0afd80f3291ce4eb97b472",
+      "audit": "bd59744bc5c465d4e3d4bd3d665a29cca9af0b5423558f7f754c8c26e3d8b55b",
+      "run": "07ab819f75a567151accab7d9e923a3fd9035d2c4e26338914eb34840b58e3e7",
+      "weave": "e1b9018f2bfb062a5daaf1d034d8099208a2ac7d4083fb2b0842440d5b88ab05",
+      "refmap": "c89d94c486f0f35c07b3228aa05e3d470fdec6e86d7cc7cc7a955be6db955e2e",
+      "locals": "1a3f3d97a70f9f053532e7530eb0297477100f9e22c3641deff7fe83d4563f8a",
+      "schema": "7aeed0452f577b778440ee31ce9a88054df86e5408e9739280d0031ff275598d",
+      "explain": "788835aed3889688fa21d1a69216c18a61f5b5457699a50715669526467339d5"
+    },
+    "buildDiagnostics": "77d3789c12d50279c8d73f875211e6757fae7bae7f50358882b30b6d7400d128",
+    "weaverDiagnostics": "73cbad3d4731e1415417a0fbe29e6e5b89d1c0b54d6bc54a8b3814fd64bfbda3"
+  }
+}

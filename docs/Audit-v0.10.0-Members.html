@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Ledger.App · Astra Mixin 注入检查</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f8;color:#172a40;font:15px/1.6 system-ui,sans-serif}
+main,header>div{max-width:1060px;margin:auto;padding:26px 5%}header{background:#12293e;color:white}
+header small{color:#75ddd0;letter-spacing:2px}h1{font-size:clamp(24px,4vw,38px);margin:10px 0;overflow-wrap:anywhere}
+b{font-weight:650}h2{font-size:18px;margin:18px 0 8px}p{margin:5px 0;overflow-wrap:anywhere}
+.stats{display:flex;flex-wrap:wrap;gap:12px 28px;margin-top:15px;color:#c7dcea}.stats b{color:white;font-size:20px}
+article,details{background:white;border:1px solid #d9e2e9;border-radius:10px;margin:10px 0;overflow-wrap:anywhere}
+article{padding:14px 18px;border-left:4px solid #537d9b}summary{padding:14px;cursor:pointer}
+.tag,em{display:inline-block;padding:3px 9px;border-radius:5px;font-style:normal;font-size:13px;background:#def5ef;color:#076354}
+.Review{border-left-color:#c4820e}.Error{border-left:4px solid #bf4044}.Error .tag,.Blocked{background:#ffebeb;color:#972839}
+.Review .tag,em.Review{background:#fff2c9;color:#815007}.sub,footer{color:#51697f;font-size:13px}
+code{font:13px/1.6 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.delta{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:8px;margin-top:10px}
+.delta div{background:#f2f6f9;padding:10px;border-radius:6px;min-width:0}.delta b{display:block;font-size:12px}
+ol{margin:0 16px 15px 36px;padding:0}li{padding:9px 0;border-top:1px solid #edf1f4}li::marker{color:#56738b}
+li code{display:block;color:#4b6172}footer{margin:24px 0}
+</style>
+<header><div><small>ASTRA MIXIN　 /　 注入检查</small>
+<h1>Ledger.App</h1><em class="Ready">通过预检</em>　已对照基线
+<div class="stats"><span><b>2</b> 个已解析处理器</span>
+<span><b>2</b> 处原始指令</span><span><b>0</b> 处共享</span>
+<span><b>0</b> 项互斥冲突</span></div></div></header>
+<main><h2>检查结果</h2><p>未发现需要处理的问题。</p><h2>目标选择</h2><details open><summary>共 2 个候选目标，跳过 0 个</summary><ol><li><span class="tag">已绑定</span> <b>Ledger.Account::Earn</b>　候选 1 · 选中 1 · 允许 1 到 *<code>Ledger.Bonus / ledger.bonus / System.Void BonusRule::Award(Astra.Mixin.CallbackInfo`1&lt;System.Int32&gt;) → Ledger.App / System.Int32 Ledger.Account::Earn(System.Int32)</code></li><li><span class="tag">已绑定</span> <b>Ledger.Account::Earn</b>　候选 1 · 选中 1 · 允许 1 到 *<code>Ledger.Pair / ledger.pair / System.Void PairRule::OnVisit(System.Int32&amp;,Astra.Mixin.CallbackInfo`1&lt;System.Int32&gt;) → Ledger.App / System.Int32 Ledger.Account::Earn(System.Int32)</code></li></ol></details><h2>成员映射</h2><details open><summary><b>ledger.bonus</b> · Ledger.Bonus → Ledger.App / Ledger.Account</summary><ol><li><span class="tag">ShadowField</span> 实例<code>System.Int32 BonusRule::balance → _points</code></li><li><span class="tag">UniqueField</span> 实例<code>System.Int32 BonusRule::visits → &lt;&gt;Astra_F310F82F68BFB01E6CED034B_visits</code></li><li><span class="tag">ShadowMethod</span> 实例<code>System.Int32 BonusRule::Bonus(System.Int32) → System.Int32 Ledger.Account::Bonus(System.Int32)</code></li><li><span class="tag">UniqueMethod</span> 实例<code>System.Int32 BonusRule::Next() → &lt;&gt;Astra_8345D7EEA50C5980528793BE_Next</code></li><li><span class="tag">Handler</span> 实例<code>System.Void BonusRule::Award(Astra.Mixin.CallbackInfo`1&lt;System.Int32&gt;) → &lt;&gt;Astra_D2A4151E367C5A433B39D49C_Award</code></li></ol></details><details open><summary><b>ledger.pair</b> · Ledger.Pair → Ledger.App / Ledger.Account</summary><ol><li><span class="tag">UniqueField</span> 实例<code>System.Int32 PairRule::visits → &lt;&gt;Astra_391EDB5DAFB9BBC9901ED25D_visits</code></li><li><span class="tag">UniqueMethod</span> 实例<code>System.Int32 PairRule::Next() → &lt;&gt;Astra_7EA2DAB00C44E38E5ACDED00_Next</code></li><li><span class="tag">Handler</span> 实例<code>System.Void PairRule::OnVisit(System.Int32&amp;,Astra.Mixin.CallbackInfo`1&lt;System.Int32&gt;) → &lt;&gt;Astra_F43C0568CBB085A67CC7EEDD_OnVisit</code></li></ol></details><h2>按原始指令查看</h2><p class="sub">展开查看声明顺序。WrapMethod 包围整个方法，每次调用下一层都会重新执行内层逻辑。包装器从外向内进入，返回时顺序相反。共享位置不一定冲突。</p><details class=""><summary><span class="tag">单独 · 1</span> <b>Ledger.App</b>　<code>IL_0000　System.Int32 Ledger.Account::Earn(System.Int32)</code><br><code class="sub">ldarg.0</code></summary><ol><li><b>ledger.pair</b> · Head <span class="sub">优先级 0　顺序 0</span><code>Ledger.Pair / System.Void PairRule::OnVisit(System.Int32&amp;,Astra.Mixin.CallbackInfo`1&lt;System.Int32&gt;)</code></li></ol></details><details class=""><summary><span class="tag">单独 · 1</span> <b>Ledger.App</b>　<code>IL_0011　System.Int32 Ledger.Account::Earn(System.Int32)</code><br><code class="sub">ret</code></summary><ol><li><b>ledger.bonus</b> · Return <span class="sub">优先级 0　顺序 0</span><code>Ledger.Bonus / System.Void BonusRule::Award(Astra.Mixin.CallbackInfo`1&lt;System.Int32&gt;)</code></li></ol></details><footer>Astra Mixin · 静态检查不执行宿主或插件。实际结果仍需业务测试确认。</footer></main></html>

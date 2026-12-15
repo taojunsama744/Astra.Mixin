@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Transit.App</AssemblyName>
+    <DefineConstants>$(DefineConstants);MISSING</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../App/Program.cs" Link="Program.cs" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,155 @@
+name: Verify Astra Mixin
+
+"on": [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            rid: linux-x64
+            verifier: ./.verify/ilverify
+          - os: windows-2025
+            rid: win-x64
+            verifier: ./.verify/ilverify.exe
+          - os: macos-15
+            rid: osx-arm64
+            verifier: ./.verify/ilverify
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: dotnet restore Astra.Mixin.slnx
+      - run: dotnet build Astra.Mixin.slnx -c Release --no-restore
+      - run: dotnet test Astra.Mixin.slnx -c Release --no-restore
+      - run: dotnet tool install dotnet-ilverify --version 11.0.1 --tool-path .verify
+      - run: dotnet tests/Astra.Mixin.Tests/bin/Release/net11.0/Astra.Mixin.Tests.dll --verify-il ${{ matrix.verifier }}
+      - run: dotnet tests/Astra.Mixin.Tests/bin/Release/net11.0/Astra.Mixin.Tests.dll --stress --verify-il ${{ matrix.verifier }}
+      - run: dotnet tests/Astra.Mixin.Tests/bin/Release/net11.0/Astra.Mixin.Tests.dll --stress --ref --verify-il ${{ matrix.verifier }}
+      - run: dotnet tests/Astra.Mixin.Tests/bin/Release/net11.0/Astra.Mixin.Tests.dll --scale --verify-il ${{ matrix.verifier }}
+      - run: python eng/check_callbacks.py
+      - run: python eng/check_workshop.py --verifier ${{ matrix.verifier }}
+      - run: python eng/check_generic.py --verifier ${{ matrix.verifier }}
+      - run: python eng/check_beacon.py --verifier ${{ matrix.verifier }}
+      - run: python eng/check_twin.py --verifier ${{ matrix.verifier }}
+      - run: python eng/check_studio.py --verifier ${{ matrix.verifier }}
+      - run: python eng/check_station.py --verifier ${{ matrix.verifier }}
+      - run: python eng/check_roastery.py --verifier ${{ matrix.verifier }}
+      - run: python eng/check_advanced.py --verifier ${{ matrix.verifier }}
+      - run: python eng/check_points.py --verifier ${{ matrix.verifier }}
+      - run: python eng/check_profiles.py --verifier ${{ matrix.verifier }}
+      - run: python eng/check_pulse.py --verifier ${{ matrix.verifier }}
+      - run: python eng/check_market.py --verifier ${{ matrix.verifier }}
+      - run: python eng/check_conflicts.py --scale --verifier ${{ matrix.verifier }}
+      - run: python eng/check_bakery.py
+      - run: python eng/check_parcel.py
+      - run: python eng/check_library.py --verifier ${{ matrix.verifier }}
+      - run: python eng/check_members.py --verifier ${{ matrix.verifier }}
+      - run: python eng/check_climb.py --verifier ${{ matrix.verifier }}
+      - run: python eng/check_capture.py --verifier ${{ matrix.verifier }}
+      - run: python eng/check_selections.py --verifier ${{ matrix.verifier }}
+      - run: python eng/check_lifecycle.py --verifier ${{ matrix.verifier }}
+      - run: python eng/check_extensions.py --verifier ${{ matrix.verifier }}
+      - run: python eng/check_audit.py --verifier ${{ matrix.verifier }}
+      - run: python eng/check_platforms.py --rid ${{ matrix.rid }} --require-native
+      - run: dotnet pack Astra.Mixin.slnx -c Release --no-build --no-restore -o artifacts/packages
+      - run: python eng/check_public_api.py
+      - run: python eng/check_upgrade_lab.py --verifier ${{ matrix.verifier }}
+      - run: python eng/check_onboarding.py --prerelease
+      - run: python eng/check_game_mods.py
+      - run: python eng/check_modules.py --verifier ${{ matrix.verifier }}
+      - run: python eng/check_item_ids.py --verifier ${{ matrix.verifier }}
+      - run: python -m pip install jsonschema==4.26.0
+      - run: python eng/check_contracts.py
+      - run: python eng/test_freeze.py
+      - run: python eng/test_portable.py
+      - run: python eng/test_compare_il.py
+      - run: python eng/check_packages.py
+      - run: python eng/check_compatibility.py --sdk 11.0.101 --runtime 11.0.1 --format
+      - uses: actions/setup-dotnet@v4
+        if: matrix.rid == 'linux-x64' || matrix.rid == 'win-x64'
+        with:
+          dotnet-version: '11.0.100'
+      - run: python eng/check_compatibility.py --sdk 11.0.100 --runtime 11.0.0 --format
+        if: matrix.rid == 'linux-x64' || matrix.rid == 'win-x64'
+      - run: python eng/bundle.py
+      - uses: actions/upload-artifact@v4
+        if: matrix.rid == 'linux-x64'
+        with:
+          name: portable-kit
+          path: |
+            artifacts/Astra.Mixin-*.zip
+            artifacts/Astra.Mixin-*.zip.sha256
+          if-no-files-found: error
+          retention-days: 7
+
+  # All three runners consume the same Linux-built archive, including its NuGet packages.
+  portable:
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            rid: linux-x64
+          - os: windows-2025
+            rid: win-x64
+          - os: macos-15
+            rid: osx-arm64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: portable-kit
+          path: artifacts
+      - run: python eng/check_portable.py --rid ${{ matrix.rid }} --report native-${{ matrix.rid }}.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-${{ matrix.rid }}
+          path: native-${{ matrix.rid }}.json
+          if-no-files-found: error
+
+  compare:
+    needs: portable
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: portable-kit
+          path: artifacts
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: native-*
+          merge-multiple: true
+          path: results
+      - run: python eng/check_portable.py --merge results --report platforms.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-platforms
+          path: platforms.json
+          if-no-files-found: error

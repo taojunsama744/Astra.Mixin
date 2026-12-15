@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Delivery.Runner</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Astra.Mixin.Runtime" Version="[$(AstraVersion)]" />
+  </ItemGroup>
+</Project>

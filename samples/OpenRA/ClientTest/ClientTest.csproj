@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <Reference Include="Eluant" HintPath="$(OPENRA_DIR)/Eluant.dll" Private="false" />
+    <Reference Include="OpenRA.Mods.Common" HintPath="$(OPENRA_DIR)/OpenRA.Mods.Common.dll" Private="false" />
+  </ItemGroup>
+</Project>

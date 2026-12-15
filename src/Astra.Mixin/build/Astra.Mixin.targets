@@ -1,0 +1,29 @@
+<Project>
+  <!-- Build assets can restore on a TFM where the package supplies no reference assembly. -->
+  <Target Name="AstraCheckTargetFramework" BeforeTargets="CoreCompile"
+          Condition="'$(TargetFramework)' != '' And Exists('$(MSBuildThisFileDirectory)../lib/net11.0/Astra.Mixin.dll')">
+    <Error Code="ASB001" Condition="!$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net11.0'))"
+           Text="Astra.Mixin cannot compile a mod for $(TargetFramework). Use net11.0 and the .NET 11 SDK for your mod. The target game DLL can use an earlier framework. See astra-mixin explain ASB001." />
+  </Target>
+
+  <!-- Timestamp checks on AdditionalFiles alone miss removals and restored older files. -->
+  <Target Name="AstraTrackRefmaps" BeforeTargets="CoreCompile" Condition="'$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <_AstraMapCache>$(IntermediateOutputPath)$(MSBuildProjectFile).astra-refmaps.cache</_AstraMapCache>
+    </PropertyGroup>
+    <ItemGroup>
+      <_AstraMap Include="@(AdditionalFiles)"
+                 Condition="$([System.String]::Copy('%(AdditionalFiles.Identity)').ToLowerInvariant().EndsWith('.astra-map.json'))" />
+    </ItemGroup>
+    <GetFileHash Files="@(_AstraMap)" Algorithm="SHA256" Condition="'@(_AstraMap)' != ''">
+      <Output TaskParameter="Items" ItemName="_AstraHashedMap" />
+    </GetFileHash>
+    <WriteLinesToFile File="$(_AstraMapCache)" Overwrite="true" WriteOnlyWhenDifferent="true"
+                      Condition="'@(_AstraMap)' != '' Or Exists('$(_AstraMapCache)')"
+                      Lines="format=1;@(_AstraHashedMap->'%(Identity)|%(FileHash)')" />
+    <ItemGroup Condition="Exists('$(_AstraMapCache)')">
+      <CustomAdditionalCompileInputs Include="$(_AstraMapCache)" />
+      <FileWrites Include="$(_AstraMapCache)" />
+    </ItemGroup>
+  </Target>
+</Project>

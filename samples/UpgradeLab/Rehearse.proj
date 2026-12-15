@@ -1,0 +1,64 @@
+<Project DefaultTargets="Check">
+  <!-- Each invocation uses a fresh local copy of the editable projects and a
+       separate offline package cache. The baseline launcher is never rebuilt. -->
+  <PropertyGroup>
+    <Lab>runs/$([System.Guid]::NewGuid().ToString('N').Substring(0,10))</Lab>
+    <Out>bin/Release/net11.0</Out>
+    <Runner>Runner/$(Out)/Delivery.Runner.dll</Runner>
+    <BuildFlags>-c Release --disable-build-servers -m:1 -v:q -p:UseSharedCompilation=false</BuildFlags>
+  </PropertyGroup>
+  <ItemGroup>
+    <Inputs Include="Stable/*.*;Changed/*.*;Renamed/*.*;Runner/*.*;Plugin/*.*;Directory.Build.props;UpgradeLab.slnx;global.json;NuGet.Config" />
+  </ItemGroup>
+  <Target Name="Check">
+    <Error Condition="!Exists('cli/Astra.Mixin.Cli.dll') Or !Exists('packages/Astra.Mixin.Runtime.1.0.0-rc.1.nupkg')"
+           Text="Extract the complete RC1 upgrade lab first." />
+    <Error Condition="Exists('$(Lab)')" Text="The requested working directory already exists." />
+    <Copy SourceFiles="@(Inputs)" DestinationFiles="@(Inputs->'$(Lab)/%(Identity)')" />
+    <ItemGroup>
+      <Feed Include="packages/*.nupkg" />
+    </ItemGroup>
+    <Copy SourceFiles="@(Feed)" DestinationFolder="$(Lab)/packages" />
+    <PropertyGroup>
+      <Env>NUGET_PACKAGES=$(MSBuildThisFileDirectory)$(Lab)/cache;DOTNET_CLI_TELEMETRY_OPTOUT=1;DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE=1;DOTNET_NOLOGO=1</Env>
+    </PropertyGroup>
+    <Message Importance="high" Text="[1/3] Compile host, plugin and launcher with 1.0.0-preview.3" />
+    <Exec WorkingDirectory="$(Lab)" EnvironmentVariables="$(Env)" Command="dotnet build UpgradeLab.slnx $(BuildFlags) -p:AstraVersion=1.0.0-preview.3" />
+    <Exec WorkingDirectory="$(Lab)" EnvironmentVariables="$(Env)" Command="dotnet ../../cli/Astra.Mixin.Cli.dll plan Stable/$(Out)/Delivery.Core.dll --mod Plugin/$(Out)/Delivery.Rebate.dll --out approved.json" />
+    <Exec WorkingDirectory="$(Lab)" EnvironmentVariables="$(Env)" Command="dotnet $(Runner) approved.json" />
+    <ItemGroup>
+      <Original Include="$(Lab)/Stable/$(Out)/Delivery.Core.dll;$(Lab)/Changed/$(Out)/Delivery.Core.dll;$(Lab)/Renamed/$(Out)/Delivery.Core.dll;$(Lab)/Plugin/$(Out)/Delivery.Rebate.dll;$(Lab)/$(Runner);$(Lab)/approved.json" />
+    </ItemGroup>
+    <GetFileHash Files="@(Original)">
+      <Output TaskParameter="Items" ItemName="Before" />
+    </GetFileHash>
+    <GetFileHash Files="$(Lab)/Runner/$(Out)/Astra.Mixin.Runtime.dll">
+      <Output TaskParameter="Hash" PropertyName="OldRuntime" />
+    </GetFileHash>
+    <Message Importance="high" Text="[2/3] Resolve the 1.0.0-rc.1 dependencies in a separate project" />
+    <ItemGroup>
+      <RunnerSource Include="Runner/*.cs;Runner/*.csproj" />
+    </ItemGroup>
+    <Copy SourceFiles="@(RunnerSource)" DestinationFolder="$(Lab)/Candidate" />
+    <Exec WorkingDirectory="$(Lab)" EnvironmentVariables="$(Env)" Command="dotnet build Candidate/Runner.csproj $(BuildFlags) -p:AstraVersion=1.0.0-rc.1" />
+    <GetFileHash Files="$(Lab)/Candidate/$(Out)/Astra.Mixin.Runtime.dll">
+      <Output TaskParameter="Hash" PropertyName="NewRuntime" />
+    </GetFileHash>
+    <Error Condition="'$(OldRuntime)' == '$(NewRuntime)'" Text="Runtime package did not change." />
+    <Copy SourceFiles="$(Lab)/$(Runner)" DestinationFolder="$(Lab)/Candidate/$(Out)" SkipUnchangedFiles="false" />
+    <GetFileHash Files="$(Lab)/Candidate/$(Out)/Delivery.Runner.dll">
+      <Output TaskParameter="Hash" PropertyName="CopiedRunner" />
+    </GetFileHash>
+    <GetFileHash Files="$(Lab)/$(Runner)">
+      <Output TaskParameter="Hash" PropertyName="SavedRunner" />
+    </GetFileHash>
+    <Error Condition="'$(CopiedRunner)' != '$(SavedRunner)'" Text="The launcher was not preserved." />
+    <Message Importance="high" Text="[3/3] Run the original launcher and plugin with the trial runtime" />
+    <Exec WorkingDirectory="$(Lab)" EnvironmentVariables="$(Env)" Command="dotnet Candidate/$(Out)/Delivery.Runner.dll approved.json" />
+    <GetFileHash Files="@(Original)">
+      <Output TaskParameter="Items" ItemName="After" />
+    </GetFileHash>
+    <Error Condition="'@(Before->'%(FileHash)')' != '@(After->'%(FileHash)')'" Text="Original files changed." />
+    <Message Importance="high" Text="PASSED - six original SHA-256 checks, isolated upgrade and rollback. Files in $(Lab)" />
+  </Target>
+</Project>

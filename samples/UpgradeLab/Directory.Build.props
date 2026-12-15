@@ -1,0 +1,11 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <LangVersion>15.0</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AstraVersion Condition="'$(AstraVersion)' == ''">1.0.0-preview.3</AstraVersion>
+    <RestoreSources>$(MSBuildThisFileDirectory)packages</RestoreSources>
+  </PropertyGroup>
+</Project>

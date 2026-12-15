@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Astra Mixin PluginProfile",
+  "type": "object",
+  "properties": {
+    "Features": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "Plugins": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "Id": {
+            "type": "string"
+          },
+          "Name": {
+            "type": "string"
+          },
+          "Version": {
+            "type": "string"
+          },
+          "Assembly": {
+            "type": "string"
+          },
+          "Disabled": {
+            "type": "boolean"
+          },
+          "Dependencies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "Id": {
+                  "type": "string"
+                },
+                "Min": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "MaxExclusive": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "Optional": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "Id",
+                "Min",
+                "MaxExclusive",
+                "Optional"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "Before": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "After": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "Mixins": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "Id": {
+                  "type": "string"
+                },
+                "Feature": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "WhenPlugin": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "Status": {
+                  "enum": [
+                    "Active",
+                    "Disabled",
+                    "FeatureOff",
+                    "PluginAbsent"
+                  ]
+                }
+              },
+              "required": [
+                "Id",
+                "Feature",
+                "WhenPlugin",
+                "Status"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "Id",
+          "Name",
+          "Version",
+          "Assembly",
+          "Disabled",
+          "Dependencies",
+          "Before",
+          "After",
+          "Mixins"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "LoadOrder": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "Features",
+    "Plugins",
+    "LoadOrder"
+  ],
+  "additionalProperties": false
+}

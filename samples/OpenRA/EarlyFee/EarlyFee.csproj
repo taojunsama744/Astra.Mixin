@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <DefineConstants>$(DefineConstants);FEE_BEFORE</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../GridFee/Mixin.cs" Link="Mixin.cs" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Pulse.App · Astra Mixin 注入检查</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f8;color:#172a40;font:15px/1.6 system-ui,sans-serif}
+main,header>div{max-width:1060px;margin:auto;padding:26px 5%}header{background:#12293e;color:white}
+header small{color:#75ddd0;letter-spacing:2px}h1{font-size:clamp(24px,4vw,38px);margin:10px 0;overflow-wrap:anywhere}
+b{font-weight:650}h2{font-size:18px;margin:18px 0 8px}p{margin:5px 0;overflow-wrap:anywhere}
+.stats{display:flex;flex-wrap:wrap;gap:12px 28px;margin-top:15px;color:#c7dcea}.stats b{color:white;font-size:20px}
+article,details{background:white;border:1px solid #d9e2e9;border-radius:10px;margin:10px 0;overflow-wrap:anywhere}
+article{padding:14px 18px;border-left:4px solid #537d9b}summary{padding:14px;cursor:pointer}
+.tag,em{display:inline-block;padding:3px 9px;border-radius:5px;font-style:normal;font-size:13px;background:#def5ef;color:#076354}
+.Review{border-left-color:#c4820e}.Error{border-left:4px solid #bf4044}.Error .tag,.Blocked{background:#ffebeb;color:#972839}
+.Review .tag,em.Review{background:#fff2c9;color:#815007}.sub,footer{color:#51697f;font-size:13px}
+code{font:13px/1.6 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.delta{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:8px;margin-top:10px}
+.delta div{background:#f2f6f9;padding:10px;border-radius:6px;min-width:0}.delta b{display:block;font-size:12px}
+ol{margin:0 16px 15px 36px;padding:0}li{padding:9px 0;border-top:1px solid #edf1f4}li::marker{color:#56738b}
+li code{display:block;color:#4b6172}footer{margin:24px 0}
+</style>
+<header><div><small>ASTRA MIXIN　 /　 注入检查</small>
+<h1>Pulse.App</h1><em class="Review">需要复核</em>　已对照基线
+<div class="stats"><span><b>2</b> 个已解析处理器</span>
+<span><b>2</b> 处原始指令</span><span><b>0</b> 处共享</span>
+<span><b>0</b> 项互斥冲突</span></div></div></header>
+<main><h2>检查结果</h2><article class="Review"><span class="tag">AM248</span> <b>插件清单、启用条件或加载顺序变化</b><p>Plugin selection or load order changed.</p><p class="sub"></p><div class="delta"><div><b>基线</b><code>order [pulse.guard, pulse.scale, pulse.stats, pulse.tariff], features [billing]</code></div><div><b>当前</b><code>order [pulse.guard, pulse.scale], features []</code></div></div></article><article class="Review"><span class="tag">AM248</span> <b>插件清单、启用条件或加载顺序变化</b><p>Plugin &#39;pulse.stats&#39; manifest or activation changed.</p><p class="sub"></p><div class="delta"><div><b>基线</b><code>{
+  &quot;Id&quot;: &quot;pulse.stats&quot;,
+  &quot;Name&quot;: &quot;\u8C03\u7528\u7EDF\u8BA1&quot;,
+  &quot;Version&quot;: &quot;1.0.0&quot;,
+  &quot;Assembly&quot;: &quot;Pulse.Stats&quot;,
+  &quot;Disabled&quot;: false,
+  &quot;Dependencies&quot;: [
+    {
+      &quot;Id&quot;: &quot;pulse.guard&quot;,
+      &quot;Min&quot;: &quot;1.0.0&quot;,
+      &quot;MaxExclusive&quot;: &quot;2.0.0&quot;,
+      &quot;Optional&quot;: true
+    }
+  ],
+  &quot;Before&quot;: [],
+  &quot;After&quot;: [],
+  &quot;Mixins&quot;: [
+    {
+      &quot;Id&quot;: &quot;pulse.stats&quot;,
+      &quot;Feature&quot;: null,
+      &quot;WhenPlugin&quot;: &quot;pulse.guard&quot;,
+      &quot;Status&quot;: &quot;Active&quot;
+    }
+  ]
+}</code></div><div><b>当前</b><code>{
+  &quot;Id&quot;: &quot;pulse.stats&quot;,
+  &quot;Name&quot;: &quot;\u8C03\u7528\u7EDF\u8BA1&quot;,
+  &quot;Version&quot;: &quot;1.0.0&quot;,
+  &quot;Assembly&quot;: &quot;Pulse.Stats&quot;,
+  &quot;Disabled&quot;: true,
+  &quot;Dependencies&quot;: [
+    {
+      &quot;Id&quot;: &quot;pulse.guard&quot;,
+      &quot;Min&quot;: &quot;1.0.0&quot;,
+      &quot;MaxExclusive&quot;: &quot;2.0.0&quot;,
+      &quot;Optional&quot;: true
+    }
+  ],
+  &quot;Before&quot;: [],
+  &quot;After&quot;: [],
+  &quot;Mixins&quot;: [
+    {
+      &quot;Id&quot;: &quot;pulse.stats&quot;,
+      &quot;Feature&quot;: null,
+      &quot;WhenPlugin&quot;: &quot;pulse.guard&quot;,
+      &quot;Status&quot;: &quot;Disabled&quot;
+    }
+  ]
+}</code></div></div></article><article class="Review"><span class="tag">AM248</span> <b>插件清单、启用条件或加载顺序变化</b><p>Plugin &#39;pulse.tariff&#39; manifest or activation changed.</p><p class="sub"></p><div class="delta"><div><b>基线</b><code>{
+  &quot;Id&quot;: &quot;pulse.tariff&quot;,
+  &quot;Name&quot;: &quot;\u5206\u8DEF\u8BA1\u8D39&quot;,
+  &quot;Version&quot;: &quot;1.0.0&quot;,
+  &quot;Assembly&quot;: &quot;Pulse.Tariff&quot;,
+  &quot;Disabled&quot;: false,
+  &quot;Dependencies&quot;: [
+    {
+      &quot;Id&quot;: &quot;pulse.scale&quot;,
+      &quot;Min&quot;: &quot;1.2.0&quot;,
+      &quot;MaxExclusive&quot;: &quot;2.0.0&quot;,
+      &quot;Optional&quot;: false
+    }
+  ],
+  &quot;Before&quot;: [],
+  &quot;After&quot;: [],
+  &quot;Mixins&quot;: [
+    {
+      &quot;Id&quot;: &quot;pulse.tariff&quot;,
+      &quot;Feature&quot;: &quot;billing&quot;,
+      &quot;WhenPlugin&quot;: null,
+      &quot;Status&quot;: &quot;Active&quot;
+    }
+  ]
+}</code></div><div><b>当前</b><code>{
+  &quot;Id&quot;: &quot;pulse.tariff&quot;,
+  &quot;Name&quot;: &quot;\u5206\u8DEF\u8BA1\u8D39&quot;,
+  &quot;Version&quot;: &quot;1.0.0&quot;,
+  &quot;Assembly&quot;: &quot;Pulse.Tariff&quot;,
+  &quot;Disabled&quot;: false,
+  &quot;Dependencies&quot;: [
+    {
+      &quot;Id&quot;: &quot;pulse.scale&quot;,
+      &quot;Min&quot;: &quot;1.2.0&quot;,
+      &quot;MaxExclusive&quot;: &quot;2.0.0&quot;,
+      &quot;Optional&quot;: false
+    }
+  ],
+  &quot;Before&quot;: [],
+  &quot;After&quot;: [],
+  &quot;Mixins&quot;: [
+    {
+      &quot;Id&quot;: &quot;pulse.tariff&quot;,
+      &quot;Feature&quot;: &quot;billing&quot;,
+      &quot;WhenPlugin&quot;: null,
+      &quot;Status&quot;: &quot;FeatureOff&quot;
+    }
+  ]
+}</code></div></div></article><article class="Review"><span class="tag">AM162</span> <b>插件集合或文件内容变化</b><p>Mod Pulse.Stats removed.</p><p class="sub">Pulse.Stats</p><div class="delta"><div><b>基线</b><code>51AEC74E504DF378417B401D66ADE052E4C848A1B709A6B3F68A9153E732CEA1</code></div><div><b>当前</b><code>—</code></div></div></article><article class="Review"><span class="tag">AM162</span> <b>插件集合或文件内容变化</b><p>Mod Pulse.Tariff removed.</p><p class="sub">Pulse.Tariff</p><div class="delta"><div><b>基线</b><code>E37B0D79A4F1C6030586A4C6E30773F8C387B7D7275DCFC85314B804D324A9A5</code></div><div><b>当前</b><code>—</code></div></div></article><article class="Review"><span class="tag">AM163</span> <b>处理器声明或目标变化</b><p>Handler removed.</p><p class="sub">Pulse.App / System.Int32 Pulse.Meter::Record(System.Int32,System.Int32) / Pulse.Stats / pulse.stats / System.Int32 Stats::Count(Pulse.Meter,System.Int32,System.Int32,System.Func`4&lt;Pulse.Meter,System.Int32,System.Int32,System.Int32&gt;)</p><div class="delta"><div><b>基线</b><code>Pulse.App / System.Int32 Pulse.Meter::Record(System.Int32,System.Int32) WrapMethod   P=20 O=0 cancellable=False direct=False receiver=False merged=False</code></div><div><b>当前</b><code>—</code></div></div></article><article class="Review"><span class="tag">AM163</span> <b>处理器声明或目标变化</b><p>Handler removed.</p><p class="sub">Pulse.App / System.Int32 Pulse.Meter::Record(System.Int32,System.Int32) / Pulse.Tariff / pulse.tariff / System.Void Tariff::Quote(System.Int32,System.Int32,Astra.Mixin.CallbackRef`1&lt;System.Int32&gt;)</p><div class="delta"><div><b>基线</b><code>Pulse.App / System.Int32 Pulse.Meter::Record(System.Int32,System.Int32) Return   P=0 O=0 cancellable=False direct=False receiver=False merged=False</code></div><div><b>当前</b><code>—</code></div></div></article><article class="Review"><span class="tag">AM163</span> <b>处理器声明或目标变化</b><p>Handler removed.</p><p class="sub">Pulse.App / System.String Pulse.Meter::Summary() / Pulse.Stats / pulse.stats / System.Void Stats::Append(Astra.Mixin.CallbackInfo`1&lt;System.String&gt;)</p><div class="delta"><div><b>基线</b><code>Pulse.App / System.String Pulse.Meter::Summary() Return   P=20 O=0 cancellable=False direct=False receiver=False merged=False</code></div><div><b>当前</b><code>—</code></div></div></article><article class="Review"><span class="tag">AM198</span> <b>目标选择、候选数量或注入组发生变化</b><p>Selector, count or optional binding changed.</p><p class="sub">Pulse.App / System.Int32 Pulse.Meter::Record(System.Int32,System.Int32) / Pulse.Stats / pulse.stats / System.Int32 Stats::Count(Pulse.Meter,System.Int32,System.Int32,System.Func`4&lt;Pulse.Meter,System.Int32,System.Int32,System.Int32&gt;)</p><div class="delta"><div><b>基线</b><code>Pulse.Meter::Record -&gt; System.Int32 Pulse.Meter::Record(System.Int32,System.Int32) group= require=1 allow=2147483647 expect=-1 ordinal=-1 candidates=1 selected=1</code></div><div><b>当前</b><code>—</code></div></div></article><article class="Review"><span class="tag">AM198</span> <b>目标选择、候选数量或注入组发生变化</b><p>Selector, count or optional binding changed.</p><p class="sub">Pulse.App / System.String Pulse.Meter::Summary() / Pulse.Stats / pulse.stats / System.Void Stats::Append(Astra.Mixin.CallbackInfo`1&lt;System.String&gt;)</p><div class="delta"><div><b>基线</b><code>Pulse.Meter::Summary -&gt; System.String Pulse.Meter::Summary() group= require=1 allow=2147483647 expect=-1 ordinal=-1 candidates=1 selected=1</code></div><div><b>当前</b><code>—</code></div></div></article><article class="Review"><span class="tag">AM198</span> <b>目标选择、候选数量或注入组发生变化</b><p>Selector, count or optional binding changed.</p><p class="sub">Pulse.App / System.Int32 Pulse.Meter::Record(System.Int32,System.Int32) / Pulse.Tariff / pulse.tariff / System.Void Tariff::Quote(System.Int32,System.Int32,Astra.Mixin.CallbackRef`1&lt;System.Int32&gt;)</p><div class="delta"><div><b>基线</b><code>Pulse.Meter::Record -&gt; System.Int32 Pulse.Meter::Record(System.Int32,System.Int32) group= require=1 allow=2147483647 expect=-1 ordinal=-1 candidates=1 selected=1</code></div><div><b>当前</b><code>—</code></div></div></article><h2>插件配置</h2><p>已启用功能　无</p><p>加载顺序　pulse.guard → pulse.scale</p><p class="sub">同一处理阶段先比较 Priority 和 Order，平局时使用上面的顺序。</p><article><b>固定读数</b>　1.0.0<p class="sub">pulse.fixed · Pulse.Fixed.dll</p><p><em class="Review">插件已禁用</em> pulse.fixed</p></article><article><b>读数校验</b>　1.0.0<p class="sub">pulse.guard · Pulse.Guard.dll</p><code>before pulse.scale</code><br><p><em class="">已启用</em> pulse.guard</p></article><article><b>单位换算</b>　1.2.0<p class="sub">pulse.scale · Pulse.Scale.dll</p><code>after pulse.guard</code><br><p><em class="">已启用</em> pulse.scale</p></article><article><b>调用统计</b>　1.0.0<p class="sub">pulse.stats · Pulse.Stats.dll</p><code>optional pulse.guard [1.0.0, 2.0.0)</code><br><p><em class="Review">插件已禁用</em> pulse.stats　联动 <code>pulse.guard</code></p></article><article><b>分路计费</b>　1.0.0<p class="sub">pulse.tariff · Pulse.Tariff.dll</p><code>requires pulse.scale [1.2.0, 2.0.0)</code><br><p><em class="Review">功能未开启</em> pulse.tariff　功能 <code>billing</code></p></article><h2>目标选择</h2><details open><summary>共 2 个候选目标，跳过 0 个</summary><ol><li><span class="tag">已绑定</span> <b>Pulse.Meter::Record</b>　候选 1 · 选中 1 · 允许 1 到 *<code>Pulse.Guard / pulse.guard / System.Void Guard::Validate(System.Int32,System.Int32&amp;,Astra.Mixin.CallbackRef`1&lt;System.Int32&gt;) → Pulse.App / System.Int32 Pulse.Meter::Record(System.Int32,System.Int32)</code></li><li><span class="tag">已绑定</span> <b>Pulse.Meter::Record</b>　候选 1 · 选中 1 · 允许 1 到 1<code>Pulse.Scale / pulse.scale / System.Int32 Scale::Calibrate(System.Int32,System.Func`2&lt;System.Int32,System.Int32&gt;) → Pulse.App / System.Int32 Pulse.Meter::Record(System.Int32,System.Int32)</code></li></ol></details><h2>按原始指令查看</h2><p class="sub">展开查看声明顺序。WrapMethod 包围整个方法，每次调用下一层都会重新执行内层逻辑。包装器从外向内进入，返回时顺序相反。共享位置不一定冲突。</p><details class=""><summary><span class="tag">单独 · 1</span> <b>Pulse.App</b>　<code>IL_0000　System.Int32 Pulse.Meter::Record(System.Int32,System.Int32)</code><br><code class="sub">ldarg.0</code></summary><ol><li><b>pulse.guard</b> · Head <span class="sub">优先级 100　顺序 0</span><code>Pulse.Guard / System.Void Guard::Validate(System.Int32,System.Int32&amp;,Astra.Mixin.CallbackRef`1&lt;System.Int32&gt;)</code></li></ol></details><details class=""><summary><span class="tag">单独 · 1</span> <b>Pulse.App</b>　<code>IL_000F　System.Int32 Pulse.Meter::Record(System.Int32,System.Int32)</code><br><code class="sub">call [Pulse.App]System.Int32 Pulse.Meter::ToUnits(System.Int32)</code></summary><ol><li><b>pulse.scale</b> · WrapOperation <span class="sub">优先级 0　顺序 0</span><code>Pulse.Scale / System.Int32 Scale::Calibrate(System.Int32,System.Func`2&lt;System.Int32,System.Int32&gt;)</code></li></ol></details><footer>Astra Mixin · 检查不启动宿主或调用注入处理器。显式注册的注入点扩展会在检查时运行。</footer></main></html>

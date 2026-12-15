@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "id": "pulse.tariff",
+  "name": "分路计费",
+  "version": "1.0.0",
+  "assembly": "Pulse.Tariff.dll",
+  "requires": {
+    "pulse.scale": {
+      "min": "1.2.0",
+      "maxExclusive": "2.0.0"
+    }
+  },
+  "mixins": [
+    {
+      "id": "pulse.tariff",
+      "feature": "billing"
+    }
+  ]
+}

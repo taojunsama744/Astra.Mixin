@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "environment": "ship",
+  "types": [
+    {
+      "assembly": "Station.App",
+      "source": "Station.TicketDesk",
+      "target": "Shipping.K",
+      "fields": [
+        { "source": "Rate", "target": "a" }
+      ],
+      "methods": [
+        { "source": "Quote", "parameters": ["System.Int32"], "target": "b" },
+        { "source": "Quote", "parameters": ["System.String"], "target": "c" },
+        { "source": "Discount", "target": "d" }
+      ]
+    }
+  ]
+}

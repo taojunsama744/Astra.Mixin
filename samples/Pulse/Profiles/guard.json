@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "pulse.guard",
+  "name": "读数校验",
+  "version": "1.0.0",
+  "assembly": "Pulse.Guard.dll",
+  "before": [
+    "pulse.scale"
+  ],
+  "mixins": [
+    {
+      "id": "pulse.guard"
+    }
+  ]
+}

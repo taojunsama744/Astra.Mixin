@@ -1,0 +1,1520 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Astra Mixin AuditReport",
+  "type": "object",
+  "properties": {
+    "Host": {
+      "type": "string"
+    },
+    "HookCount": {
+      "type": "integer"
+    },
+    "Sites": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "Assembly": {
+            "type": "string"
+          },
+          "Target": {
+            "type": "string"
+          },
+          "Offset": {
+            "type": "integer"
+          },
+          "Instruction": {
+            "type": "string"
+          },
+          "Conflict": {
+            "type": "boolean"
+          },
+          "Chain": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "Mod": {
+                  "type": "string"
+                },
+                "Id": {
+                  "type": "string"
+                },
+                "Handler": {
+                  "type": "string"
+                },
+                "Point": {
+                  "enum": [
+                    "Head",
+                    "ModifyConstant",
+                    "ModifyArg",
+                    "Redirect",
+                    "Return",
+                    "Invoke",
+                    "Field",
+                    "WrapOperation",
+                    "ModifyExpressionValue",
+                    "ModifyVariable",
+                    "ModifyArgs",
+                    "NewObject",
+                    "ArrayRead",
+                    "ArrayWrite",
+                    "ModifyArray",
+                    "WrapMethod",
+                    "Custom",
+                    "Tail",
+                    "Jump",
+                    "Constant",
+                    "InvokeAssign",
+                    "Multi",
+                    "WrapWithCondition",
+                    "ModifyReceiver"
+                  ]
+                },
+                "Shift": {
+                  "enum": [
+                    "Before",
+                    "After",
+                    null
+                  ]
+                },
+                "ArgumentIndex": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "Priority": {
+                  "type": "integer"
+                },
+                "Order": {
+                  "type": "integer"
+                },
+                "LocalIndex": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "LocalAccess": {
+                  "enum": [
+                    "Load",
+                    "Store",
+                    null
+                  ]
+                },
+                "CapturedLocals": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "Index": {
+                        "type": "integer"
+                      },
+                      "Type": {
+                        "type": "string"
+                      },
+                      "Symbol": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "Name": {
+                            "type": "string"
+                          },
+                          "StartOffset": {
+                            "type": "integer"
+                          },
+                          "EndOffset": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "Name",
+                          "StartOffset",
+                          "EndOffset"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "Writable": {
+                        "type": "boolean"
+                      },
+                      "TypeOrdinal": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "Index",
+                      "Type"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "ModifiedArguments": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "CaptureReceiver": {
+                  "type": "boolean"
+                },
+                "Operation": {
+                  "enum": [
+                    "Head",
+                    "Return",
+                    "Invoke",
+                    "Field",
+                    "NewObject",
+                    "ArrayRead",
+                    "ArrayWrite",
+                    "Custom",
+                    "Tail",
+                    "Jump",
+                    "Constant",
+                    "InvokeAssign",
+                    null
+                  ]
+                },
+                "ArrayType": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "ArrayContext": {
+                  "type": "boolean"
+                },
+                "GenericBinding": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "Definition": {
+                      "type": "string"
+                    },
+                    "TypeArguments": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "MethodArguments": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "Helper": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "Definition",
+                    "TypeArguments",
+                    "MethodArguments",
+                    "Helper"
+                  ],
+                  "additionalProperties": false
+                },
+                "CallbackId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "CancelOnSet": {
+                  "type": "boolean"
+                },
+                "CustomPoint": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "Id": {
+                      "type": "string"
+                    },
+                    "Provider": {
+                      "type": "string"
+                    },
+                    "ModuleVersionId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "Revision": {
+                      "type": "string"
+                    },
+                    "Argument": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "Id",
+                    "Provider",
+                    "ModuleVersionId",
+                    "Revision",
+                    "Argument"
+                  ],
+                  "additionalProperties": false
+                },
+                "Assignment": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "CallOffset": {
+                      "type": "integer"
+                    },
+                    "LocalIndex": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "Through": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "CallOffset",
+                    "LocalIndex"
+                  ],
+                  "additionalProperties": false
+                },
+                "Access": {
+                  "enum": [
+                    "Read",
+                    "Write",
+                    null
+                  ]
+                },
+                "LocalTypeOrdinal": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "LocalSymbol": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "Name": {
+                      "type": "string"
+                    },
+                    "StartOffset": {
+                      "type": "integer"
+                    },
+                    "EndOffset": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "Name",
+                    "StartOffset",
+                    "EndOffset"
+                  ],
+                  "additionalProperties": false
+                },
+                "Shares": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "Id": {
+                        "type": "string"
+                      },
+                      "Type": {
+                        "type": "string"
+                      },
+                      "Namespace": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "default": null
+                      }
+                    },
+                    "required": [
+                      "Id",
+                      "Type",
+                      "Namespace"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "Mod",
+                "Id",
+                "Handler",
+                "Point",
+                "Shift",
+                "ArgumentIndex",
+                "Priority",
+                "Order",
+                "LocalIndex",
+                "LocalAccess",
+                "CapturedLocals",
+                "ModifiedArguments",
+                "CaptureReceiver",
+                "Operation",
+                "ArrayType",
+                "ArrayContext",
+                "GenericBinding",
+                "CallbackId",
+                "CancelOnSet",
+                "CustomPoint",
+                "Assignment",
+                "Access",
+                "LocalTypeOrdinal"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "Assembly",
+          "Target",
+          "Offset",
+          "Instruction",
+          "Conflict",
+          "Chain"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "Findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "Severity": {
+            "enum": [
+              "Info",
+              "Review",
+              "Error"
+            ]
+          },
+          "Code": {
+            "type": "string"
+          },
+          "Message": {
+            "type": "string"
+          },
+          "Assembly": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "Target": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "Offset": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          },
+          "Mod": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "Id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "Handler": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "Before": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "After": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "Participants": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "Assembly": {
+                  "type": "string"
+                },
+                "Id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "Role": {
+                  "type": "string"
+                },
+                "Member": {
+                  "type": "string"
+                },
+                "Priority": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "default": null
+                },
+                "Order": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "default": null
+                }
+              },
+              "required": [
+                "Assembly",
+                "Id",
+                "Role",
+                "Member",
+                "Priority",
+                "Order"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "Resolution": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "Severity",
+          "Code",
+          "Message",
+          "Assembly",
+          "Target",
+          "Offset",
+          "Mod",
+          "Id",
+          "Handler",
+          "Before",
+          "After",
+          "Participants",
+          "Resolution"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "Members": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "Mod": {
+            "type": "string"
+          },
+          "Id": {
+            "type": "string"
+          },
+          "Kind": {
+            "enum": [
+              "ShadowField",
+              "ShadowMethod",
+              "UniqueField",
+              "UniqueMethod",
+              "Handler",
+              "InterfaceMethod",
+              "Overwrite"
+            ]
+          },
+          "Source": {
+            "type": "string"
+          },
+          "TargetAssembly": {
+            "type": "string"
+          },
+          "TargetType": {
+            "type": "string"
+          },
+          "Name": {
+            "type": "string"
+          },
+          "IsStatic": {
+            "type": "boolean"
+          },
+          "IsReadOnly": {
+            "type": "boolean"
+          },
+          "BodySha256": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "Shadow": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "PrimaryName": {
+                "type": "string"
+              },
+              "Aliases": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "Prefix": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "Search": {
+                "enum": [
+                  "Declared",
+                  "Hierarchy",
+                  "Exact"
+                ]
+              },
+              "DeclaringAssembly": {
+                "type": "string"
+              },
+              "DeclaringType": {
+                "type": "string"
+              },
+              "Depth": {
+                "type": "integer"
+              },
+              "Visibility": {
+                "enum": [
+                  "Private",
+                  "PrivateProtected",
+                  "Internal",
+                  "Protected",
+                  "ProtectedInternal",
+                  "Public"
+                ]
+              },
+              "IsVirtual": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "PrimaryName",
+              "Aliases",
+              "Prefix",
+              "Search",
+              "DeclaringAssembly",
+              "DeclaringType",
+              "Depth",
+              "Visibility",
+              "IsVirtual"
+            ],
+            "additionalProperties": false
+          },
+          "Unique": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "OriginalName": {
+                "type": "string"
+              },
+              "Conflict": {
+                "enum": [
+                  "Isolate",
+                  "Rename",
+                  "Error"
+                ]
+              },
+              "HostConflict": {
+                "type": "boolean"
+              },
+              "MixinConflict": {
+                "type": "boolean"
+              },
+              "Suffix": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "OriginalName",
+              "Conflict",
+              "HostConflict",
+              "MixinConflict",
+              "Suffix"
+            ],
+            "additionalProperties": false
+          },
+          "TargetMethod": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "HasInitializer": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "Mod",
+          "Id",
+          "Kind",
+          "Source",
+          "TargetAssembly",
+          "TargetType",
+          "Name",
+          "IsStatic",
+          "IsReadOnly",
+          "BodySha256",
+          "Shadow",
+          "Unique",
+          "TargetMethod",
+          "HasInitializer"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "Interfaces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "Mod": {
+            "type": "string"
+          },
+          "Id": {
+            "type": "string"
+          },
+          "TargetAssembly": {
+            "type": "string"
+          },
+          "TargetType": {
+            "type": "string"
+          },
+          "ContractAssembly": {
+            "type": "string"
+          },
+          "Contract": {
+            "type": "string"
+          },
+          "Slots": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "Method": {
+                  "type": "string"
+                },
+                "Implementation": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "Method",
+                "Implementation"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "Prefix": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "Mod",
+          "Id",
+          "TargetAssembly",
+          "TargetType",
+          "ContractAssembly",
+          "Contract",
+          "Slots",
+          "Prefix"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "Constructors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "TargetAssembly": {
+            "type": "string"
+          },
+          "TargetType": {
+            "type": "string"
+          },
+          "Method": {
+            "type": "string"
+          },
+          "Kind": {
+            "enum": [
+              "Root",
+              "Delegating",
+              "Static"
+            ]
+          },
+          "Calls": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "Synthesized": {
+            "type": "boolean"
+          },
+          "BeforeFieldInit": {
+            "type": "boolean"
+          },
+          "BodySha256": {
+            "type": "string"
+          },
+          "Initializers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "Mod": {
+                  "type": "string"
+                },
+                "Id": {
+                  "type": "string"
+                },
+                "Priority": {
+                  "type": "integer"
+                },
+                "Field": {
+                  "type": "string"
+                },
+                "BodySha256": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "Mod",
+                "Id",
+                "Priority",
+                "Field",
+                "BodySha256"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "TargetAssembly",
+          "TargetType",
+          "Method",
+          "Kind",
+          "Calls",
+          "Synthesized",
+          "BeforeFieldInit",
+          "BodySha256",
+          "Initializers"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "Selections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "Mod": {
+            "type": "string"
+          },
+          "Id": {
+            "type": "string"
+          },
+          "Handler": {
+            "type": "string"
+          },
+          "TargetAssembly": {
+            "type": "string"
+          },
+          "TargetType": {
+            "type": "string"
+          },
+          "Method": {
+            "type": "string"
+          },
+          "Signature": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "Target": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "Require": {
+            "type": "integer"
+          },
+          "Expect": {
+            "type": "integer"
+          },
+          "Allow": {
+            "type": "integer"
+          },
+          "Ordinal": {
+            "type": "integer"
+          },
+          "Candidates": {
+            "type": "integer"
+          },
+          "Selected": {
+            "type": "integer"
+          },
+          "Group": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "CustomPoint": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "Id": {
+                "type": "string"
+              },
+              "Provider": {
+                "type": "string"
+              },
+              "ModuleVersionId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "Revision": {
+                "type": "string"
+              },
+              "Argument": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "Id",
+              "Provider",
+              "ModuleVersionId",
+              "Revision",
+              "Argument"
+            ],
+            "additionalProperties": false
+          },
+          "PointSpec": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "PrimaryHandler": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "Slices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "Id": {
+                  "type": "string"
+                },
+                "Selector": {
+                  "type": "string"
+                },
+                "From": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "To": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "Range": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "StartOffset": {
+                      "type": "integer"
+                    },
+                    "EndOffset": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "StartOffset",
+                    "EndOffset"
+                  ],
+                  "additionalProperties": false
+                },
+                "CandidateOffsets": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "required": [
+                "Id",
+                "Selector",
+                "From",
+                "To",
+                "Range",
+                "CandidateOffsets"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "SliceSha256": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "Mod",
+          "Id",
+          "Handler",
+          "TargetAssembly",
+          "TargetType",
+          "Method",
+          "Signature",
+          "Target",
+          "Require",
+          "Expect",
+          "Allow",
+          "Ordinal",
+          "Candidates",
+          "Selected",
+          "Group",
+          "CustomPoint",
+          "PointSpec",
+          "Slices",
+          "SliceSha256"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "Groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "Mod": {
+            "type": "string"
+          },
+          "Id": {
+            "type": "string"
+          },
+          "Name": {
+            "type": "string"
+          },
+          "Min": {
+            "type": "integer"
+          },
+          "Max": {
+            "type": "integer"
+          },
+          "Matched": {
+            "type": "integer"
+          },
+          "Total": {
+            "type": "integer"
+          },
+          "TargetAssembly": {
+            "type": "string"
+          },
+          "TargetType": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "Mod",
+          "Id",
+          "Name",
+          "Min",
+          "Max",
+          "Matched",
+          "Total",
+          "TargetAssembly",
+          "TargetType"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "Environment": {
+      "type": "object",
+      "properties": {
+        "Side": {
+          "enum": [
+            "Any",
+            "Client",
+            "Server"
+          ]
+        },
+        "Flags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "Services": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "Id": {
+                "type": "string"
+              },
+              "Provider": {
+                "type": "string"
+              },
+              "ModuleVersionId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "Revision": {
+                "type": "string"
+              },
+              "Service": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "Id",
+              "Provider",
+              "ModuleVersionId",
+              "Revision",
+              "Service"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "ConfigPlugins": {
+          "type": "array",
+          "items": {
+            "$ref": "#/properties/Environment/properties/Services/items"
+          }
+        },
+        "ServicePoints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/properties/Environment/properties/Services/items"
+          }
+        },
+        "Decisions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "Candidate": {
+                "type": "object",
+                "properties": {
+                  "Mod": {
+                    "type": "string"
+                  },
+                  "Id": {
+                    "type": "string"
+                  },
+                  "MixinType": {
+                    "type": "string"
+                  },
+                  "TargetAssembly": {
+                    "type": "string"
+                  },
+                  "TargetType": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "Mod",
+                  "Id",
+                  "MixinType",
+                  "TargetAssembly",
+                  "TargetType"
+                ],
+                "additionalProperties": false
+              },
+              "RequiredSide": {
+                "enum": [
+                  "Any",
+                  "Client",
+                  "Server"
+                ]
+              },
+              "Apply": {
+                "type": "boolean"
+              },
+              "Votes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "Plugin": {
+                      "type": "string"
+                    },
+                    "Apply": {
+                      "type": "boolean"
+                    },
+                    "Reason": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "Plugin",
+                    "Apply",
+                    "Reason"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "Candidate",
+              "RequiredSide",
+              "Apply",
+              "Votes"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "Side",
+        "Flags",
+        "Services",
+        "ConfigPlugins",
+        "ServicePoints",
+        "Decisions"
+      ],
+      "additionalProperties": false
+    },
+    "Profile": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "Features": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "Plugins": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "Id": {
+                "type": "string"
+              },
+              "Name": {
+                "type": "string"
+              },
+              "Version": {
+                "type": "string"
+              },
+              "Assembly": {
+                "type": "string"
+              },
+              "Disabled": {
+                "type": "boolean"
+              },
+              "Dependencies": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "Id": {
+                      "type": "string"
+                    },
+                    "Min": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "MaxExclusive": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "Optional": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "Id",
+                    "Min",
+                    "MaxExclusive",
+                    "Optional"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "Before": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "After": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "Mixins": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "Id": {
+                      "type": "string"
+                    },
+                    "Feature": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "WhenPlugin": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "Status": {
+                      "enum": [
+                        "Active",
+                        "Disabled",
+                        "FeatureOff",
+                        "PluginAbsent"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "Id",
+                    "Feature",
+                    "WhenPlugin",
+                    "Status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "Id",
+              "Name",
+              "Version",
+              "Assembly",
+              "Disabled",
+              "Dependencies",
+              "Before",
+              "After",
+              "Mixins"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "LoadOrder": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "Features",
+        "Plugins",
+        "LoadOrder"
+      ],
+      "additionalProperties": false
+    },
+    "MixinTargets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "Mod": {
+            "type": "string"
+          },
+          "Id": {
+            "type": "string"
+          },
+          "MixinType": {
+            "type": "string"
+          },
+          "TargetAssembly": {
+            "type": "string"
+          },
+          "TargetType": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "Mod",
+          "Id",
+          "MixinType",
+          "TargetAssembly",
+          "TargetType"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "Refmaps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "Mod": {
+            "type": "string"
+          },
+          "Environment": {
+            "type": "string"
+          },
+          "OriginalSha256": {
+            "type": "string"
+          },
+          "OutputSha256": {
+            "type": "string"
+          },
+          "MappingSha256": {
+            "type": "string"
+          },
+          "Entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "Kind": {
+                  "type": "string"
+                },
+                "Source": {
+                  "type": "string"
+                },
+                "Target": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "Kind",
+                "Source",
+                "Target"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "Mod",
+          "Environment",
+          "OriginalSha256",
+          "OutputSha256",
+          "MappingSha256",
+          "Entries"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "ComparedToBaseline": {
+      "type": "boolean"
+    },
+    "Status": {
+      "enum": [
+        "Ready",
+        "Review",
+        "Blocked"
+      ]
+    }
+  },
+  "required": [
+    "Host",
+    "HookCount",
+    "Sites",
+    "Findings",
+    "Members",
+    "Interfaces",
+    "Constructors",
+    "Selections",
+    "Groups",
+    "Environment",
+    "Profile",
+    "MixinTargets",
+    "Refmaps",
+    "ComparedToBaseline",
+    "Status"
+  ],
+  "additionalProperties": false
+}

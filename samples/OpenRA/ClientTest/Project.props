@@ -1,0 +1,11 @@
+<Project>
+  <!-- The generated project launches a playable session without the scripted test mod. -->
+  <PropertyGroup>
+    <OPENRA_DIR Condition="'$(OPENRA_DIR)' == ''">$(MSBuildThisFileDirectory)..\Game</OPENRA_DIR>
+    <AstraSupportDir>$(MSBuildThisFileDirectory)..\ClientSupport</AstraSupportDir>
+    <AstraGameArguments>Game.Mod=ra "Engine.EngineDir=$(OPENRA_DIR)" "Engine.SupportDir=$(AstraSupportDir)" "Engine.LaunchPath=$(OPENRA_DIR)\RedAlert.exe" Launch.Map=a-path-beyond.oramap Player.Name=Astra Graphics.Mode=Windowed Graphics.WindowedSize=1100,720 Graphics.CapFramerate=True Graphics.MaxFramerate=45 Sound.Mute=True Game.EnableDiscordService=False Game.FetchNews=False Game.AllowDownloading=False Game.IntroductionPromptVersion=9999 Debug.CheckVersion=False Debug.SendSystemInformation=False Server.DiscoverNatDevices=False Server.AdvertiseOnline=False Server.QueryMapRepository=False Server.EnableGeoIP=False</AstraGameArguments>
+  </PropertyGroup>
+  <Target Name="CheckClientContent" BeforeTargets="Build" Condition="'$(AstraCheck)' != 'true'">
+    <Error Condition="!Exists('$(AstraSupportDir)\Content\ra\v2\conquer.mix')" Text="Missing OpenRA content. See the kit README or use Check.cmd to preview without starting the client." />
+  </Target>
+</Project>

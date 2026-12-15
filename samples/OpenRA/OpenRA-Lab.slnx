@@ -1,0 +1,11 @@
+<Solution>
+  <Project Path="DoubleOre/DoubleOre.csproj" />
+  <Project Path="Storage/Storage.csproj" />
+  <Project Path="Headless/Headless.csproj" />
+  <Project Path="Offline/Offline.csproj" />
+  <Project Path="PowerPlant/PowerPlant.csproj" />
+  <Project Path="GridFee/GridFee.csproj" />
+  <Project Path="EarlyFee/EarlyFee.csproj" />
+  <Project Path="FixedPrice/FixedPrice.csproj" />
+  <Project Path="ClientTest/ClientTest.csproj" />
+</Solution>

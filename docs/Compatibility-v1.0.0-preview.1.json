@@ -1,0 +1,146 @@
+{
+  "version": "1.0.0-preview.1",
+  "sourceSDK": "11.0.101",
+  "nativeHost": "linux-x64",
+  "SDKPairs": [
+    {
+      "version": "1.0.0-preview.1",
+      "sdk": "11.0.100",
+      "runtime": "11.0.0",
+      "system": "Linux",
+      "machine": "x86_64",
+      "tests": 1426,
+      "scale": "passed",
+      "packagedPlugin": "passed",
+      "offlineHelp": "passed",
+      "sdkFormatter": "not-run"
+    },
+    {
+      "version": "1.0.0-preview.1",
+      "sdk": "11.0.101",
+      "runtime": "11.0.1",
+      "system": "Linux",
+      "machine": "x86_64",
+      "tests": 1426,
+      "scale": "passed",
+      "packagedPlugin": "passed",
+      "offlineHelp": "passed",
+      "sdkFormatter": "passed"
+    }
+  ],
+  "platforms": [
+    {
+      "rid": "linux-x64",
+      "publish": "passed",
+      "native": "passed"
+    },
+    {
+      "rid": "win-x64",
+      "publish": "passed",
+      "native": "passed",
+      "reviewedOn": "2026-12-14",
+      "windowsBuild": 19045,
+      "sdk": "11.0.101",
+      "sdkSource": "temporary",
+      "runtime": "11.0.1",
+      "releaseTests": {
+        "passed": 1426,
+        "failed": 0
+      },
+      "seconds": {
+        "portable": 19.9,
+        "launcher": 13.2,
+        "regression": 38.5
+      },
+      "reportSha256": "07aae1ed66329bdc9d0c38fd02f95a06d4d33f8b8eeb96ea8c70119a298e1172"
+    },
+    {
+      "rid": "osx-arm64",
+      "publish": "passed",
+      "native": "not-run"
+    }
+  ],
+  "sameArchive": {
+    "archiveSha256": "f72927f9e88f65ad497df8b4132121c9e9e32836da6612c7f61a7f3d84025eb4",
+    "verified": ["linux-x64", "win-x64"],
+    "pending": ["osx-arm64"],
+    "planSchema": 17,
+    "checks": ["manifest", "identity", "plan", "audit", "callbacks", "export", "localTool", "onboarding"],
+    "bindingsSha256": "bdfcc0bf2df4da9ab0982607bc8e7c4816520db768b6451530c75fb6936d6fbe"
+  },
+  "configurationTests": {
+    "Release": 1426,
+    "Debug": 1426
+  },
+  "regressions": {
+    "baseline": "0.20.1",
+    "existing": 1413,
+    "added": 13,
+    "removed": 0,
+    "failed": 0,
+    "archiveVersionsReplayed": [
+      "0.19.0",
+      "0.20.0",
+      "0.20.1"
+    ],
+    "examplesReplayed": [
+      "Workshop",
+      "Generic",
+      "Twin"
+    ],
+    "verifiedFindings": [
+      "AM332",
+      "AM196"
+    ],
+    "planSchema": 17,
+    "unchangedCompilerHelpEntries": 47
+  },
+  "onboarding": {
+    "commands": 10,
+    "invalidInvocationsWithoutSideEffects": 17,
+    "weaverHelpEntries": 136,
+    "reorderedPlanBlocked": [
+      "audit",
+      "run",
+      "weave"
+    ],
+    "compileErrorAndRepair": "ASA004",
+    "localPrereleaseSuffix": "passed",
+    "hostArgumentsPreserved": true
+  },
+  "scale": {
+    "plugins": 256,
+    "hooks": 1024,
+    "generatedMethods": 8192,
+    "closedBindings": 32,
+    "cancellationPositions": 256,
+    "preservedInputs": true,
+    "identicalReversedPlan": true,
+    "ILVerify": {
+      "assemblies": 257,
+      "wovenHostMethodsVerified": 8237
+    }
+  },
+  "packageChecks": 27,
+  "auditExamples": 47,
+  "contracts": {
+    "sdkApiCompatComparisons": 9,
+    "jsonSchemaDraft": "2020-12",
+    "schemas": [
+      "audit.schema.json",
+      "manifest.schema.json",
+      "mapping.schema.json",
+      "plan.schema.json",
+      "profile.schema.json",
+      "refmap.schema.json",
+      "resolve.schema.json"
+    ],
+    "validAuditStatuses": [
+      "Ready",
+      "Review",
+      "Blocked"
+    ],
+    "malformedEnum": "AM160",
+    "assemblyVersion": "1.0.0.0"
+  }
+}

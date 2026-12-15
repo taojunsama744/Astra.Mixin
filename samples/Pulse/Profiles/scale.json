@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "pulse.scale",
+  "name": "单位换算",
+  "version": "1.2.0",
+  "assembly": "Pulse.Scale.dll",
+  "after": [
+    "pulse.guard"
+  ],
+  "mixins": [
+    {
+      "id": "pulse.scale"
+    }
+  ]
+}

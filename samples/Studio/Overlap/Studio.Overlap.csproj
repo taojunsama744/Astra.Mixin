@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Studio.Markers</AssemblyName>
+    <DefineConstants>$(DefineConstants);OVERLAP</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Markers/Markers.cs" Link="Markers.cs" />
+    <ProjectReference Include="../App/Studio.App.csproj" Private="false" />
+    <ProjectReference Include="../../../src/Astra.Mixin/Astra.Mixin.csproj" />
+    <ProjectReference Include="../../../src/Astra.Mixin.Analyzers/Astra.Mixin.Analyzers.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>

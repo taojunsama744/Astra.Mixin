@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsRoslynComponent>true</IsRoslynComponent>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Astra.Mixin.Weaver/OptionalTargetName.cs" Link="OptionalTargetName.cs" />
+  </ItemGroup>
+</Project>

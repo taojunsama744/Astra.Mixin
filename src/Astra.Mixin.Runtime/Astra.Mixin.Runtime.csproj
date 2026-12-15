@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <Description>Collectible .NET assembly context for trusted Astra Mixin hosts and mods.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Astra.Mixin.Weaver/Astra.Mixin.Weaver.csproj" />
+  </ItemGroup>
+</Project>

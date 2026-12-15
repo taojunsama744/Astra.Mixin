@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "id": "store.fees",
+  "version": "1.1.0",
+  "assembly": "Market.Fee.dll",
+  "requires": {
+    "store.rates": {
+      "min": "1.2.0"
+    }
+  },
+  "optional": {
+    "sale.weekend": {}
+  },
+  "mixins": [
+    {
+      "id": "fee.service"
+    }
+  ]
+}

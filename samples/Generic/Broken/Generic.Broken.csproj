@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Generic.App</AssemblyName>
+    <OutputType>Exe</OutputType>
+    <DefineConstants>$(DefineConstants);BROKEN</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../App/Program.cs" Link="Program.cs" />
+  </ItemGroup>
+</Project>
