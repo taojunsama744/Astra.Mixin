@@ -13,6 +13,8 @@ if (args is ["--scale-bench", var scenario]) return ScaleBench.Run(f, scenario);
 if (args is ["--scale"]) return ScaleChecks.Run(f);
 if (args is ["--scale", "--verify-il", var scaleTool]) return ScaleChecks.Run(f, scaleTool);
 if (args is ["--bench"]) return Bench.Run(f);
+if (args is ["--bench", "--json"]) return Bench.Run(f, json: true);
+if (args is ["--stress-returns", var cli]) return StressChecks.CheckReturns(f, cli);
 if (args is ["--stress-bench"]) return StressBench.Run(f);
 if (args is ["--stress-bench", "--wrap"]) return StressBench.Run(f, wrap: true);
 if (args is ["--stress-bench", "--ref"]) return StressBench.Run(f, stackCallbacks: true);
@@ -24,7 +26,7 @@ if (args is ["--stress", "--verify-il", var stressTool]) return StressChecks.Run
 if (args is ["--verify-il", var tool]) return IlChecks.Verify(f, tool);
 bool diagnosticsOnly = args is ["--diagnostics"];
 if (!diagnosticsOnly && args.Length != 0) throw new ArgumentException(
-    "Expected --scale-bench small|sparse|batch|steady, --scale [--verify-il <tool>], --diagnostics, --public-api, --bench, --stress-bench [--wrap] [--ref], --stress [--ref] [--verify-il <tool>], --verify-il <tool>, or no arguments.");
+    "Expected --scale-bench small|sparse|batch|steady, --scale [--verify-il <tool>], --diagnostics, --public-api, --bench [--json], --stress-returns <cli.dll>, --stress-bench [--wrap] [--ref], --stress [--ref] [--verify-il <tool>], --verify-il <tool>, or no arguments.");
 string host = f.Host;
 var original = File.ReadAllBytes(host);
 string combined = f.Plugin(Sources.Hooks);
@@ -325,6 +327,7 @@ UpgradeChecks.Register(f, Test);
 GenericChecks.Register(f, Test);
 ScaleChecks.Register(f, Test);
 ReadinessChecks.Register(f, Test);
+SignatureChecks.Register(f, Test);
 ContractChecks.Register(f, Test);
 StressChecks.Register(f, Test);
 Console.WriteLine($"{passed} passed, {failed} failed.");

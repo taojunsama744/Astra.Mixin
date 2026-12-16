@@ -468,6 +468,8 @@ dotnet test Astra.Mixin.slnx -c Release
 dotnet run --project tests/Astra.Mixin.Tests -c Release --no-build -- --scale
 dotnet run --project tests/Astra.Mixin.Tests -c Release --no-build -- --scale-bench batch
 dotnet run --project tests/Astra.Mixin.Tests -c Release --no-build -- --bench
+dotnet run --project tests/Astra.Mixin.Tests -c Release --no-build -- --bench --json
+dotnet run --project tests/Astra.Mixin.Tests -c Release --no-build -- --stress-returns src/Astra.Mixin.Cli/bin/Release/net11.0/Astra.Mixin.Cli.dll
 dotnet run --project tests/Astra.Mixin.Tests -c Release --no-build -- --stress
 dotnet run --project tests/Astra.Mixin.Tests -c Release --no-build -- --stress-bench
 dotnet run --project tests/Astra.Mixin.Tests -c Release --no-build -- --stress-bench --wrap
@@ -507,7 +509,35 @@ python3 eng/check_packages.py
 
 `--stress` 用 100 层包装链校验基线对照、并发规划、每个可取消位置、处理器抛错后的恢复、共享实例调用和加载上下文回收。`--stress-bench` 复用 0.2.1 的基础负载，追加 `--wrap` 测试加上包装器的负载。两者都输出分阶段计时和当前线程的托管分配量。时间数据不作为 CI 的通过条件。100 个独立成员插件的隔离测试放在常规测试中。复测方式与两组回调测量数据见 [0.9.1 验证记录](Release-v0.9.1.md#性能实测)。
 
-### 微基准记录
+### 1.0 正式版前的复测
+
+[签名用例](../tests/Astra.Mixin.Tests/SignatureChecks.cs)检查每个公开的 `MethodPatchAttribute` 具体子类都有一行实例。普通目标、按指定类型闭合的目标和未选中的重载分别核对返回值。相同补丁遇到 11 种不支持的声明时，逐一检查 `AM121` 和零命中。另有结构体目标和局部槽写入次数的反例。`--verify-il` 覆盖表中 24 个可用组合。见[作者速查表](Signatures.zh-CN.md)。
+
+[分档回归](../tests/Astra.Mixin.Tests/StressChecks.cs)在 1、10、100 个独立 DLL 下，按原序、逆序、固定种子乱序分别核对计划、输出哈希、完整调用轨迹与结果。单插件档重复相同输入。`--stress-returns` 另外启动真实 CLI，在普通模式和 `--strict-returns` 下各核对三次 JSON 和退出码。单插件不报共享，其他两档均检查两条返回链的 `AM187`、参与方顺序和冲突标记。严格模式应阻止这两档。
+
+### Windows x64 调用基线
+
+2026-12-16，Windows 10 构建 19045，i5-12600KF，16 个逻辑处理器，SDK 11.0.101，运行时 11.0.1，Release。独立执行三次 `--bench --json`，下表取三次输出的中位数。计时只用于比较同一环境，不设跨机器速度门槛。
+
+| `Model.Compute(n)` 路径 | 织入至首次结果 ms | 热调用 ns/次 | 热调用 B/次 |
+|---|---:|---:|---:|
+| 原始 `n + 1` | 0.767 | 1.96 | 0 |
+| 空 `CallbackInfo<int>` | 1.944 | 2.01 | 0 |
+| 空 `CallbackRef<int>` | 1.764 | 2.02 | 0 |
+| 空 `CallbackInfo<int>`，禁止内联 | 2.157 | 6.83 | 40 |
+| 空 `CallbackRef<int>`，禁止内联 | 2.027 | 3.35 | 0 |
+| `CallbackInfo<int>` 结果翻倍 | 1.937 | 6.12 | 40 |
+| `CallbackRef<int>` 结果翻倍 | 2.069 | 1.97 | 0 |
+| `ModifyReturnValue` 结果翻倍 | 1.581 | 1.97 | 0 |
+| `WrapMethod` 转发 1 层 | 1.849 | 4.24 | 0 |
+| `WrapMethod` 转发 10 层 | 2.513 | 23.73 | 0 |
+| `WrapMethod` 转发 100 层 | 9.532 | 204.93 | 0 |
+
+每种路径的 `startupMs` 从织入开始，包含新会话加载、委托绑定和首次执行。先预热两轮，再取九轮中位数，不含启动进程和编译插件。热调用另开会话，预热四轮，测九轮，每轮一百万次并检查结果总和。`ns` 和 `bytes` 是每次调用的中位耗时与当前线程托管分配。JSON 顶层 `allocatedBytes` 只描述独立大宿主的加载实验。
+
+JIT 可以消除空处理器的开销。不要把空回调的 0 B 推广到有实际逻辑的回调。对比禁止内联的两行，再测自己的处理器。包装深度实验只用一个插件，每层仅转发一次。要测多个独立插件共同修改一次调用，使用 `python eng/check_callbacks.py --wrap`。
+
+### 历史微基准记录
 
 在本次 Linux x64 环境中，0.1.1 的 Release 基准动态编译仅做 `n + 1` 的宿主。插件追加乘二逻辑。各路径使用同样的强类型委托，独立预热 4 轮，计时 9 轮，每轮 100 万次，检查每轮校验和。下表摘自一次运行。
 

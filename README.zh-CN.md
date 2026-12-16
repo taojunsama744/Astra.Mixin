@@ -8,7 +8,7 @@
 
 给已经编译好的 .NET 应用添加规则。插件独立编译成 DLL，Astra 在宿主首次加载前检查目标、确定调用顺序，生成可执行的程序集副本。原始宿主文件保持不变。
 
-[从游戏 DLL 创建 Mod](docs/GameMods.md) · [1.0 接口冻结](docs/Freeze-v1.0.md) · [路线图与验收](docs/Roadmap.md) · [常见错误](docs/Engineering.md#错误定位) · [Java Mixin 对照](docs/MixinParity.md) · [兼容性约定](docs/Compatibility.md)
+[从游戏 DLL 创建 Mod](docs/GameMods.md) · [方法签名支持表](docs/Signatures.zh-CN.md) · [1.0 接口冻结](docs/Freeze-v1.0.md) · [路线图与验收](docs/Roadmap.md) · [常见错误](docs/Engineering.md#错误定位) · [Java Mixin 对照](docs/MixinParity.md) · [兼容性约定](docs/Compatibility.md)
 
 ## 从 GitHub 源码开始
 

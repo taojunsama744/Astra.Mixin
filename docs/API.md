@@ -1,6 +1,6 @@
 # Astra Mixin 1.0.0-rc.3 · API 手册
 
-[English author guide](AuthorGuide.md) · [中文入门](Tutorial.zh-CN.md) · [English tutorial](Tutorial.md)
+[方法签名支持表](Signatures.zh-CN.md) · [English author guide](AuthorGuide.md) · [中文入门](Tutorial.zh-CN.md) · [English tutorial](Tutorial.md)
 
 [返回快速开始](../README.md) · [诊断与测试](Engineering.md) · [公开签名](PublicAPI.md) · [JSON 格式与版本约定](Compatibility.md)
 

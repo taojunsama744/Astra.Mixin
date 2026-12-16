@@ -1,6 +1,6 @@
 # Astra Mixin author guide
 
-[First mod](Tutorial.md) · [Java Mixin comparison](MixinParity.en.md) · [中文 API 手册](API.md) · [Exact C# signatures](PublicAPI.md)
+[First mod](Tutorial.md) · [Supported method signatures](Signatures.md) · [Java Mixin comparison](MixinParity.en.md) · [中文 API 手册](API.md) · [Exact C# signatures](PublicAPI.md)
 
 The examples below use the included Orchard game. Start with the [build commands](../README.md#try-it-from-a-clone). The CLI reads the original IL, validates selectors, emits a copy of each affected assembly and loads the result in a new session. You can preview the plan before executing game code.
 

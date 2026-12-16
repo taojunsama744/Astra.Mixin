@@ -2,7 +2,7 @@
 
 [作者指南](GameMods.md) · [Java Mixin 能力对照](MixinParity.md) · [RC3 验证](Release-v1.0.0-rc.3.md) · [1.0 接口冻结](Freeze-v1.0.md) · [API](API.md) · [兼容性](Compatibility.md) · [测试与诊断](Engineering.md)
 
-更新于 2026-12-15。当前为 `1.0.0-rc.3` 本地候选版，契约程序集 `1.0.0.3`，写入计划格式 18，接受格式 17 的基线。上一个基准是 RC2 Local.4 的 1,500 项。原发行包和游戏文件分别保留。
+更新于 2026-12-16。当前为 `1.0.0-rc.3` 本地候选版，契约程序集 `1.0.0.3`，写入计划格式 18，接受格式 17 的基线。上一个基准是 RC2 Local.4 的 1,500 项。原发行包和游戏文件分别保留。
 
 ## 目标与边界
 
@@ -79,6 +79,16 @@
 | Linux x64 | QEMU 软件模拟的 Debian 12 x64，使用与 Windows 完全相同的 ZIP 和 Linux 版 .NET 11 | 十项同包检查、Linux 启动器、ILVerify 与规模通过。原包首轮 1,593 通过、1 失败，两次复跑均 1,594 通过。冻结版 1,597 通过。[分配断言复核](Freeze-v1.0.md#linux-分配断言复核) |
 | macOS arm64 | Mach-O 交叉发布及架构检查通过。[Apple Silicon 复测入口](../eng/verify_rc3.py) 已准备 | 待在 Mac 上运行 |
 | 三平台汇总 | [汇总规则](../eng/check_portable.py) 和[反例](../eng/test_portable.py) | 尚缺 `osx-arm64`，不生成三平台通过记录 |
+
+## 2026-12-16 评审复核
+
+以下结果来自冻结后的工作区源码，保留原 RC3 归档记录。
+
+| 任务 | 验收结果 |
+|---|---|
+| [方法签名支持表](Signatures.zh-CN.md) · [English](Signatures.md) | 13 类方法补丁逐项验证，普通目标 13 项、闭合方法 11 项通过 ILVerify。两种闭合包装器按约定拒绝 |
+| [多模组复测](Engineering.md#10-正式版前的复测) | 1、10、100 个模组，核对输入重排、执行轨迹、实际结果及 CLI 普通和严格两种策略 |
+| [调用与分配基线](Engineering.md#windows-x64-调用基线) | 11 种路径，覆盖原版、空回调、禁止内联、数值修改及 1、10、100 层包装。Windows x64 实测，耗时不作为通用阈值 |
 
 ## 本轮结论
 

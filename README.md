@@ -68,7 +68,7 @@ The repository contains source. To build a portable kit with `cli/`, `demo/`, `p
 | Inspect or edit a local | `locals` and `[LocalCapture]` | Check type, assignment and scope. Writing requires `Writable = true` and `ref`. |
 | Support a changed signature | `[Surrogate]` | The primary wins if compatible. Otherwise exactly one alternate must match. |
 
-See the [author reference](docs/AuthorGuide.md), [public signatures](docs/PublicAPI.md), [Java comparison](docs/MixinParity.en.md) and [Chinese API manual](docs/API.md). The `Astra.Mixin` package includes English XML documentation, a Roslyn analyzer, source generators and code fixes.
+Check the [supported method signatures](docs/Signatures.md) before choosing a patch. See the [author reference](docs/AuthorGuide.md), [public signatures](docs/PublicAPI.md), [Java comparison](docs/MixinParity.en.md) and [Chinese API manual](docs/API.md). The `Astra.Mixin` package includes English XML documentation, a Roslyn analyzer, source generators and code fixes.
 
 ## Before shipping a mod
 

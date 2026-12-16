@@ -43,6 +43,8 @@ jobs:
       - run: dotnet tests/Astra.Mixin.Tests/bin/Release/net11.0/Astra.Mixin.Tests.dll --verify-il ${{ matrix.verifier }}
       - run: dotnet tests/Astra.Mixin.Tests/bin/Release/net11.0/Astra.Mixin.Tests.dll --stress --verify-il ${{ matrix.verifier }}
       - run: dotnet tests/Astra.Mixin.Tests/bin/Release/net11.0/Astra.Mixin.Tests.dll --stress --ref --verify-il ${{ matrix.verifier }}
+      - run: dotnet tests/Astra.Mixin.Tests/bin/Release/net11.0/Astra.Mixin.Tests.dll --stress-returns src/Astra.Mixin.Cli/bin/Release/net11.0/Astra.Mixin.Cli.dll
+      - run: dotnet tests/Astra.Mixin.Tests/bin/Release/net11.0/Astra.Mixin.Tests.dll --bench --json
       - run: dotnet tests/Astra.Mixin.Tests/bin/Release/net11.0/Astra.Mixin.Tests.dll --scale --verify-il ${{ matrix.verifier }}
       - run: python eng/check_callbacks.py
       - run: python eng/check_workshop.py --verifier ${{ matrix.verifier }}

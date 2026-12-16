@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using Astra.Mixin.Weaver;
 
@@ -17,13 +18,25 @@ internal static class StressChecks
             session.Check(42, schedule);
             if (session.Hot(7) != 5058) throw new Exception("Direct chain failed");
         });
-        test("Reversing 100 inputs preserves emitted bytes and order", () =>
-        {
-            var batch = world.Value;
-            var other = MixinWeaver.Weave(batch.Host, batch.Mods.Reverse().ToArray());
-            StressWorld.CheckPlan(other, StressWorld.Size);
-            if (other.Host.Sha256 != plan.Value.Host.Sha256) throw new Exception("Output changed");
-        });
+        foreach (var count in BatchSizes)
+            test($"{count} mod(s) preserve plan, output and execution trace after input reordering", () =>
+            {
+                var batch = world.Value;
+                var reference = count == StressWorld.Size ? plan.Value : batch.Plan(count);
+                var snapshot = reference.Snapshot().ToJson();
+                var expected = StressWorld.Schedule(count);
+                foreach (var paths in Orders(batch, count))
+                {
+                    var next = MixinWeaver.Weave(batch.Host, paths);
+                    StressWorld.CheckPlan(next, count);
+                    if (next.Host.Sha256 != reference.Host.Sha256 || next.Snapshot().ToJson() != snapshot)
+                        throw new Exception("Reordering inputs changed the plan or emitted bytes");
+                    using var session = new StressWorld.Session(next);
+                    session.Check(42, expected);
+                    if (session.Hot(7) != 8 + count * (count + 1) / 2)
+                        throw new Exception("Incorrect direct return chain");
+                }
+            });
         test("First, middle and last Head and Return cancellation stop exactly once", () =>
         {
             using var session = new StressWorld.Session(plan.Value);
@@ -63,6 +76,83 @@ internal static class StressChecks
             if (batch.Plan().Host.Sha256 != plan.Value.Host.Sha256)
                 throw new Exception("Retry after a rejected batch changed the result");
         });
+    }
+
+    private static readonly int[] BatchSizes = [1, 10, StressWorld.Size];
+
+    private static IEnumerable<string[]> Orders(StressWorld batch, int count)
+    {
+        var paths = batch.Mods[..count];
+        yield return paths;
+        yield return paths.Reverse().ToArray();
+        var shuffled = paths.ToArray();
+        new Random(781).Shuffle(shuffled);
+        yield return shuffled;
+    }
+
+    // AM187 is a CLI policy. Exercise its actual JSON and exit code without widening the library API.
+    public static int CheckReturns(Fixture f, string cli)
+    {
+        var batch = new StressWorld(f);
+        foreach (int count in BatchSizes)
+        {
+            var exits = batch.Plan(count).Hooks.Where(h => h.Point == HookKind.Return)
+                .GroupBy(h => h.Target).ToDictionary(g => g.Key, g => g.Select(h => h.Id).ToArray());
+            if (exits.Count != 2 || exits.Values.Any(ids => ids.Length != count))
+                throw new Exception("Expected one Compute and one Hot return handler per mod");
+            foreach (bool strict in new[] { false, true })
+            {
+                bool blocked = strict && count > 1;
+                string Audit(string[] paths) => RunAudit(cli, batch.Host, paths, strict, blocked ? 2 : 0);
+                var reports = Orders(batch, count).Select(Audit).ToArray();
+                if (reports.Any(json => json != reports[0]))
+                    throw new Exception($"Input order changed the audit for {count} mods, strict={strict}");
+                using var report = JsonDocument.Parse(reports[0]);
+                var root = report.RootElement;
+                var findings = root.GetProperty("Findings");
+                if (root.GetProperty("Status").GetString() != (blocked ? "Blocked" : "Ready") ||
+                    findings.GetArrayLength() != (count == 1 ? 0 : exits.Count))
+                    throw new Exception($"Unexpected audit for {count} mods, strict={strict}");
+                if (count == 1) continue;
+                foreach (var (target, ids) in exits)
+                {
+                    var issue = findings.EnumerateArray().Single(v => v.GetProperty("Target").GetString() == target);
+                    var site = root.GetProperty("Sites").EnumerateArray().Single(v =>
+                        v.GetProperty("Target").GetString() == target &&
+                        v.GetProperty("Offset").GetInt32() == issue.GetProperty("Offset").GetInt32());
+                    var writers = issue.GetProperty("Participants").EnumerateArray().Select(p => p.GetProperty("Id").GetString());
+                    if (site.GetProperty("Conflict").GetBoolean() != blocked || !writers.SequenceEqual(ids) ||
+                        issue.GetProperty("Code").GetString() != "AM187" ||
+                        issue.GetProperty("Severity").GetString() != (strict ? "Error" : "Info"))
+                        throw new Exception($"Wrong AM187 order or severity at {target}");
+                }
+            }
+            Console.WriteLine($"PASS batch of {count}: stable CLI audits and exit codes in normal and strict mode");
+        }
+        return 0;
+    }
+
+    private static string RunAudit(string cli, string host, string[] mods, bool strict, int expectedExit)
+    {
+        var start = new ProcessStartInfo("dotnet")
+        {
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            StandardOutputEncoding = System.Text.Encoding.UTF8,
+            ArgumentList = { cli, "audit", host, "--json" }
+        };
+        if (strict) start.ArgumentList.Add("--strict-returns");
+        foreach (var path in mods)
+        {
+            start.ArgumentList.Add("--mod");
+            start.ArgumentList.Add(path);
+        }
+        using var process = Process.Start(start)!;
+        string json = process.StandardOutput.ReadToEnd();
+        process.WaitForExit();
+        if (process.ExitCode != expectedExit)
+            throw new Exception($"Audit of {mods.Length} mods, strict={strict}: expected {expectedExit}, got {process.ExitCode}");
+        return json;
     }
 
     public static int Run(Fixture f, string? verifier = null, bool stackCallbacks = false)

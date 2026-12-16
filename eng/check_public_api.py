@@ -34,7 +34,8 @@ def check(work, bundle):
             require(license_node is not None and license_node.get("type") == "expression" and license_node.text == "MIT",
                     f"{name} must declare the MIT license")
             for file in ("LICENSE", "README.md", "README.zh-CN.md", "docs/Tutorial.md", "docs/Tutorial.zh-CN.md",
-                         "docs/AuthorGuide.md", "docs/MixinParity.md", "docs/MixinParity.en.md"):
+                         "docs/AuthorGuide.md", "docs/MixinParity.md", "docs/MixinParity.en.md",
+                         "docs/Signatures.md", "docs/Signatures.zh-CN.md"):
                 require(archive.read(file) == (ROOT / file).read_bytes(), f"{name} ships a stale {file}")
             if name == "Astra.Mixin":
                 members = ElementTree.fromstring(archive.read("lib/net11.0/Astra.Mixin.xml")).find("members")
