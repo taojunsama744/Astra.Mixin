@@ -94,7 +94,7 @@ internal static class PublicApi
         // A NuGet version change must not silently change the CLR identities used by existing mods.
         foreach (var (assembly, version) in new[]
         {
-            (typeof(CallbackInfo).Assembly, "1.4.0.0"),
+            (typeof(CallbackInfo).Assembly, "1.5.0.0"),
             (typeof(MixinWeaver).Assembly, "1.0.0.0"),
             (typeof(MixinRuntime).Assembly, "1.0.0.0")
         })

@@ -62,10 +62,15 @@ public static class MixinWeaver
             session.Load();
             var sources = new ConflictSources(graph.Symbols);
             var hooks = Planner.Build(graph, mods.Select(m => m.Definition), audit, merges, lifecycle, selections, profile, sources);
-            AuditFinding[] shared = request.ReportSharedReturns || request.StrictReturns
-                ? SharedReturns.Inspect(hooks, request.StrictReturns, sources).ToArray() : [];
-            if (request.StrictReturns && audit == null && shared.Length > 0)
-                throw new MixinException(shared[0].Code, SharedReturns.Describe(shared[0]));
+            AuditFinding[] shared = [
+                .. request.ReportSharedWrites || request.StrictReturns
+                    ? SharedReturns.Inspect(hooks, request.StrictReturns, sources) : [],
+                .. request.ReportSharedWrites || request.StrictExpressions || audit != null
+                    ? SharedExpressions.Inspect(hooks, request.StrictExpressions, sources) : []
+            ];
+            var denied = shared.FirstOrDefault(f => f.Severity == FindingSeverity.Error);
+            if (audit == null && denied != null)
+                throw new MixinException(denied.Code, SharedReturns.Describe(denied));
             var bindings = selections.Reports.ToArray();
             var groups = selections.Groups.ToArray();
             lifecycle.Prepare(merges, hooks, audit, profile);
@@ -85,7 +90,7 @@ public static class MixinWeaver
                 audit.Interfaces = interfaces;
                 audit.Constructors = constructors;
                 audit.Targets = fingerprints;
-                bool blocked = audit.Findings.Count != 0 || request.StrictReturns && shared.Length != 0;
+                bool blocked = audit.Findings.Count != 0 || denied != null;
                 audit.Findings.AddRange(shared);
                 if (blocked) return null;
             }
@@ -115,7 +120,7 @@ public static class MixinWeaver
 
             return new WeaveResult(Output(host), originalHash, modImages, reports)
             {
-                SharedReturns = shared,
+                SharedWrites = shared,
                 Environment = session.Report,
                 Profile = profile?.Profile,
                 Refmaps = refmaps,

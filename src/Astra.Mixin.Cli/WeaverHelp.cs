@@ -66,6 +66,7 @@ internal static class WeaverHelp
         { "AM185", "Compare interface contracts, providers and dispatch targets before updating the baseline." },
         { "AM186", "Remove direct calls from a replacement back to itself through an alias. Use a wrapper to call the original method." },
         { "AM187", "Review the shared Return/Tail chain. Higher Priority runs first, then lower Order. Use --strict-returns to block sharing or keep one writer. Check cancellation and fixed assignments." },
+        { "AM188", "Compare the original instruction and each mod's expression. Check wrapper nesting and value order. Use --strict-expressions to require a single provider." },
         { "AM190", "Use a non-cancellable Inject at Return for constructors. Avoid Head, instruction patches and direct result transforms." },
         { "AM191", "Check the reported initializer and field. Move complex initialization to a constructor return hook." },
         { "AM192", "Check the direct base constructor, delegation chain and static constructor. Remove cycles." },
@@ -147,7 +148,7 @@ internal static class WeaverHelp
         { "AM333", "On a closed generic target use supported hooks and directly declared shadows. Avoid layout changes, constructors and method wrappers." },
         { "AM334", "Use CallGenericArguments only for method call selectors. Use GenericArguments to select the host method." },
         { "AM335", "Compare the original definitions, closed class and method arguments and generated methods in both plans." },
-        { "AM340", "Use [ModifyExpressionValue(\"Quote\")] with one [Expression(\"price * rate\")]. Omit member and call filters. Check parentheses, operands and the reported column." },
+        { "AM340", "Use ModifyExpressionValue(method) or WrapOperation(method) with one Expression. Omit member and call filters. Check parentheses, definitions and the reported column." },
         { "AM341", "Use Unique on a non-indexed property or delegate event, or implement an interface. Keep accessors ordinary and do not claim the backing field twice." },
         { "AM342", "Use a non-virtual generic Unique helper on an ordinary class. Use by-value parameters and visible constraints without byref-like type arguments." },
     };

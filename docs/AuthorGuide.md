@@ -95,7 +95,7 @@ On `Inject`, write back with `[LocalCapture("price", Writable = true)] ref int p
 
 ## Handle updates and conflicts
 
-Save a known-good plan with `plan --out approved.json`, then pass `--baseline approved.json` to `audit`, `run` or `weave` with the same inputs. Inspect the actual target, original offsets, order and input hashes. Keep the previous game, plugins, tools and plan together so you can roll back. The current writer emits schema 19 and reads compatible plans from schemas 17 and 18.
+Save a known-good plan with `plan --out approved.json`, then pass `--baseline approved.json` to `audit`, `run` or `weave` with the same inputs. Inspect the actual target, original offsets, order and input hashes. Keep the previous game, plugins, tools and plan together so you can roll back. The current writer emits schema 20 and reads compatible plans from schemas 17 through 19.
 
 | Finding | How to respond |
 |---|---|

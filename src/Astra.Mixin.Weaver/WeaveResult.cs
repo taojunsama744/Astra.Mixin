@@ -81,8 +81,10 @@ public sealed record WeaveRequest(string HostPath, IReadOnlyList<string> ModPath
 {
     // File-loaded game modules need the CLI's separate on-disk launch path.
     internal IReadOnlyList<string> HostModules { get; init; } = [];
-    internal bool ReportSharedReturns { get; init; }
+    internal bool ReportSharedWrites { get; init; }
     internal bool StrictReturns { get; init; }
+    /// <summary>Block overlapping expression edits from different mod assemblies before emitting any code.</summary>
+    public bool StrictExpressions { get; init; }
     public MixinEnvironment Environment { get; init; } = new();
     /// <summary>Factories must return fresh instances. The planner disposes request-owned extensions.</summary>
     public IReadOnlyList<Func<IMixinConfigPlugin>> ConfigPlugins { get; init; } = [];
@@ -102,7 +104,7 @@ public sealed record DependencyImage(ModuleImage Image, string Version, string O
 public sealed record WeaveResult(ModuleImage Host, string OriginalSha256,
     IReadOnlyList<ModuleImage> Mods, IReadOnlyList<HookReport> Hooks)
 {
-    internal AuditFinding[] SharedReturns { get; init; } = [];
+    internal AuditFinding[] SharedWrites { get; init; } = [];
     public EnvironmentReport Environment { get; init; } = EnvironmentReport.Empty;
     public PluginProfile? Profile { get; init; }
     public IReadOnlyList<MixinTargetReport> MixinTargets { get; init; } = [];

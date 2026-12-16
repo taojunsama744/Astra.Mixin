@@ -44,6 +44,7 @@ internal static partial class CheckPrevious
     internal static Value PinnedVersion(Value archive)
     {
         Value releases = Map(
+            ("ac8975924fe90f4df3232e2ee8a2b242cdc8abcd0e1376e6d288f5b3faebb898", "1.2.0-preview.1"),
             ("d5e38d9a76017ba6de5b8582ea2e546007fe6b0b1dac45b459581c89180ef2a1", "1.1.0-preview.1"),
             (CheckFreeze.BASELINE["archiveSha256"], CheckFreeze.BASELINE["reference"]),
             ("9d1e65625c5840be4e0728180d9d3a9fa57ac5411ff24f970bda3d996a9a6a77", "1.0.0-rc.2.local.4"),
@@ -60,12 +61,13 @@ internal static partial class CheckPrevious
             (CompareScale.DIGEST, CompareScale.BASELINE),
             ("9349718528ddd0704acd9720452e883e9f86d9920b31aa58073b8d9a836219c7", "0.20.0"));
         Value version = releases.Get(Hash(archive.ReadBytes()));
-        Require(!version.IsNull, "Expected a pinned release from 0.19.0 through RC3");
+        Require(!version.IsNull, "Expected a pinned release from 0.19.0 through 1.2.0-preview.1");
         return version;
     }
 
     internal static Value PlanSchema(Value version)
     {
+        if (version == "1.2.0-preview.1") return 19;
         return (Seq(CheckFreeze.BASELINE["reference"], "1.1.0-preview.1").Has(version) ? 18 : 17);
     }
 
@@ -151,7 +153,7 @@ internal static partial class CheckPrevious
             return result["stdout"].Trim();
         }
 
-        if (Seq(CheckFreeze.BASELINE["reference"], "1.1.0-preview.1").Has(version))
+        if (Seq(CheckFreeze.BASELINE["reference"], "1.1.0-preview.1", "1.2.0-preview.1").Has(version))
         {
             CheckFreeze.Verify(old, previous);
             CheckFreeze.Verify(Root, current);
@@ -161,7 +163,7 @@ internal static partial class CheckPrevious
             LegacyContracts(old, version, previous, current, Command);
         }
         ReplayPlugins(work, old, version, previous, current, Command);
-        if (version == "1.1.0-preview.1")
+        if (version == "1.1.0-preview.1" || version == "1.2.0-preview.1")
         {
             ReplayExpression(work, old, previous, current, Command, options["bundle"]);
         }
@@ -190,9 +192,9 @@ internal static partial class CheckPrevious
         foreach (var cli in Seq(previous, current, previous))
         {
             Require(command(cli, Seq("run", game, "--mod", mod, "--baseline", saved)) == "apple=210 pear=360 affordable=True",
-                "1.1 expression or rollback drift");
+                "expression or rollback drift");
         }
-        Require(originals.Items().All(pair0 => Hash(pair0[0].ReadBytes()) == pair0[1]), "Changed a 1.1 input");
+        Require(originals.Items().All(pair0 => Hash(pair0[0].ReadBytes()) == pair0[1]), "Changed an original input");
         Value folder = (bundle.HasValue ? Root / "demo/farmstand" : Root / "samples/FarmStand" / release);
         Value mods = (bundle.HasValue ? folder / "mods" : Root / "samples/FarmStandMods/Ledger" / release);
         Value blocked = ParseJson(command(
@@ -201,7 +203,7 @@ internal static partial class CheckPrevious
         Require((blocked["Status"] == "Blocked" &&
                 blocked["Findings"].Any(f => (f["Code"] == "AM151" && f["Message"].Has("Astra.Mixin")))),
             "old loader accepted a newer member contract");
-        Log("PASS 1.1 expression plugin and plan across upgrade and rollback, older loader rejects 1.2 with AM151");
+        Log("PASS expression plugin and plan across upgrade and rollback, older loader rejects the new contract with AM151");
     }
 
     internal static void LegacyContracts(Value old, Value version, Value previous, Value current, ReplayRunner command)
@@ -346,7 +348,7 @@ internal static partial class CheckPrevious
     internal static int Start(string[] argv)
     {
         var parser = new Arguments(Description);
-        parser.Add("previous", help: "pinned release from 0.19.0 through 1.1.0-preview.1");
+        parser.Add("previous", help: "pinned release from 0.19.0 through 1.2.0-preview.1");
         parser.Add("--bundle", flag: true);
         parser.Add("--packages", help: "also run SDK ApiCompat on the actual three library packages", flag: true);
         using (var temp = new Workspace(prefix: "astra-replay-"))

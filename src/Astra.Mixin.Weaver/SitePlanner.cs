@@ -58,7 +58,11 @@ internal static partial class Planner
         HashSet<Instruction>? inverted = null;
         if (expression != null)
         {
-            arguments = handler.Parameters.Count > 1;
+            // Input changes on a write must precede wrappers and redirects. A
+            // captured operation inside the RHS keeps its own producer stage.
+            if (kind == HookKind.ModifyExpressionValue && expression.Target.Kind == ExpressionPattern.Form.Store)
+                selectedOperation = At.ArrayWrite;
+            arguments = kind == HookKind.ModifyExpressionValue && handler.Parameters.Count > 1;
             if (arguments && !ParametersMatch(handler, 1, method.Parameters))
                 throw fail("AM139", "After the expression value, supply all or none of the enclosing method arguments by value.");
             inverted = [];
@@ -125,6 +129,11 @@ internal static partial class Planner
         {
             if (expression != null)
             {
+                if (kind == HookKind.WrapOperation)
+                {
+                    info.Expressions.CheckWrapperSite(site, handler, fail);
+                    continue;
+                }
                 var resultType = info.Expressions.Result(site);
                 if (!Matches(handler.ReturnType, resultType))
                     throw fail("AM139", $"Expression '{expression.Text}' at IL_{site.Offset:X4} needs {resultType.FullName} as its first input and result.");
@@ -142,6 +151,7 @@ internal static partial class Planner
             if (selectedOperation is At.ArrayRead or At.ArrayWrite)
             {
                 array ??= info.Stack.ResolveVector(site, fail);
+                if (kind == HookKind.WrapOperation) CheckArrayWrapper(site, array, handler, fail);
                 continue;
             }
             if (site.Operand is FieldReference field)
@@ -150,6 +160,7 @@ internal static partial class Planner
                     (site.OpCode.Code is Code.Ldfld or Code.Stfld && field.DeclaringType.IsValueType))
                     throw fail("AM132", $"Unsupported field at IL_{site.Offset:X4}: {field.FullName}.");
                 if (kind == HookKind.ModifyExpressionValue) CheckTransform(handler, GenericTypes.FieldType(field), fail);
+                if (kind == HookKind.WrapOperation) CheckFieldWrapper(method, site, field, handler, fail);
                 if (kind == HookKind.Redirect) CheckFieldRedirect(site, field, handler, fail);
                 if (kind is HookKind.ModifyReceiver or HookKind.WrapWithCondition)
                     CheckFieldOperation(method, site, field, handler, kind, fail);
@@ -219,6 +230,7 @@ internal static partial class Planner
         {
             UsesCallbackRef = stackCallback,
             InvertedBranches = inverted,
+            Expression = expression?.Text,
             CallbackId = cancellable ? Option<string>(patch, "Id") ?? method.Name : null,
             CancelOnSet = cancellable && method.ReturnType.MetadataType != MetadataType.Void,
             Candidates = candidates.Length,

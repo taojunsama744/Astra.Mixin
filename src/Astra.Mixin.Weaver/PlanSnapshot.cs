@@ -14,7 +14,7 @@ public sealed partial record PlanSnapshot(string Host, string OriginalSha256, st
     MemberReport[] Members, InterfaceReport[] Interfaces, ConstructorReport[] Constructors,
     SelectionReport[] Selections, GroupReport[] Groups)
 {
-    public const int CurrentSchema = 19;
+    public const int CurrentSchema = 20;
 
     [JsonRequired] public EnvironmentReport Environment { get; init; } = EnvironmentReport.Empty;
 
@@ -85,7 +85,7 @@ public sealed partial record PlanSnapshot(string Host, string OriginalSha256, st
 
     internal void Validate()
     {
-        Require(SchemaVersion is 17 or 18 or CurrentSchema, "unsupported schema");
+        Require(SchemaVersion is 17 or 18 or 19 or CurrentSchema, "unsupported schema");
         Require(!string.IsNullOrWhiteSpace(Host) && Hash(OriginalSha256) && Hash(OutputSha256), "host identity");
         var inputs = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { Host };
         var mods = new HashSet<string>(StringComparer.Ordinal);
@@ -402,9 +402,12 @@ public sealed partial record PlanSnapshot(string Host, string OriginalSha256, st
                 HookKind.ArrayWrite => h.Operation == At.ArrayWrite,
                 HookKind.ModifyArray => h.Operation is At.ArrayRead or At.ArrayWrite,
                 HookKind.Redirect => h.Operation is At.Invoke or At.NewObject or At.Field or At.ArrayRead or At.ArrayWrite,
-                HookKind.ModifyArg or HookKind.ModifyArgs or HookKind.WrapOperation =>
-                    h.Operation is At.Invoke or At.NewObject,
-                HookKind.ModifyExpressionValue => h.Operation is At.Invoke or At.NewObject or At.Field || h.Operation == null &&
+                HookKind.ModifyArg or HookKind.ModifyArgs => h.Operation is At.Invoke or At.NewObject,
+                HookKind.WrapOperation => h.Operation is At.Invoke or At.NewObject ||
+                    SchemaVersion >= 20 && (h.Operation is At.Field or At.ArrayRead or At.ArrayWrite ||
+                        h.Operation == null && h.Members.Length == 0),
+                HookKind.ModifyExpressionValue => h.Operation is At.Invoke or At.NewObject or At.Field ||
+                    (h.Operation == null || SchemaVersion >= 20 && h.Operation == At.ArrayWrite) &&
                     SchemaVersion >= 18 && h.Members.Length == 0 && h.Shift == null && h.ArgumentIndex == null &&
                     !h.CaptureReceiver && h.CapturedLocals.Length == 0,
                 HookKind.WrapWithCondition => h.Operation == At.Invoke || h.Operation == At.Field && h.Access == FieldAccess.Write,
@@ -413,7 +416,11 @@ public sealed partial record PlanSnapshot(string Host, string OriginalSha256, st
             };
             Require(compatible, "hook and operation disagree");
             ExpressionPattern? expression = null;
-            if (h.Point == HookKind.ModifyExpressionValue && h.Operation == null)
+            if (h.Point == HookKind.WrapOperation)
+                Require(!h.CaptureReceiver && h.Shift == null && h.ArgumentIndex == null && h.CapturedLocals.Length == 0 &&
+                    (h.Handler.Contains("System.Func`", StringComparison.Ordinal) ||
+                     h.Handler.Contains("System.Action", StringComparison.Ordinal)), "invalid operation wrapper");
+            if (PatternHook(h))
             {
                 var text = literals.GetValueOrDefault((h.Mod, h.Id, h.Handler, h.TargetAssembly, h.Target));
                 string result = h.Handler.Split(' ', 2)[0];
@@ -422,7 +429,10 @@ public sealed partial record PlanSnapshot(string Host, string OriginalSha256, st
                     h.Handler.EndsWith($"({result},{h.Target[(start + 1)..]}", StringComparison.Ordinal);
                 Require(text != null && text.StartsWith(ExpressionPattern.Prefix, StringComparison.Ordinal) &&
                     ExpressionPattern.TryParse(text[ExpressionPattern.Prefix.Length..], out expression, out _, report: true) &&
-                    result != "System.Void" && (withArgs || h.Handler.EndsWith("(" + result + ")", StringComparison.Ordinal)) &&
+                    (SchemaVersion < 20 || h.Point != HookKind.ModifyExpressionValue ||
+                        (h.Operation == At.ArrayWrite) == (expression.Target.Kind == ExpressionPattern.Form.Store)) &&
+                    (h.Point == HookKind.WrapOperation ? (result == "System.Void") == (expression.Target.Kind == ExpressionPattern.Form.Store) :
+                        result != "System.Void" && (withArgs || h.Handler.EndsWith("(" + result + ")", StringComparison.Ordinal))) &&
                     (!expression.Target.Comparison || result == "System.Boolean"), "invalid expression binding");
             }
             Require(h.Operation == At.Field ? h.Access is FieldAccess.Read or FieldAccess.Write &&
@@ -469,7 +479,7 @@ public sealed partial record PlanSnapshot(string Host, string OriginalSha256, st
                 Require(h.Offsets is [0] && h.Slice == null && h.Shift == null && !h.Cancellable && !h.DirectResult &&
                     !h.CaptureReceiver && h.Members.Length == 0 && h.ArgumentIndex == null && h.LocalIndex == null,
                     "invalid method wrapper");
-            bool array = h.Operation is At.ArrayRead or At.ArrayWrite;
+            bool array = h.Operation is At.ArrayRead or At.ArrayWrite && expression == null;
             Require(array ? h.ArrayType is { Length: > 2 } && h.ArrayType.StartsWith('[') &&
                 h.ArrayType.IndexOf(']') > 1 && h.ArrayType.IndexOf(']') < h.ArrayType.Length - 3 &&
                 h.ArrayType.EndsWith("[]", StringComparison.Ordinal) &&
@@ -561,7 +571,8 @@ public sealed partial record PlanSnapshot(string Host, string OriginalSha256, st
                         instruction.StartsWith("callvirt ", StringComparison.Ordinal),
                     At.ArrayRead => instruction.StartsWith("ldelem", StringComparison.Ordinal) &&
                         !instruction.StartsWith("ldelema", StringComparison.Ordinal),
-                    At.ArrayWrite => instruction.StartsWith("stelem", StringComparison.Ordinal),
+                    At.ArrayWrite => expression?.Target.Kind == ExpressionPattern.Form.Store ||
+                        instruction.StartsWith("stelem", StringComparison.Ordinal),
                     _ => true
                 }, "operation and original instruction disagree");
             }
@@ -754,6 +765,10 @@ public sealed partial record PlanSnapshot(string Host, string OriginalSha256, st
         };
     }
 
+    private static bool PatternHook(HookReport h) =>
+        h.Point == HookKind.ModifyExpressionValue && h.Operation is null or At.ArrayWrite ||
+        h.Point == HookKind.WrapOperation && h.Operation == null;
+
     private bool ValidPointSpec(SelectionReport selection, HookReport hook)
     {
         string? spec = selection.PointSpec;
@@ -765,7 +780,7 @@ public sealed partial record PlanSnapshot(string Host, string OriginalSha256, st
                 (text[start.Length..end] == "*" || int.TryParse(text.AsSpan(start.Length, end - start.Length),
                     System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out _));
         }
-        if (hook.Point == HookKind.ModifyExpressionValue && hook.Operation == null)
+        if (PatternHook(hook))
             return spec?.StartsWith(ExpressionPattern.Prefix, StringComparison.Ordinal) == true;
         if (hook.Point == HookKind.InvokeAssign) return ValidAssignmentSpec(spec, hook.Assignments);
         if (spec != null && hook.Operation == At.Invoke &&

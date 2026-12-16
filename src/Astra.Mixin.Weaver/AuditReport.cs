@@ -90,7 +90,7 @@ internal sealed class AuditCollector(string host)
 
     public AuditReport Finish()
     {
-        var denied = Findings.Where(f => f.Code == "AM187" && f.Severity == FindingSeverity.Error)
+        var denied = Findings.Where(f => f.Code is "AM187" or "AM188" && f.Severity == FindingSeverity.Error)
             .Select(f => (f.Assembly, f.Target, f.Offset)).ToHashSet();
         var originals = Targets.SelectMany(t => t.Sites.Select(site =>
             (Key: (t.Assembly, t.Method, site.Offset), site.Instruction))).ToDictionary(s => s.Key, s => s.Instruction);

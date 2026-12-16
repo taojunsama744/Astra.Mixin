@@ -18,12 +18,13 @@ internal static partial class Planner
     private static ExpressionPattern? ReadExpression(MethodDefinition handler, CustomAttribute patch,
         Func<string, string, MixinException> fail)
     {
-        bool byPattern = Is<ModifyExpressionValueAttribute>(patch) && patch.ConstructorArguments.Count == 1;
+        bool wrap = Is<WrapOperationAttribute>(patch);
+        bool byPattern = (Is<ModifyExpressionValueAttribute>(patch) || wrap) && patch.ConstructorArguments.Count == 1;
         if (!byPattern && !handler.CustomAttributes.Any(ExpressionMarker)) return null;
         var markers = handler.CustomAttributes.Where(Is<ExpressionAttribute>).ToArray();
         if (!byPattern || markers.Length != 1 || markers[0].ConstructorArguments.Count != 1 ||
             patch.Properties.Any(p => ExpressionPattern.ConflictingOption(p.Name)))
-            throw fail("AM340", "Pair one [Expression(\"price * rate\")] with [ModifyExpressionValue(\"Quote\")]. " +
+            throw fail("AM340", "Pair one Expression with ModifyExpressionValue(method) or WrapOperation(method). " +
                 "Do not combine an expression with a member selector, Kind, StringArg or call type filters.");
         IEnumerable<Symbol> Symbols()
         {
@@ -41,6 +42,14 @@ internal static partial class Planner
         }
         if (!ExpressionPattern.TryParse(markers[0].ConstructorArguments[0].Value as string, out var pattern, out string error, Symbols()))
             throw fail("AM340", error);
+        if (wrap)
+        {
+            CheckContinuation(handler, () => fail("AM138", "WrapOperation needs the original operands and a matching final Func or Action."));
+            if (!SafeType(handler.ReturnType) || handler.Parameters.Any(p => !SafeType(p.ParameterType)) ||
+                pattern.Target.Comparison && handler.ReturnType.MetadataType != MetadataType.Boolean)
+                throw fail("AM138", "Use by-value operands with a bool result for comparisons.");
+            return pattern;
+        }
         if (!handler.HasParameters || !Matches(handler.Parameters[0].ParameterType, handler.ReturnType) ||
             handler.ReturnType.MetadataType == MetadataType.Void || handler.Parameters.Any(p => !SafeType(p.ParameterType)) ||
             pattern.Target.Comparison && handler.ReturnType.MetadataType != MetadataType.Boolean)
@@ -52,7 +61,8 @@ internal static partial class Planner
     // Stack facts stop at control-flow joins and unknown operations. Each producer is indexed once.
     internal sealed partial class ExpressionSites
     {
-        private sealed record Value(Instruction Site, TypeReference Type, string? Op, Value[] Inputs, bool Inverted = false, TypeReference? Tested = null)
+        private sealed record Value(Instruction Site, TypeReference Type, string? Op, Value[] Inputs,
+            bool Inverted = false, TypeReference? Tested = null, Instruction? Begin = null)
         {
             public int Start { get; } = Inputs.Length == 0 ? Site.Offset : Inputs[0].Start;
             public bool IsComparison => Op is "==" or "!=" or "<" or "<=" or ">" or ">=";
@@ -364,7 +374,7 @@ internal static partial class Planner
                     {
                         _values.Remove(test.Site);
                         return new(s, Types.Boolean, code is Code.Brtrue or Code.Brtrue_S ? "is" : "is not",
-                            test.Inputs, Tested: test.Type);
+                            test.Inputs, Tested: test.Type, Begin: test.Site);
                     }
                     if (test.IsComparison || test.Tested != null || Floating(test.Type) ||
                         Numeric(test.Type) == null && !EnumType(test.Type) && test.Type.MetadataType != MetadataType.Boolean) return null;
@@ -377,7 +387,7 @@ internal static partial class Planner
             if (left.Op == "as" && right.Site.OpCode.Code == Code.Ldnull && code is Code.Cgt_Un or Code.Ceq)
             {
                 _values.Remove(left.Site);
-                return new(s, Types.Boolean, code == Code.Ceq ? "is not" : "is", left.Inputs, Tested: left.Type);
+                return new(s, Types.Boolean, code == Code.Ceq ? "is not" : "is", left.Inputs, Tested: left.Type, Begin: left.Site);
             }
             if (code == Code.Ceq && left.IsComparison && Integer(right.Site) == 0)
             {
@@ -386,7 +396,7 @@ internal static partial class Planner
                 if (!left.Inverted && left.Op is not ("==" or "!=") && Floating(left.Inputs[0].Type)) return null;
                 // e.g. "a >= b" is clt, ldc.i4.0, ceq. Expose the final bool, not both comparisons.
                 _values.Remove(left.Site);
-                return new(s, Types.Boolean, left.Inverted ? left.Op : Opposite(left.Op!), left.Inputs);
+                return new(s, Types.Boolean, left.Inverted ? left.Op : Opposite(left.Op!), left.Inputs, Begin: left.Begin ?? left.Site);
             }
             if (code == Code.Cgt_Un && IsZero(right) && !Floating(left.Type) && (Numeric(left.Type) != null || EnumType(left.Type)))
                 return new(s, Types.Boolean, "!=", [left, right]);

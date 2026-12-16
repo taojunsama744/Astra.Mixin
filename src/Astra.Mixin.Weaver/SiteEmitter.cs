@@ -45,23 +45,44 @@ internal static class SiteEmitter
             Emit(il.Create(OpCodes.Call, hook.Callee));
         }
 
+        var redirect = hooks.SingleOrDefault(h => h.Point == HookKind.Redirect);
+        var wrappers = hooks.Where(h => h.Point == HookKind.WrapOperation).ToArray();
+        bool replaced = wrappers.Length != 0 || redirect != null;
+        void Proceed()
+        {
+            if (wrappers.Length != 0)
+                Emit(il.Create(OpCodes.Call, OperationEmitter.Build(method, site.Offset, opcode, operand, wrappers, redirect, site)));
+            else if (redirect != null) Dispatch(redirect);
+            else
+            {
+                var original = il.Create(OpCodes.Nop);
+                original.OpCode = opcode;
+                original.Operand = operand;
+                Emit(original);
+            }
+        }
+
         if (operand is Instruction target)
         {
             Observe(Shift.Before);
-            if (!hooks.Any(h => h.Point == HookKind.ModifyExpressionValue))
+            if (wrappers.Length != 0) Proceed();
+            else if (!hooks.Any(h => h.Point == HookKind.ModifyExpressionValue))
             {
                 Emit(il.Create(opcode, target));
                 return;
             }
             // Keep the original conditional branch, including its unsigned/unordered semantics.
             // Materialize its decision exactly once without reloading either operand.
-            var taken = il.Create(OpCodes.Ldc_I4_1);
-            var join = il.Create(OpCodes.Nop);
-            Emit(il.Create(opcode, taken));
-            Emit(il.Create(OpCodes.Ldc_I4_0));
-            Emit(il.Create(OpCodes.Br, join));
-            Emit(taken);
-            Emit(join);
+            else
+            {
+                var taken = il.Create(OpCodes.Ldc_I4_1);
+                var join = il.Create(OpCodes.Nop);
+                Emit(il.Create(opcode, taken));
+                Emit(il.Create(OpCodes.Ldc_I4_0));
+                Emit(il.Create(OpCodes.Br, join));
+                Emit(taken);
+                Emit(join);
+            }
             void Negate()
             {
                 Emit(il.Create(OpCodes.Ldc_I4_0));
@@ -94,11 +115,7 @@ internal static class SiteEmitter
         if (Planner.IsLiteral(site))
         {
             Observe(Shift.Before);
-            // Preserve the exact operand (including signed zero and NaN payloads).
-            var load = il.Create(OpCodes.Nop);
-            load.OpCode = opcode;
-            load.Operand = operand;
-            Emit(load);
+            Proceed();
             foreach (var patch in hooks.Where(h => h.Point is HookKind.ModifyConstant or HookKind.ModifyExpressionValue)) Dispatch(patch);
             Observe(Shift.After);
             return;
@@ -136,7 +153,6 @@ internal static class SiteEmitter
             return variable;
         }
 
-        var redirect = hooks.SingleOrDefault(h => h.Point == HookKind.Redirect);
         var receivers = hooks.Where(h => h.Point == HookKind.ModifyReceiver).ToArray();
         var conditions = hooks.Where(h => h.Point == HookKind.WrapWithCondition).ToArray();
 
@@ -180,19 +196,18 @@ internal static class SiteEmitter
 
         void ArrayOperation()
         {
-            Instruction Original() => operand is TypeReference type ? il.Create(opcode, type) : il.Create(opcode);
             var transforms = hooks.Where(h => h.Point is HookKind.ModifyArray or HookKind.ModifyExpressionValue).ToArray();
-            if (transforms.Length == 0 && redirect == null)
+            if (transforms.Length == 0 && !replaced)
             {
-                Emit(Original());
+                Proceed();
                 return;
             }
 
             bool read = element == At.ArrayRead;
             bool context = transforms.Any(h => h.ArrayContext);
-            if (read && !context && redirect == null)
+            if (read && !context && !replaced)
             {
-                Emit(Original());
+                Proceed();
                 foreach (var transform in transforms) Dispatch(transform);
                 return;
             }
@@ -212,7 +227,7 @@ internal static class SiteEmitter
                 Emit(il.Create(OpCodes.Ldloc, array));
                 Emit(il.Create(OpCodes.Ldloc, index));
             }
-            if (!read || redirect != null)
+            if (!read || replaced)
             {
                 // No speculative element access. Check the native index before narrowing it.
                 var valid = il.Create(OpCodes.Nop);
@@ -228,10 +243,9 @@ internal static class SiteEmitter
             void Access()
             {
                 LoadAddress();
-                if (redirect != null) Emit(il.Create(OpCodes.Conv_I4));
+                if (replaced) Emit(il.Create(OpCodes.Conv_I4));
                 if (!read) Emit(il.Create(OpCodes.Ldloc, value));
-                if (redirect != null) Dispatch(redirect);
-                else Emit(Original());
+                Proceed();
             }
             if (read)
             {
@@ -257,12 +271,12 @@ internal static class SiteEmitter
         // evaluation stack, including a pending result, remain in their original order.
         Observe(Shift.Before);
         if (element != null) ArrayOperation();
-        else if (matrixStore) WriteMatrix((MethodReference)operand, hooks, il, Emit, Dispatch, Slot);
+        else if (matrixStore) WriteMatrix((MethodReference)operand, hooks, il, Emit, Dispatch, Slot, Proceed);
         else if (operand is FieldReference field)
         {
             bool instance = opcode == OpCodes.Ldfld || opcode == OpCodes.Stfld;
             bool write = opcode == OpCodes.Stfld || opcode == OpCodes.Stsfld;
-            if (conditions.Length > 0 || receivers.Length > 0 || redirect != null && instance)
+            if (conditions.Length > 0 || receivers.Length > 0 || replaced && instance)
             {
                 VariableDefinition[] inputs = write ? [Slot(GenericTypes.FieldType(field))] : [];
                 if (write) Emit(il.Create(OpCodes.Stloc, inputs[0]));
@@ -271,26 +285,20 @@ internal static class SiteEmitter
                 TestConditions(instance, inputs);
                 if (write) Emit(il.Create(OpCodes.Ldloc, inputs[0]));
             }
-            if (redirect == null) Emit(il.Create(opcode, field));
-            else
+            if (replaced && !instance && field.Resolve().DeclaringType.Methods.Any(m => m.IsConstructor && m.IsStatic))
             {
-                if (!instance && field.Resolve().DeclaringType.Methods.Any(m => m.IsConstructor && m.IsStatic))
-                {
-                    // Replacing the first static field access must not remove its type initializer.
-                    Emit(il.Create(OpCodes.Ldtoken, field.DeclaringType));
-                    Emit(il.Create(OpCodes.Call, method.Module.ImportReference(typeof(System.Runtime.CompilerServices.RuntimeHelpers)
-                        .GetMethod(nameof(System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor), [typeof(RuntimeTypeHandle)])!)));
-                }
-                Dispatch(redirect);
+                // Replacing the first static field access must not remove its type initializer.
+                Emit(il.Create(OpCodes.Ldtoken, field.DeclaringType));
+                Emit(il.Create(OpCodes.Call, method.Module.ImportReference(typeof(System.Runtime.CompilerServices.RuntimeHelpers)
+                    .GetMethod(nameof(System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor), [typeof(RuntimeTypeHandle)])!)));
             }
+            Proceed();
         }
-        else
+        else if (operand is MethodReference call)
         {
-            var call = (MethodReference)operand;
-            var wrappers = hooks.Where(h => h.Point == HookKind.WrapOperation).ToArray();
             var modifiers = hooks.Where(h => h.Point is HookKind.ModifyArg or HookKind.ModifyArgs).ToArray();
             if (modifiers.Length != 0 || receivers.Length != 0 || conditions.Length != 0 ||
-                ((redirect != null || wrappers.Length != 0) && call.HasThis && opcode != OpCodes.Newobj))
+                (replaced && call.HasThis && opcode != OpCodes.Newobj))
             {
                 // Evaluate each argument and the receiver once. Leave any enclosing
                 // expression below these operands untouched.
@@ -320,11 +328,9 @@ internal static class SiteEmitter
                 TestConditions(call.HasThis, slots);
                 foreach (var slot in slots) Emit(il.Create(OpCodes.Ldloc, slot));
             }
-            if (wrappers.Length != 0)
-                Emit(il.Create(OpCodes.Call, OperationEmitter.Build(method, site.Offset, opcode, call, wrappers, redirect)));
-            else if (redirect != null) Dispatch(redirect);
-            else Emit(il.Create(opcode, call));
+            Proceed();
         }
+        else Proceed();
         if (dropReceiver != null)
         {
             Emit(il.Create(OpCodes.Br, skip!));
@@ -333,11 +339,12 @@ internal static class SiteEmitter
         if (skip != null) Emit(skip);
         if (element == null && !matrixStore)
             foreach (var hook in hooks.Where(h => h.Point == HookKind.ModifyExpressionValue)) Dispatch(hook);
+        if (opcode == OpCodes.Ldlen) Emit(il.Create(OpCodes.Conv_U));
         Observe(Shift.After);
     }
 
     private static void WriteMatrix(MethodReference call, Hook[] hooks, ILProcessor il, Action<Instruction> emit,
-        Action<Hook> dispatch, Func<TypeReference, VariableDefinition> slot)
+        Action<Hook> dispatch, Func<TypeReference, VariableDefinition> slot, Action proceed)
     {
         var type = (ArrayType)call.DeclaringType;
         var module = il.Body.Method.Module;
@@ -370,7 +377,7 @@ internal static class SiteEmitter
         emit(il.Create(OpCodes.Ldloc, matrix));
         foreach (var index in indices) emit(il.Create(OpCodes.Ldloc, index));
         emit(il.Create(OpCodes.Ldloc, value));
-        foreach (var hook in hooks) dispatch(hook);
-        emit(il.Create(OpCodes.Call, call));
+        foreach (var hook in hooks.Where(h => h.Point == HookKind.ModifyExpressionValue)) dispatch(hook);
+        proceed();
     }
 }

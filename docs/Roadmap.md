@@ -2,7 +2,7 @@
 
 [作者指南](GameMods.md) · [Java Mixin 能力对照](MixinParity.md) · [RC3 验证](Release-v1.0.0-rc.3.md) · [1.0 接口冻结](Freeze-v1.0.md) · [API](API.md) · [兼容性](Compatibility.md) · [测试与诊断](Engineering.md)
 
-更新于 2026-12-16。当前为 `1.4.0-preview.1` 开发预览版，契约程序集 `1.4.0.0`，写入计划格式 19，接受格式 17 和 18 的基线。1.0 冻结记录、原发行包和游戏文件分别保留。
+更新于 2026-12-16。当前为 `1.5.0-preview.1` 开发预览版，契约程序集 `1.5.0.0`，写入计划格式 20，接受格式 17、18 和 19 的基线。1.0 冻结记录、原发行包和游戏文件分别保留。
 
 ## 目标与边界
 
@@ -110,6 +110,10 @@
 ## 1.4 · 常见游戏运算
 
 支持位运算、移位、类型判断、显式数值与引用转换、字符串字面量，以及一维、交错和矩形数组的常用读取、写入、创建与长度查询。见[运行与异常测试](../tests/Astra.Mixin.Tests/ValueExpressionChecks.cs)。
+
+## 1.5 · 操作包装与组合诊断
+
+支持在表达式、字段和数组上使用强类型 `WrapOperation`。同一表达式的跨模组改值报告 `AM188`，可选 `--strict-expressions`。覆盖对向条件、嵌套包装、输入求值和严格拒绝。见[操作测试](../tests/Astra.Mixin.Tests/ExpressionOperationChecks.cs)。
 
 ## 后续按用例推进
 

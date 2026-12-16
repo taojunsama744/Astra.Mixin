@@ -44,6 +44,7 @@ internal sealed record Hook(string Id, TargetInfo Info, MethodDefinition Handler
     public InjectionPointReport? CustomPoint { get; init; }
     public Instruction[] Calls { get; init; } = [];
     public HashSet<Instruction>? InvertedBranches { get; init; }
+    public string? Expression { get; init; }
     public bool UsesCallbackRef { get; init; }
     public string? CallbackId { get; init; }
     public bool CancelOnSet { get; init; }
@@ -140,7 +141,7 @@ internal static partial class Planner
         HookKind.WrapWithCondition => 5,
         HookKind.WrapOperation => 6,
         HookKind.Redirect => 7,
-        HookKind.ModifyExpressionValue => 8,
+        HookKind.ModifyExpressionValue => operation == At.ArrayWrite ? 4 : 8,
         _ => 10
     };
 
@@ -246,6 +247,7 @@ internal static partial class Planner
         }
         selections.Finish(audit);
         CheckShares(hooks, audit, sources);
+        CheckWrapperOverlaps(hooks, audit);
         ResolveUniqueNames(merges, audit);
         CheckOwnership(merges, hooks, audit, sources);
         try { CheckReferences(graph, hooks, merges); }
@@ -289,7 +291,7 @@ internal static partial class Planner
             throw new MixinException("AM116", $"{id}/{handler.FullName}: expected an ordinary managed call with a fixed signature.");
         var patches = handler.CustomAttributes.Where(IsPatch).ToArray();
         if (patches.Length == 0 && handler.CustomAttributes.Any(ExpressionMarker))
-            throw new MixinException("AM340", $"{id}/{handler.FullName}: Expression requires ModifyExpressionValue(method).");
+            throw new MixinException("AM340", $"{id}/{handler.FullName}: Expression requires ModifyExpressionValue(method) or WrapOperation(method).");
         if (patches.Length != 1)
             throw new MixinException("AM115", $"{id}/{handler.FullName}: use exactly one patch attribute per handler.");
         var inject = patches[0];

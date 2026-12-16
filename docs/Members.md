@@ -82,6 +82,6 @@ Use the same arguments with `plan` instead of `run` and append `--out approved.j
 | `ASA047` / `AM342` | Use by-value helper parameters and an ordinary host. Move unsupported generic code to a public utility class. |
 | `AM176` / `AM193` | Review changed bindings or initialization order before accepting a new baseline. |
 
-Version 1.2 writes plan schema 19 and reads 17 and 18. Keep the old tool, mod binaries, original game and approved plan as one rollback set. Older loaders reject the new contract with `AM151`. Run `dotnet run --project eng -c Release -- check-expressions` after packing, or add `--bundle` in the portable kit. The check rebuilds the author code from the local NuGet package, swaps the mod order and tests a standalone export.
+The current writer uses schema 20 and reads schemas 17 through 19. Keep the old tool, mod binaries, original game and approved plan as one rollback set. Older loaders reject the new contract with `AM151`. Run `dotnet run --project eng -c Release -- check-expressions` after packing, or add `--bundle` in the portable kit. The check rebuilds the author code from the local NuGet package, swaps the mod order and tests a standalone export.
 
 For a real game, compare [OpenRA's capacity expressions](../samples/OpenRA/Capacity/Mixin.cs) and [the per-player peak tracker](../samples/OpenRA/CapacityLog/Mixin.cs). Game files are supplied separately.

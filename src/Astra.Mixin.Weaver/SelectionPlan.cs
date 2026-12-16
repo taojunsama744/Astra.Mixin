@@ -173,7 +173,10 @@ internal static partial class Planner
             return;
         }
         if (Is<WrapOperationAttribute>(patch))
+        {
             CheckContinuation(handler, () => fail("AM138", "WrapOperation requires a matching final Func or Action."));
+            if (patch.ConstructorArguments.Count == 1) return;
+        }
         if (Is<ModifyArgAttribute>(patch) && (handler.ReturnType.MetadataType == MetadataType.Void ||
             !handler.HasParameters || patch.ConstructorArguments.Count == 4 && (int)patch.ConstructorArguments[3].Value < 0))
             throw fail("AM133", "ModifyArg requires a non-void handler, an input and a valid index.");

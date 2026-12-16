@@ -85,7 +85,8 @@ internal static partial class Planner
         bool receiver = Is<ModifyReceiverAttribute>(patch);
         if ((condition || receiver) && args[2].Value is ".ctor" or ".cctor")
             throw fail(condition ? "AM215" : "AM216", "Object construction has no initialized receiver and cannot be skipped.");
-        if (Is<RedirectAttribute>(patch) && (args.Count == 4 || args[2].Type.FullName == typeof(ArrayAccess).FullName) ||
+        if ((Is<RedirectAttribute>(patch) || Is<WrapOperationAttribute>(patch)) &&
+            (args.Count == 4 || args[2].Type.FullName == typeof(ArrayAccess).FullName) ||
             (condition || receiver) && args.Count == 4)
         {
             if (condition && args[3].Value is not (int)FieldAccess.Write)

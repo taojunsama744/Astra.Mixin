@@ -154,8 +154,24 @@ internal static class CheckExpressions
         Value text = generated.ReadText();
         Require((text.Has("Expression(\"coins >= total\")") && text.Has("bool current")), text);
         generated.WriteText(text.Replace("return current;", "return !current;"));
+        (work / "Check/Charge.cs").WriteText("""
+            using Astra.Mixin;
+            [Mixin(typeof(FarmStand.Stand), Id = "farm.charge", Priority = -1)]
+            public static class Charge {
+                [ModifyExpressionValue("Quote"), Expression("@(price * units) + fee")]
+                public static int Raise(int current) => current < 300 ? current + 60 : current;
+            }
+            """);
         Require(Run(Seq("run", "--project", "Check", "-c", "Release")).Has("apple=360 pear=360 affordable=True"), "bool");
         Log("PASS guided comparison, no original DLL replacement");
+        Value stack = Seq([game, .. args, "--mod", work / "Check" / release / "AstraPlugin.farm.check.dll"]);
+        var shared = ParseJson(Run(Seq([cli, "audit", .. stack, "--strict-returns", "--json"])));
+        Require(shared["Status"] == "Ready" && shared["Findings"].Single()["Code"] == "AM188", shared);
+        var denied = ParseJson(Run(Seq([cli, "audit", .. stack, "--strict-expressions", "--json"]), code: 2));
+        Require(denied["Status"] == "Blocked" && denied["Findings"].Single()["Participants"].Length == 2, denied);
+        Require(Run(Seq([cli, "weave", .. stack, "--strict-expressions", "--out", "blocked"]), code: 2).Has("AM188")
+            && !(work / "blocked").Exists(), "shared expression was exported");
+        Log("PASS expression sharing, separate return policy and atomic strict refusal");
 
         Value Variant(Value name, Value rule)
         {

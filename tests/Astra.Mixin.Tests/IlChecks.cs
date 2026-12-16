@@ -146,6 +146,7 @@ internal static class IlChecks
             TypedOperationChecks.ForVerification(f), RefmapChecks.ForVerification(f), .. SignatureChecks.ForVerification(f),
             ExpressionChecks.ForVerification(f), ContextChecks.ForVerification(f),
             ValueExpressionChecks.ForVerification(f),
+            ExpressionOperationChecks.ForVerification(f),
             .. AssociatedChecks.ForVerification(f),
             EnvironmentChecks.ForVerification(f), MultiTargetChecks.ForVerification(f), NamedSliceChecks.ForVerification(f), GenericChecks.ForVerification(f), .. CallbackRefChecks.ForVerification(f)]);
     }

@@ -14,12 +14,14 @@ internal static class CheckFreeze
     }
     internal static readonly Value SCHEMAS = Seq("profile", "manifest", "mapping", "refmap", "resolve", "plan", "audit");
     internal static readonly Value CONTRACTS = Map(("1.0.0", BASELINE["surface"]["contract"]),
-        ("1.1.0", "1.1.0.0"), ("1.2.0", "1.2.0.0"), ("1.3.0", "1.3.0.0"), ("1.4.0", "1.4.0.0"));
-    internal static readonly Value PlanSchema = 19;
+        ("1.1.0", "1.1.0.0"), ("1.2.0", "1.2.0.0"), ("1.3.0", "1.3.0.0"), ("1.4.0", "1.4.0.0"), ("1.5.0", "1.5.0.0"));
+    internal static readonly Value PlanSchema = 20;
+    private static Value SchemaFor(Value line) => line >= "1.5.0" ? PlanSchema : line >= "1.2.0" ? 19 : 18;
     internal static readonly Value OPTIONS = Map(("targets", "--expressions Type::Method"), ("new", "--expression PATTERN"));
     internal static readonly Value EXPRESSION_DIAGNOSTICS = Map(("ASA045", Seq("AM340")));
     internal static readonly Value COMPILER_ADDITIONS = Merge(EXPRESSION_DIAGNOSTICS, Map(("ASA046", Seq("AM341")), ("ASA047", Seq("AM342"))));
-    internal static readonly Value WEAVER_ADDITIONS = FromPairs(COMPILER_ADDITIONS.Values().SelectMany(codes => codes.Select(code => Seq(code, Seq()))));
+    private static readonly Value MemberDiagnostics = FromPairs(COMPILER_ADDITIONS.Values().SelectMany(codes => codes.Select(code => Seq(code, Seq()))));
+    internal static readonly Value WEAVER_ADDITIONS = Merge(MemberDiagnostics, Map(("AM188", Seq())));
 
     internal static Value ReleaseLine(Value version)
     {
@@ -37,6 +39,23 @@ internal static class CheckFreeze
         if (line == "1.0.0")
         {
             return document;
+        }
+        if (line >= "1.5.0")
+        {
+            document = Reviewed(document, "    public const int CurrentSchema = 20\n", "    public const int CurrentSchema = 19\n");
+            document = Reviewed(document, "    public bool StrictExpressions { get; init; }\n");
+            document = Reviewed(document, """
+                public sealed class Astra.Mixin.WrapOperationAttribute : Astra.Mixin.CallSiteAttribute
+                    public Astra.Mixin.ArrayAccess? ArrayAccess { get; }
+                    public Astra.Mixin.FieldAccess? FieldAccess { get; }
+                    public WrapOperationAttribute(string method)
+                    public WrapOperationAttribute(string method, System.Type arrayType, Astra.Mixin.ArrayAccess access)
+                    public WrapOperationAttribute(string method, System.Type owner, string callee)
+                    public WrapOperationAttribute(string method, System.Type owner, string field, Astra.Mixin.FieldAccess access)
+                """, """
+                public sealed class Astra.Mixin.WrapOperationAttribute : Astra.Mixin.CallSiteAttribute
+                    public WrapOperationAttribute(string method, System.Type owner, string callee)
+                """);
         }
         if (line >= "1.3.0")
         {
@@ -113,7 +132,7 @@ internal static class CheckFreeze
         kinds.RemoveLast(2);
         if (name == "plan")
         {
-            if (properties["SchemaVersion"]["const"] != PlanSchema)
+            if (properties["SchemaVersion"]["const"] != SchemaFor(ReleaseLine(version)))
             {
                 throw Failure("Unexpected schema version for member plans");
             }
@@ -218,20 +237,24 @@ internal static class CheckFreeze
         if (line != "1.0.0")
         {
             compiler = Rc3Diagnostics(compiler, (line == "1.1.0" ? EXPRESSION_DIAGNOSTICS : COMPILER_ADDITIONS));
-            weaver = Rc3Diagnostics(weaver, (line == "1.1.0" ? Map(("AM340", Seq())) : WEAVER_ADDITIONS));
+            weaver = Rc3Diagnostics(weaver, line == "1.1.0" ? Map(("AM340", Seq())) :
+                line >= "1.5.0" ? WEAVER_ADDITIONS : MemberDiagnostics);
         }
+        Value options = line == "1.0.0" ? Nil : OPTIONS;
+        if (line >= "1.5.0")
+            options = Merge(options, FromPairs(Seq("plan", "run", "audit", "weave").Select(command => Seq(command, "--strict-expressions"))));
         return Map(
             ("framework", props.FindText("PropertyGroup/TargetFramework")), ("contract", info["ContractVersion"]),
             ("plan", info["PlanSchema"]),
             ("publicApi", PublicApi(Rc3Api((root / "docs/PublicAPI.md").ReadText(), line))), ("schemas", schemas),
-            ("commands", CommandSurface(Call, (line != "1.0.0" ? OPTIONS : Nil))),
+            ("commands", CommandSurface(Call, options)),
             ("buildDiagnostics", Diagnostics(compiler)), ("weaverDiagnostics", Diagnostics(weaver)));
     }
 
     internal static Value Verify(Value root, Value cli, Value env = default)
     {
         Value line = ReleaseLine(ReadXml(root / "Directory.Build.props").FindText("PropertyGroup/Version"));
-        Value expected = Merge(BASELINE["surface"], Map(("contract", CONTRACTS[line]), ("plan", (line >= "1.2.0" ? PlanSchema : 18))));
+        Value expected = Merge(BASELINE["surface"], Map(("contract", CONTRACTS[line]), ("plan", SchemaFor(line))));
         Value current = Measure(root, cli, env);
         Compare(expected, current);
         Log($"PASS 1.0 freeze + reviewed {line} surface: 3 API snapshots, 7 JSON schemas, CLI commands and diagnostic mappings");

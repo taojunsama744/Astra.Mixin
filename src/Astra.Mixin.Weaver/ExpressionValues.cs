@@ -83,7 +83,7 @@ internal static partial class Planner
             if (input.Site.OpCode.Code == Code.Ldlen && to.MetadataType is MetadataType.Int32 or MetadataType.Int64)
             {
                 _values.Remove(input.Site);
-                return new(site, to, to.MetadataType == MetadataType.Int64 ? "LongLength" : "Length", input.Inputs);
+                return new(site, to, to.MetadataType == MetadataType.Int64 ? "LongLength" : "Length", input.Inputs, Begin: input.Site);
             }
             if (Numeric(input.Type) is not { } from) return null;
             // A narrowing conversion is a real operation, never an implicit match

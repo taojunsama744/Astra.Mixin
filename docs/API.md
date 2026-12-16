@@ -1,4 +1,4 @@
-# Astra Mixin 1.4.0-preview.1 · API 手册
+# Astra Mixin 1.5.0-preview.1 · API 手册
 
 [方法签名支持表](Signatures.zh-CN.md) · [English author guide](AuthorGuide.md) · [中文入门](Tutorial.zh-CN.md) · [English tutorial](Tutorial.md)
 
@@ -538,7 +538,7 @@ public static class PriceRules
 | `ModifyArg` | 匹配 `call`、`callvirt` 或创建对象的 `newobj`。实参索引从 0 开始 | 传入选定实参或全部实参，返回被替换实参的类型 |
 | `ModifyArgs` | 普通调用或创建对象的全部显式实参，至少一项 | `void` 方法，按顺序传入每个实参的 `ref`，可追加局部变量 |
 | `Redirect` | 替换调用、创建、字段或一维数组元素读写 | 保持输入顺序与结果类型。实例接收者放在最前面，写入处理器返回 `void` |
-| `WrapOperation` | 包装调用或创建操作，可嵌套 | 接收原操作的输入，最后一个参数为强类型 `Func` 或 `Action` |
+| `WrapOperation` | 包装调用、创建、字段、数组或选中的表达式操作，可嵌套 | 接收原操作的输入，最后一个参数为强类型 `Func` 或 `Action` |
 | `WrapWithCondition` | 条件执行 `void` 调用或字段写入 | `bool` 返回值，按顺序接收实例接收者和完整输入。静态操作没有接收者 |
 | `ModifyReceiver` | 替换 `callvirt` 或实例字段读写的接收者 | `T F(T receiver)`，也可在其后接收全部输入 |
 | `ModifyExpressionValue` | 变换调用、对象创建的结果或字段读取值 | 显式成员选择器使用 `T F(T value)` |
@@ -1589,7 +1589,7 @@ return await runtime.RunAsync();
 
 ## 计划与升级检查
 
-在已验证的原始宿主上使用 `plan` 的 `--out baseline.json` 选项，或保留 `weave` 导出的 `astra-plan.json`。两者都能用作基线。`--out` 写入全新的 UTF-8 文件，若目标已存在则返回 1。只传 `--json` 输出到标准输出，同时指定 `--out` 时只写文件。`audit --json` 输出的是检查结果，不能直接充当基线。1.2 输出 `SchemaVersion = 19`，仍可直接读取 17 和 18。其他格式、数据不一致或将新版语义伪装成旧格式时返回 `AM160`。请保留旧计划，核对新结果后再单独批准新基线。
+在已验证的原始宿主上使用 `plan` 的 `--out baseline.json` 选项，或保留 `weave` 导出的 `astra-plan.json`。两者都能用作基线。`--out` 写入全新的 UTF-8 文件，若目标已存在则返回 1。只传 `--json` 输出到标准输出，同时指定 `--out` 时只写文件。`audit --json` 输出的是检查结果，不能直接充当基线。当前输出 `SchemaVersion = 20`，仍可直接读取 17、18 和 19。其他格式、数据不一致或将新版语义伪装成旧格式时返回 `AM160`。请保留旧计划，核对新结果后再单独批准新基线。
 
 下面的代码在应用内保存并检查计划。实际项目中将保存和复核分别放在两个版本上执行。保存前应确认该版本的业务测试已经通过。
 

@@ -78,8 +78,9 @@ internal static class Program
                 request = new WeaveRequest(host, mods, libraries)
                 {
                     HostModules = cli.Values("--module"),
-                    ReportSharedReturns = true,
+                    ReportSharedWrites = true,
                     StrictReturns = cli.Has("--strict-returns"),
+                    StrictExpressions = cli.Has("--strict-expressions"),
                     Environment = new MixinEnvironment(cli["--side"] switch
                     {
                         null or "any" => MixinSide.Any,
@@ -103,8 +104,8 @@ internal static class Program
             if (command == "audit")
                 return AuditOutput.Write(MixinWeaver.Audit(request, reference), json, html);
             var result = MixinWeaver.Weave(request);
-            if (result.SharedReturns.Length > 0 && !(command == "plan" && (json || output != null)))
-                AuditOutput.WriteSharedReturns(result.SharedReturns, command == "plan" ? Console.Out : Console.Error);
+            if (result.SharedWrites.Length > 0 && !(command == "plan" && (json || output != null)))
+                AuditOutput.WriteSharedWrites(result.SharedWrites, command == "plan" ? Console.Out : Console.Error);
             if (reference != null)
             {
                 var check = result.Snapshot().CompareTo(reference);

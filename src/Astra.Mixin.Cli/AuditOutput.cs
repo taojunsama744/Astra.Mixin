@@ -6,13 +6,13 @@ namespace Astra.Mixin.Cli;
 
 internal static class AuditOutput
 {
-    internal static void WriteSharedReturns(AuditFinding[] findings, TextWriter output)
+    internal static void WriteSharedWrites(AuditFinding[] findings, TextWriter output)
     {
         // Equivalent ret instructions are alternative exits, not multiple applications.
-        foreach (var group in findings.GroupBy(f => (f.Assembly, f.Target)))
+        foreach (var group in findings.GroupBy(f => (f.Assembly, f.Target, f.Code)))
         {
             var first = group.First();
-            if (group.All(f => f.Participants.SequenceEqual(first.Participants)))
+            if (first.Code == "AM187" && group.All(f => f.Participants.SequenceEqual(first.Participants)))
             {
                 output.WriteLine($"[AM187] {SharedReturns.Describe(first)}");
                 if (group.Count() > 1)
@@ -20,7 +20,7 @@ internal static class AuditOutput
                         string.Join(", ", group.Skip(1).Select(f => $"IL_{f.Offset:X4}")));
             }
             else foreach (var issue in group)
-                output.WriteLine($"[AM187] {SharedReturns.Describe(issue)}");
+                output.WriteLine($"[{issue.Code}] {SharedReturns.Describe(issue)}");
         }
     }
 
@@ -279,6 +279,7 @@ internal static class AuditOutput
         "AM185" => "宿主接口或分派方法变化",
         "AM186" => "替换方法通过别名再次调用自身，Shadow 无法保留原方法体",
         "AM187" => f.Severity == FindingSeverity.Error ? "严格模式禁止跨 Mod 改写同一返回值" : "共享返回值，按以下顺序传递",
+        "AM188" => f.Severity == FindingSeverity.Error ? "严格模式禁止跨 Mod 修改同一表达式" : "多个 Mod 作用于同一表达式，请核对顺序",
         "AM190" => "构造器只允许不可取消的 Return 回调",
         "AM191" => "字段初始化表达式无法直接迁移，可提取为静态 Unique 工厂",
         "AM192" => "无法确定构造链或静态构造器",
@@ -394,7 +395,7 @@ internal static class AuditOutput
             else b.Append($"<p class=\"sub\">{E(Location(f))}</p>");
             if (f.Participants.Length > 0)
             {
-                b.Append(f.Code == "AM187" ? "<b>可能改值的处理器（按计划顺序）</b><ol>" : "<b>冲突参与方</b><ol>");
+                b.Append(f.Code is "AM187" or "AM188" ? "<b>可能改值的处理器（按计划顺序）</b><ol>" : "<b>冲突参与方</b><ol>");
                 foreach (var claim in f.Participants)
                     b.Append($"<li><b>{E(claim.Role)}</b><code>{E(Describe(claim))}</code></li>");
                 b.Append("</ol>");

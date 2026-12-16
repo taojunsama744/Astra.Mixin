@@ -1,6 +1,6 @@
 # Astra Mixin 公开 API 清单
 
-本清单记录 1.4.0-preview.1 构建出的契约、织入器和运行时程序集。按程序集、类型和签名排序。回归测试会比较公开签名、特性适用范围、枚举值和参数默认值。不包含隐式构造器、记录类型的编译器辅助方法、命令行选项和方法实现。
+本清单记录 1.5.0-preview.1 构建出的契约、织入器和运行时程序集。按程序集、类型和签名排序。回归测试会比较公开签名、特性适用范围、枚举值和参数默认值。不包含隐式构造器、记录类型的编译器辅助方法、命令行选项和方法实现。
 
 用 `dotnet run --project tests/Astra.Mixin.Tests -c Release --no-build -- --public-api` 查看当前构建结果。更新清单前请先核对差异并记录插件的迁移方式。[离线包检查](../eng/Commands/CheckPublicApi.cs)还会从新建的 NuGet 使用方重读签名，逐字节核对便携 CLI、工具包和三个库的副本。1.0 的[冻结清单](../eng/frozen-1.0.json)保留原貌，1.1 和 1.2 的增量分别核对。
 
@@ -464,7 +464,12 @@ public sealed class Astra.Mixin.WrapMethodAttribute : Astra.Mixin.MethodPatchAtt
 
 [AttributeUsage(Method, AllowMultiple=False, Inherited=False)]
 public sealed class Astra.Mixin.WrapOperationAttribute : Astra.Mixin.CallSiteAttribute
+    public Astra.Mixin.ArrayAccess? ArrayAccess { get; }
+    public Astra.Mixin.FieldAccess? FieldAccess { get; }
+    public WrapOperationAttribute(string method)
+    public WrapOperationAttribute(string method, System.Type arrayType, Astra.Mixin.ArrayAccess access)
     public WrapOperationAttribute(string method, System.Type owner, string callee)
+    public WrapOperationAttribute(string method, System.Type owner, string field, Astra.Mixin.FieldAccess access)
 
 [AttributeUsage(Method, AllowMultiple=False, Inherited=False)]
 public sealed class Astra.Mixin.WrapWithConditionAttribute : Astra.Mixin.CallSiteAttribute
@@ -856,7 +861,7 @@ public sealed record Astra.Mixin.Weaver.PlanSnapshot : System.IEquatable<Astra.M
     public Astra.Mixin.Weaver.SelectionReport[] Selections { get; init; }
     public Astra.Mixin.Weaver.TargetFingerprint[] Targets { get; init; }
     public PlanSnapshot(string Host, string OriginalSha256, string OutputSha256, Astra.Mixin.Weaver.PlanMod[] Mods, Astra.Mixin.Weaver.PlanDependency[] Dependencies, Astra.Mixin.Weaver.HookReport[] Hooks, int SchemaVersion, Astra.Mixin.Weaver.TargetFingerprint[] Targets, Astra.Mixin.Weaver.MemberReport[] Members, Astra.Mixin.Weaver.InterfaceReport[] Interfaces, Astra.Mixin.Weaver.ConstructorReport[] Constructors, Astra.Mixin.Weaver.SelectionReport[] Selections, Astra.Mixin.Weaver.GroupReport[] Groups)
-    public const int CurrentSchema = 19
+    public const int CurrentSchema = 20
     public int SchemaVersion { get; init; }
     public static Astra.Mixin.Weaver.PlanSnapshot Parse(string json)
     public string Host { get; init; }
@@ -1046,6 +1051,7 @@ public sealed record Astra.Mixin.Weaver.WeaveRequest : System.IEquatable<Astra.M
     public System.Collections.Generic.IReadOnlyList<string> ModPaths { get; init; }
     public System.Collections.Generic.IReadOnlyList<string> RefmapPaths { get; init; }
     public WeaveRequest(string HostPath, System.Collections.Generic.IReadOnlyList<string> ModPaths, System.Collections.Generic.IReadOnlyList<string> LibraryDirectories)
+    public bool StrictExpressions { get; init; }
     public string HostPath { get; init; }
     public string? MappingEnvironment { get; init; }
     public string? ProfilePath { get; init; }

@@ -521,10 +521,24 @@ public sealed class ModifyArrayAttribute(string method, Type arrayType, ArrayAcc
     public ArrayAccess Access { get; } = access;
 }
 
-/// <summary>Wrap a call with an open, typed Func or Action as the final parameter.</summary>
+/// <summary>Wrap one operation. The final Func or Action takes all operands and proceeds to the next wrapper or original instruction.</summary>
 [AttributeUsage(AttributeTargets.Method, Inherited = false)]
 public sealed class WrapOperationAttribute(string method, Type owner, string callee)
-    : CallSiteAttribute(method, owner, callee);
+    : CallSiteAttribute(method, owner, callee)
+{
+    /// <summary>Choose the operation with Expression, including an inner capture.</summary>
+    public WrapOperationAttribute(string method) : this(method, typeof(void), "") { }
+    /// <summary>Wrap a field read or write.</summary>
+    public WrapOperationAttribute(string method, Type owner, string field, FieldAccess access)
+        : this(method, owner, field) => FieldAccess = access;
+    /// <summary>Wrap a vector read or write with a checked index.</summary>
+    public WrapOperationAttribute(string method, Type arrayType, ArrayAccess access)
+        : this(method, arrayType, "") => ArrayAccess = access;
+    /// <summary>Access mode for a field selector.</summary>
+    public FieldAccess? FieldAccess { get; }
+    /// <summary>Access mode for a vector selector.</summary>
+    public ArrayAccess? ArrayAccess { get; }
+}
 
 /// <summary>Name a slot, type or exact member in the handler's expression.</summary>
 [AttributeUsage(AttributeTargets.Method, AllowMultiple = true, Inherited = false)]

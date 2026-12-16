@@ -323,12 +323,12 @@ public sealed partial class HookAnalyzer : DiagnosticAnalyzer
                     ctx.ReportDiagnostic(Diagnostic.Create(rule, handler.Locations.FirstOrDefault(), args));
                 var patches = handler.GetAttributes().Where(IsPatch).ToArray();
                 var markers = handler.GetAttributes().Where(a => pattern != null && Equal(a.AttributeClass, pattern)).ToArray();
-                bool byPattern = patches is [var transform] && Equal(transform.AttributeClass, expression) &&
+                bool byPattern = patches is [var transform] && (Equal(transform.AttributeClass, expression) || Equal(transform.AttributeClass, wrap)) &&
                     transform.ConstructorArguments.Length == 1;
                 var definitions = handler.GetAttributes().Where(a => definition != null && Equal(a.AttributeClass, definition)).ToArray();
                 if (byPattern || markers.Length != 0 || definitions.Length != 0)
                 {
-                    string error = "Pair one [Expression(\"price * rate\")] with [ModifyExpressionValue(\"Quote\")] and omit member filters.";
+                    string error = "Pair one Expression with ModifyExpressionValue(method) or WrapOperation(method) and omit member filters.";
                     if (!byPattern || markers.Length != 1 || patches[0].NamedArguments.Any(p => ExpressionPattern.ConflictingOption(p.Key)) ||
                         !ExpressionPattern.TryParse(markers[0].ConstructorArguments.FirstOrDefault().Value as string, out var parsed, out error, definitions.Select(ExpressionSymbol)))
                     {
@@ -759,7 +759,7 @@ public sealed partial class HookAnalyzer : DiagnosticAnalyzer
                     }
                     if (instruction)
                     {
-                        if (byPattern && parameters.Length > 1 && (parameters.Length != method.Parameters.Length + 1 ||
+                        if (byPattern && !Equal(attr, wrap) && parameters.Length > 1 && (parameters.Length != method.Parameters.Length + 1 ||
                             !parameters.Skip(1).Zip(method.Parameters).All(p => Equal(p.First.Type, p.Second.Type))))
                             Flag(Arguments, handler.Name, name);
                         return;
@@ -993,6 +993,10 @@ public sealed partial class HookAnalyzer : DiagnosticAnalyzer
                 !attr.NamedArguments.Any(p => p.Key == "TypeOrdinal") ||
                 attr.ConstructorArguments is [_, { Value: ITypeSymbol type }, { Value: 0 or 1 }] &&
                 !InvalidValue(type) && Option("TypeOrdinal", -1) >= -1;
+        if (attr.AttributeClass?.Name == "WrapOperationAttribute" &&
+            attr.ConstructorArguments is [_, { Value: IArrayTypeSymbol { IsSZArray: true } }, { Value: 0 or 1 }]
+                or [_, { Value: ITypeSymbol }, { Value: string }, { Value: 0 or 1 }])
+            return !attr.NamedArguments.Any(a => a.Key is "CallParameterTypes" or "CallGenericArguments" or "StringArg" or "StringArgIndex");
         return attr.ConstructorArguments is [_, { Value: ITypeSymbol }, { Value: string member }] &&
             !string.IsNullOrWhiteSpace(member) && Option("Kind", 2) switch
             {

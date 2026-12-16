@@ -30,14 +30,13 @@ internal static class OperationEmitter
     }
 
     internal static MethodDefinition Build(MethodDefinition host, int offset, OpCode opcode,
-        MethodReference call, Hook[] wrappers, Hook? redirect)
+        object? operand, Hook[] wrappers, Hook? redirect, Instruction? site = null)
     {
         var module = host.Module;
         var owner = host.DeclaringType;
-        bool create = opcode == OpCodes.Newobj;
-        bool receiver = call.HasThis && !create;
-        var signature = GenericTypes.EffectiveCall(call);
-        var result = create ? call.DeclaringType : signature.ReturnType;
+        // The planner verified each operand, including the receiver and any
+        // substitutions. The last parameter is always the continuation.
+        var signature = wrappers[0].Callee;
         string name = $"<>AstraOperation_{host.MetadataToken.RID:X}_{offset:X}";
         while (owner.NestedTypes.Any(t => t.Name == name)) name += "_";
         var chain = new TypeDefinition("", name,
@@ -54,10 +53,10 @@ internal static class OperationEmitter
         MethodDefinition Link(string label, MethodAttributes visibility)
         {
             var link = new MethodDefinition(label, visibility | MethodAttributes.Static | MethodAttributes.HideBySig,
-                result);
+                signature.ReturnType);
             chain.Methods.Add(link);
-            if (receiver) link.Parameters.Add(new ParameterDefinition(call.DeclaringType));
-            foreach (var arg in signature.Parameters) link.Parameters.Add(new ParameterDefinition(arg.ParameterType));
+            for (int i = 0; i < signature.Parameters.Count - 1; i++)
+                link.Parameters.Add(new ParameterDefinition(signature.Parameters[i].ParameterType));
             var il = link.Body.GetILProcessor();
             foreach (var parameter in link.Parameters) il.Emit(OpCodes.Ldarg, parameter);
             return link;
@@ -65,14 +64,42 @@ internal static class OperationEmitter
 
         var next = Link("Original", MethodAttributes.Private);
         var terminal = next.Body.GetILProcessor();
-        if (redirect == null) terminal.Emit(opcode, call);
-        else terminal.Emit(OpCodes.Call, redirect.Callee);
+        if (redirect != null) terminal.Emit(OpCodes.Call, redirect.Callee);
+        else
+        {
+            if (site != null && wrappers[0].Expression != null)
+                for (var part = wrappers[0].Info.Expressions.Begin(site); part != null && part != site; part = part.Next)
+                {
+                    Append(terminal, part.OpCode, part.Operand);
+                    part.OpCode = OpCodes.Nop;
+                    part.Operand = null;
+                }
+            if (operand is Instruction) Decision(terminal, opcode);
+            else
+            {
+                Append(terminal, opcode, operand);
+                if (opcode == OpCodes.Ldlen) terminal.Emit(OpCodes.Conv_I4);
+            }
+        }
         terminal.Emit(OpCodes.Ret);
 
         // Construct inside out. The first sorted handler runs outermost and may call
         // the next link zero, one or multiple times with explicitly supplied inputs.
+        bool inverted = false;
         for (int i = wrappers.Length - 1; i >= 0; i--)
         {
+            bool flip = site != null && wrappers[i].InvertedBranches?.Contains(site) == true;
+            if (inverted != flip)
+            {
+                // Two predicates can name opposite arms of the same branch.
+                var adapter = Link($"Invert{i}", MethodAttributes.Private);
+                var body = adapter.Body.GetILProcessor();
+                body.Emit(OpCodes.Call, next);
+                Negate(body);
+                body.Emit(OpCodes.Ret);
+                next = adapter;
+                inverted = flip;
+            }
             var handler = wrappers[i].Callee;
             var type = handler.Parameters[^1].ParameterType;
             var field = new FieldDefinition($"Next{i}", FieldAttributes.Private | FieldAttributes.Static |
@@ -90,9 +117,33 @@ internal static class OperationEmitter
             var il = next.Body.GetILProcessor();
             il.Emit(OpCodes.Ldsfld, field);
             il.Emit(OpCodes.Call, handler);
+            if (i == 0 && inverted) Negate(il);
             il.Emit(OpCodes.Ret);
         }
         setup.Emit(OpCodes.Ret);
         return next;
+    }
+
+    private static void Append(ILProcessor il, OpCode opcode, object? operand)
+    {
+        var instruction = il.Create(OpCodes.Nop);
+        instruction.OpCode = opcode;
+        instruction.Operand = operand;
+        il.Append(instruction);
+    }
+
+    private static void Decision(ILProcessor il, OpCode branch)
+    {
+        var taken = il.Create(OpCodes.Ldc_I4_1);
+        il.Emit(branch, taken);
+        il.Emit(OpCodes.Ldc_I4_0);
+        il.Emit(OpCodes.Ret);
+        il.Append(taken);
+    }
+
+    private static void Negate(ILProcessor il)
+    {
+        il.Emit(OpCodes.Ldc_I4_0);
+        il.Emit(OpCodes.Ceq);
     }
 }

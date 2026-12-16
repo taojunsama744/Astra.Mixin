@@ -84,6 +84,20 @@ This example takes `Quote(int price, int units, int fee)`. For FarmStand's extra
 
 Each `?` matches one operand or member name. It cannot cross unknown stack operations. Define a local by `Local = 0` or a static owner by `Type = typeof(Prices)`. For `this.read(?)` use `[Definition("read", Type = typeof(Shop), Method = nameof(Shop.Lookup), ParameterTypes = new[] { typeof(int) })]`. For a field on the same receiver use `Field = nameof(Shop.Rate)` in place of the method and its signature. Definitions are local to a handler. Duplicate, unused and conflicting definitions fail preflight.
 
+## Wrap the operation
+
+Use `ModifyExpressionValue` to edit the computed value. To change inputs or decide whether to perform the operation, use `WrapOperation` and a typed continuation.
+
+```csharp
+[WrapOperation("CanBuy"), Expression("coins >= total")]
+public static bool Credit(int coins, int total, Func<int, int, bool> next)
+    => next(checked(coins + 100), total);
+```
+
+The last parameter is a `Func` for a result or `Action` for a write. Pass the receiver first for instance operations. Field and vector selectors also accept `[WrapOperation("Read", typeof(Shop), nameof(Shop.Rate), FieldAccess.Read)]` and `[WrapOperation("Get", typeof(int[]), ArrayAccess.Read)]`. The first wrapper in the plan runs outermost. Calling `next` twice repeats the inner operation with the supplied inputs. Argument expressions are evaluated once. Use one input for an implicit zero test and two for a binary comparison.
+
+The CLI and `MixinWeaver.Audit` report `AM188` when expression edits from different assemblies share a producer. An alias, wildcard or capture can name the same site. Inspect the operation, offset and chain. `--strict-expressions` or `WeaveRequest.StrictExpressions` blocks it. `--strict-returns` remains independent. Generated projects accept `--property:AstraStrictExpressions=true`. `Check-Strict.cmd` enables both policies.
+
 ## Resolve ambiguity
 
 For repeated computations the wizard offers `c` when the surrounding expression uniquely identifies the selected operation. Check that context before relying on an ordinal.

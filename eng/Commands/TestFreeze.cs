@@ -13,7 +13,8 @@ internal static class TestFreeze
         foreach (var (old, @new) in Seq(
             Seq("public int AssignmentWindow", "public long AssignmentWindow"),
             Seq("public bool Writable", "public bool WriteBack"), Seq("ModifyReceiver = 23", "ModifyReceiver = 22"),
-            Seq("public const int CurrentSchema = 19", "public const int CurrentSchema = 20"),
+            Seq("public const int CurrentSchema = 20", "public const int CurrentSchema = 21"),
+            Seq("public bool StrictExpressions", "public int StrictExpressions"),
             Seq("UniqueEvent = 8", "UniqueEvent = 7")))
         {
             Throws("Astra.Mixin|reviewed API", () =>

@@ -82,6 +82,20 @@ public static int Half(int subtotal) => subtotal / 2;
 
 用 `?` 代替单个操作数或成员名。它不能跨过无法证明来源的指令。`Definition` 还可以用 `Local = 0` 绑定局部槽，或用 `Type = typeof(Prices)` 指定静态成员所属类型。对 `this.read(?)`，可以写 `[Definition("read", Type = typeof(Shop), Method = nameof(Shop.Lookup), ParameterTypes = new[] { typeof(int) })]` 锁定重载。绑定字段时把方法名和签名换成 `Field = nameof(Shop.Rate)`。别名仅在本处理器内有效，重复、闲置或多重定义会被拒绝。
 
+## 包装原始操作
+
+只想调整计算结果时用 `ModifyExpressionValue`。如果要调整运算输入或决定是否执行原操作，使用 `WrapOperation` 和强类型的 `next`。
+
+```csharp
+[WrapOperation("CanBuy"), Expression("coins >= total")]
+public static bool Credit(int coins, int total, Func<int, int, bool> next)
+    => next(checked(coins + 100), total);
+```
+
+有返回值时末尾用 `Func`，写入操作用 `Action`。实例操作先传接收者。也可以直接以 `[WrapOperation("Read", typeof(Shop), nameof(Shop.Rate), FieldAccess.Read)]` 包装字段读取，或以 `[WrapOperation("Get", typeof(int[]), ArrayAccess.Read)]` 包装数组读取。计划中第一层包装器在最外侧。原参数只求值一次，调用两次 `next` 会用传入的值执行两次内层操作。隐式零比较接收一个操作数，双操作数比较接收两个。
+
+不同程序集作用于同一表达式时，CLI 和 `MixinWeaver.Audit` 报告 `AM188`。别名、通配符和不同的上下文也可能落在同一条原始指令上。请核对运算、偏移和顺序。`--strict-expressions` 或 `WeaveRequest.StrictExpressions` 可阻止该组合。`--strict-returns` 单独控制共享返回值。模板支持 `--property:AstraStrictExpressions=true`，双击 `Check-Strict.cmd` 同时打开两项检查。
+
 ## 命中不唯一时
 
 向导能用周围运算唯一确定所选位置时，可输入 `c` 按上下文选中。使用序号前先看看这种定位能否解决问题。

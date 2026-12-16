@@ -27,6 +27,7 @@ internal sealed class CommandLine
         new("--mods", "Treat every DLL directly in this directory as a plugin.", "DIRECTORY", Repeat: true),
         Library, Module, Environment,
         new("--strict-returns", "Block overlapping Return/Tail result changes from different mod assemblies."),
+        new("--strict-expressions", "Block cross-mod edits to the same expression result or operation."),
         new("--refmap", "Override one plugin map and select its environment.", "FILE", Repeat: true),
         new("--side", "Default any skips side-specific mixins.", "any|client|server"),
         new("--flag", "Enable a request-local flag, independent of profile features.", "ID", Repeat: true),

@@ -474,7 +474,7 @@
     },
     "SchemaVersion": {
       "type": "integer",
-      "const": 19
+      "const": 20
     },
     "Targets": {
       "type": "array",

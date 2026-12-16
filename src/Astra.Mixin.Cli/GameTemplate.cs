@@ -33,7 +33,7 @@ internal static class GameTemplate
         string args = $"\"{game}\" --mod \"$(MSBuildProjectDirectory)/bin/$(Configuration)/net11.0/{assembly}.dll\" $(AstraTestMods)";
         foreach (var path in target.Libraries) args += $" --lib \"{ProjectPath(path)}\"";
         foreach (var path in target.Modules) args += $" --module \"{ProjectPath(path)}\"";
-        args += " $(AstraReturnPolicy)";
+        args += " $(AstraReturnPolicy) $(AstraExpressionPolicy)";
         string preview = $"\"{tool}\" plan {args}";
         string launch = $"\"{tool}\" run {args} --";
         if (target.Modules.Length > 0) launch += " $(AstraGameArguments)";
@@ -49,6 +49,7 @@ internal static class GameTemplate
         }
         var properties = new XElement("PropertyGroup",
             new XElement("AstraReturnPolicy", new XAttribute("Condition", "'$(AstraStrictReturns)' == 'true'"), "--strict-returns"),
+            new XElement("AstraExpressionPolicy", new XAttribute("Condition", "'$(AstraStrictExpressions)' == 'true'"), "--strict-expressions"),
             new XElement("TargetFramework", "net11.0"),
             new XElement("AssemblyName", assembly),
             new XElement("DefaultItemExcludes", "$(DefaultItemExcludes);Mods/**"),
@@ -85,7 +86,7 @@ internal static class GameTemplate
             """;
         Save("Start.cmd", Script(""));
         Save("Check.cmd", Script(" --property:AstraCheck=true"));
-        Save("Check-Strict.cmd", Script(" --property:AstraCheck=true --property:AstraStrictReturns=true"));
+        Save("Check-Strict.cmd", Script(" --property:AstraCheck=true --property:AstraStrictReturns=true --property:AstraStrictExpressions=true"));
         string behavior = target.Modules.Length > 0
             ? "在单独的 .NET 11 进程中启动。游戏的二进制目录是临时副本，退出即清理。请在启动前配置独立的存档目录和资源路径。"
             : target.Runnable
@@ -129,6 +130,7 @@ internal static class GameTemplate
 
             1. Run `dotnet run -c Release --property:AstraCheck=true` or `Check.cmd` to build and preview the plan without starting the game.
             2. If AM187 lists multiple writers, check their order. Use `Check-Strict.cmd` or add `--property:AstraStrictReturns=true` to block shared return writes. Exclusive conflicts always block.
+               AM188 identifies shared expressions. `Check-Strict.cmd` checks both. Use `--property:AstraStrictExpressions=true` for expressions alone.
             3. Run `dotnet run -c Release` or `Start.cmd`. {{launchNote}}
 
             Build only with `dotnet build -c Release`. The output is `bin/Release/net11.0/{{assembly}}.dll`.
@@ -147,6 +149,7 @@ internal static class GameTemplate
             先双击 `Check.cmd`，或执行 `dotnet run -c Release --property:AstraCheck=true`。它会编译并列出命中的方法、位置和一起加载的 Mod，不启动游戏。
 
             如果多个 Mod 可能改写同一返回值，普通检查会显示 AM187 和执行顺序。双击 `Check-Strict.cmd` 可将这种共享视为错误。要在运行时也拦截，用 `dotnet run -c Release --property:AstraStrictReturns=true`。独占替换冲突在两种模式下都会直接报错。
+            AM188 表示多个 Mod 修改同一表达式。`Check-Strict.cmd` 会同时检查两类共享。仅要求表达式独占时使用 `--property:AstraStrictExpressions=true`。
 
             确认计划后，Windows 可双击 `Start.cmd`。也可以在此目录用 .NET 11 SDK 执行下列命令。
 
