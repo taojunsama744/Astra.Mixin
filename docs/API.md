@@ -1,4 +1,4 @@
-# Astra Mixin 1.5.0-preview.1 · API 手册
+# Astra Mixin 1.6.0-preview.1 · API 手册
 
 [方法签名支持表](Signatures.zh-CN.md) · [English author guide](AuthorGuide.md) · [中文入门](Tutorial.zh-CN.md) · [English tutorial](Tutorial.md)
 
@@ -1073,7 +1073,7 @@ public static int GiftWrap(int packing) => packing + 2;
 
 ## 成员合并
 
-从[摊位记账与收据](Members.zh-CN.md)开始，或直接查看[记账模组](../samples/FarmStandMods/Ledger/Ledger.cs)。1.2 允许只合并 `[Unique]` 成员，不需要虚设处理器。仅声明 `[Shadow]` 仍报 `AM110`。
+从[摊位记账与收据](Members.zh-CN.md)开始，或直接查看[记账模组](../samples/FarmStandMods/Ledger/Ledger.cs)。启用 `AutoMerge = true` 可以为未标记的私有字段、普通辅助方法、属性和事件自动分配隔离名称，参见[示例与边界](Members.zh-CN.md)。默认仍要求显式标记。1.2 起允许只合并 `[Unique]` 成员，不需要虚设处理器。仅声明 `[Shadow]` 仍报 `AM110`。
 
 当一个 `[Mixin]` 类标注 `[MixinInterface]`，或包含 `[Shadow]`、`[Unique]`、`[Overwrite]` 之一时，该类进入成员合并模式。同一个 DLL 可以另写普通的静态 Mixin 类。下面的规则可以独立编译，项目引用 [Ledger.App](../samples/Ledger/App/Ledger.App.csproj) 和契约包 `Astra.Mixin`。
 
@@ -1205,7 +1205,7 @@ public class History
 
 ### 表达式支持范围
 
-可直接使用常量、字符串、`new()`、普通集合初始化、简单算术、静态工厂调用等。只迁移编译后可独立复制、无需分支或局部变量的字段赋值。`Shadow` 不允许赋初值。模板需要无参空构造器或编译器生成的构造器。显式静态构造器、任意构造方法体不会随模板转移。
+可直接使用常量、字符串、`new()`、普通集合初始化、简单算术、静态工厂调用等。支持条件表达式、空值回退和普通局部临时值。每条路径必须在同一处写入该字段，不能向后跳转或进入另一个字段的赋值。`Shadow` 不允许赋初值。模板需要无参空构造器或编译器生成的构造器。显式静态构造器、任意构造方法体不会随模板转移。
 
 遇到 `AM191` 时，可将条件、循环或异常处理放进普通的 `[Unique] static` 工厂。下例只在字段处保留一次静态调用。
 
@@ -1312,7 +1312,7 @@ public sealed class LoanTracker
 
 ### 接口约束
 
-- 仅在非静态普通宿主类上添加公开、顶层、非泛型接口。支持多个接口、继承、空标记接口、方法重载、自动属性、手写属性、事件和手写索引器访问器。接口成员应是抽象的实例方法，参数和结果按值传递。
+- 仅在非静态普通宿主类上添加公开的顶层普通接口或闭合泛型接口。不同类型实参分别绑定。支持多个接口、继承、空标记接口、方法重载、自动属性、手写属性、事件和手写索引器访问器。接口成员应是抽象的实例方法，参数和结果按值传递。
 - 可用普通的公开实现，或显式写成 `int IRewards.Claim()`。多个接口可以共用一个实现。即使宿主已有同名公开方法，接口调用也指向独立生成的私有实现。调用者应通过接口访问属性，宿主的公开属性列表不会自动增加同名项。
 - 不使用默认接口方法、静态成员、字段、`init`、泛型方法、可重写实现或 `ref` 签名。实现方法不能再充当注入处理器、`Shadow`、`Unique` 或 `Overwrite`。需要共享代码时抽取一个 `[Unique]` 辅助方法。
 - 若原宿主、基类或其他 Mod 已提供同一个接口，规划会失败。同名接口的程序集身份也参与匹配。两个子接口共同继承的父接口应由同一个模板提供，避免重复注册。

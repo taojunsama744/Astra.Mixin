@@ -902,7 +902,7 @@ public sealed partial record PlanSnapshot(string Host, string OriginalSha256, st
             if (mappings.Contains(key) || exposed.Contains(key))
                 Require((exposed.Contains(key) || methods.Any(m => m.Kind == MemberKind.Overwrite) ||
                     SchemaVersion >= 19 && !selectors.Contains(key) && methods.Any(m => m.Unique != null) ||
-                    callbacks.Contains(key) && methods.Any(m => m.Kind != MemberKind.Handler)) &&
+                    callbacks.Contains(key) && (SchemaVersion >= 20 || methods.Any(m => m.Kind != MemberKind.Handler))) &&
                     handlers.All(h => h.Merged), "inconsistent member bindings");
         }
         foreach (var group in declarations.GroupBy(d => d.Id))

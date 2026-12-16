@@ -37,8 +37,11 @@ internal static partial class Planner
 
     private static bool Declaration(CustomAttribute a) =>
         Is<ShadowAttribute>(a) || Is<UniqueAttribute>(a) || Is<OverwriteAttribute>(a);
+    private static bool Automatic(TypeDefinition type) =>
+        type.CustomAttributes.Any(a => IsMixin(a) && Option<bool>(a, "AutoMerge"));
+
     private static bool HasMemberDeclarations(TypeDefinition type) =>
-        type.CustomAttributes.Any(Is<MixinInterfaceAttribute>) || type.Fields.Any(f => f.CustomAttributes.Any(Declaration)) ||
+        Automatic(type) || type.CustomAttributes.Any(Is<MixinInterfaceAttribute>) || type.Fields.Any(f => f.CustomAttributes.Any(Declaration)) ||
         type.Properties.Any(p => p.CustomAttributes.Any(Declaration)) || type.Events.Any(e => e.CustomAttributes.Any(Declaration)) ||
         type.Methods.Any(m => m.CustomAttributes.Any(Declaration));
 
@@ -50,6 +53,7 @@ internal static partial class Planner
         private readonly TargetClass _application;
         private readonly string _id;
         private readonly TypeDefinition _source, _target;
+        private readonly bool _automatic;
         private readonly Dictionary<FieldDefinition, FieldDefinition> _fields = [];
         private readonly Dictionary<MethodDefinition, MethodDefinition> _methods = [];
         private readonly List<(FieldDefinition Field, string Name)> _newFields = [];
@@ -73,6 +77,7 @@ internal static partial class Planner
             _id = id;
             Priority = priority;
             _source = source;
+            _automatic = Automatic(source);
             _application = application;
             var target = _target = application.Definition;
             if (application.Closed != null && (source.CustomAttributes.Any(Is<MixinInterfaceAttribute>) ||
@@ -137,7 +142,7 @@ internal static partial class Planner
                 {
                     if (!field.IsStatic && (!target.IsAutoLayout || target.IsAbstract && target.IsSealed))
                         throw Error("AM170", field, "Instance fields require a non-static auto-layout host.");
-                    var (name, unique) = Reserve(field, role, implicitStorage);
+                    var (name, unique) = Reserve(field, role, isolate: true);
                     _newFields.Add((field, name));
                     Report(field, MemberKind.UniqueField, name, field.IsStatic, field.IsInitOnly, unique: unique);
                 }
@@ -151,7 +156,8 @@ internal static partial class Planner
                 if (handler && (implementation || accessor))
                     throw Error("AM181", method, "An interface implementation or accessor cannot also be a hook.");
                 var role = Role(method, method.CustomAttributes, handler || implementation || accessor);
-                bool helper = method.HasGenericParameters && role != null && Is<UniqueAttribute>(role);
+                bool helper = method.HasGenericParameters && !handler && !implementation && !accessor &&
+                    (role == null || Is<UniqueAttribute>(role));
                 if (helper) CheckHelper(method);
                 bool SupportedType(TypeReference t) => helper ? HelperType(t, method) : SafeType(t);
                 if (method.IsSpecialName && !implementation && !accessor || method.HasGenericParameters && !helper ||
@@ -198,7 +204,7 @@ internal static partial class Planner
                     if (!method.HasBody || method.IsVirtual && !implementation || method.IsAbstract ||
                         !method.IsStatic && target.IsAbstract && target.IsSealed)
                         throw Error("AM170", method, "Merged methods need non-virtual IL bodies and a compatible host.");
-                    var (name, unique) = Reserve(method, role, accessor && !implementation);
+                    var (name, unique) = Reserve(method, role, !implementation && !handler);
                     _newMethods.Add((method, name));
                     var kind = implementation ? MemberKind.InterfaceMethod :
                         handler ? MemberKind.Handler : MemberKind.UniqueMethod;
@@ -245,8 +251,11 @@ internal static partial class Planner
         private CustomAttribute? Role(MemberReference member, IEnumerable<CustomAttribute> attributes, bool implicitRole)
         {
             var declarations = attributes.Where(Declaration).ToArray();
+            if (_automatic && declarations.Length == 0 &&
+                member is FieldDefinition { IsPrivate: true } or MethodDefinition { IsPrivate: true })
+                return null;
             if (declarations.Length != (implicitRole ? 0 : 1))
-                throw Error("AM170", member, "Use exactly one member role. Interface implementations are already bound.");
+                throw Error("AM170", member, "Choose one role. Use [Unique] or AutoMerge = true for private helpers. Interface slots and hooks already have a role.");
             return declarations.Length == 0 ? null : _graph.Selector(_target, declarations[0]);
         }
 

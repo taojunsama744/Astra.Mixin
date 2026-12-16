@@ -14,12 +14,18 @@ public sealed record InterfaceReport(string Mod, string Id, string TargetAssembl
 
 internal static partial class Planner
 {
+    private static TypeReference[] ContractArguments(TypeReference type) =>
+        type is GenericInstanceType g ? g.GenericArguments.ToArray() : [];
+
+    private static string ContractKey(TypeReference type) =>
+        $"[{Scope(type.Resolve() ?? throw new MixinException("AM180", $"Cannot resolve interface '{type.FullName}'."))}]{type.FullName}";
+
     internal sealed partial class MemberPlan
     {
-        private readonly List<TypeDefinition> _contracts = [];
-        private readonly Dictionary<TypeDefinition, string?> _prefixes = [];
-        private readonly Dictionary<MethodDefinition, List<MethodDefinition>> _slots = [];
-        public IEnumerable<TypeDefinition> Contracts => _contracts;
+        private readonly List<TypeReference> _contracts = [];
+        private readonly Dictionary<string, string?> _prefixes = new(StringComparer.Ordinal);
+        private readonly Dictionary<MethodDefinition, List<(TypeReference Owner, MethodDefinition Slot)>> _slots = [];
+        public IEnumerable<TypeReference> Contracts => _contracts;
         public List<InterfaceReport> Interfaces { get; } = [];
 
         // Use the compiler's MethodImpl records for explicit implementations first.
@@ -37,25 +43,31 @@ internal static partial class Planner
             var active = new HashSet<TypeDefinition>();
             void Bind(TypeReference reference, string? prefix)
             {
-                if (reference is TypeSpecification || reference.Resolve() is not { } contract ||
-                    !contract.IsInterface || contract.HasGenericParameters || !contract.IsPublic ||
-                    contract.HasFields)
-                    throw Error("AM180", _source, $"'{reference.FullName}' must be a public top-level, non-generic interface " +
-                        "without fields.");
+                var args = ContractArguments(reference);
+                if (reference is TypeSpecification and not GenericInstanceType || reference.Resolve() is not { } contract ||
+                    !contract.IsInterface || !contract.IsPublic || contract.HasFields ||
+                    contract.GenericParameters.Count != args.Length || args.Any(t => !SafeType(t) || t.MetadataType == MetadataType.Void))
+                    throw Error("AM180", _source, $"'{reference.FullName}' must be a fully closed public top-level interface without fields.");
+                foreach (var arg in args) CheckType(arg, _source);
+                if (args.Length != 0) GenericTypes.CheckConstraints(contract.GenericParameters, args, args, []);
                 if (!active.Add(contract))
                     throw Error("AM180", contract, "Cyclic interface inheritance.");
-                if (_prefixes.TryGetValue(contract, out var previous) && previous != prefix)
+                var key = ContractKey(reference);
+                if (_prefixes.TryGetValue(key, out var previous) && previous != prefix)
                     throw Error("AM274", contract, "Inherited interface reached with different prefixes or mixed implementation modes.");
-                if (_prefixes.TryAdd(contract, prefix))
+                if (_prefixes.TryAdd(key, prefix))
                 {
-                    foreach (var parent in contract.Interfaces) Bind(parent.InterfaceType, prefix);
-                    _contracts.Add(contract);
+                    foreach (var parent in contract.Interfaces)
+                        Bind(GenericTypes.Substitute(parent.InterfaceType, args, []), prefix);
+                    _contracts.Add(reference);
                     foreach (var slot in contract.Methods)
                     {
+                        // Match with substituted types, but keep !n in the MethodImpl signature.
+                        var signature = EffectiveSlot(reference, slot);
                         if (!slot.IsPublic || slot.IsStatic || !slot.IsAbstract || !slot.IsVirtual ||
                             slot.HasGenericParameters || slot.CallingConvention != MethodCallingConvention.Default ||
                             slot.IsSpecialName && !slot.IsGetter && !slot.IsSetter && !slot.IsAddOn && !slot.IsRemoveOn ||
-                            !SafeType(slot.ReturnType) || slot.Parameters.Any(p => !SafeType(p.ParameterType)))
+                            !SafeType(signature.ReturnType) || signature.Parameters.Any(p => !SafeType(p.ParameterType)))
                             throw Error("AM180", slot, "Expected an abstract instance method, property or event accessor with a by-value signature.");
 
                         IEnumerable<MethodDefinition> candidates;
@@ -70,38 +82,41 @@ internal static partial class Planner
                         }
                         else
                         {
-                            var implemented = _source.Methods.Where(m => m.Overrides.Any(o => o.Resolve() == slot)).ToArray();
+                            var implemented = _source.Methods.Where(m => m.Overrides.Any(o =>
+                                o.Resolve() == slot && Matches(o.DeclaringType, reference))).ToArray();
                             candidates = (implemented.Length != 0 ? implemented :
                                 _source.Methods.Where(m => m.IsPublic && m.Name == slot.Name))
                                 .Where(m => m.IsVirtual && m.IsFinal && m.IsNewSlot);
                         }
                         var matches = candidates.Where(m => !m.IsStatic &&
-                            !m.HasGenericParameters && m.HasBody && Matches(m.ReturnType, slot.ReturnType) &&
-                            ParametersMatch(m, 0, slot.Parameters)).ToArray();
+                            !m.HasGenericParameters && m.HasBody && Matches(m.ReturnType, signature.ReturnType) &&
+                            ParametersMatch(m, 0, signature.Parameters)).ToArray();
                         if (matches.Length != 1)
-                            throw Error("AM181", slot, $"Expected one concrete instance implementation of '{prefix}{slot.Name}' " +
+                            throw Error("AM181", signature, $"Expected one concrete instance implementation of '{prefix}{slot.Name}' " +
                                 $"with the exact contract signature, found {matches.Length}. " +
                                 string.Join(", ", matches.Select(m => m.FullName).Order(StringComparer.Ordinal)));
                         if (!_slots.TryGetValue(matches[0], out var declarations))
                             _slots.Add(matches[0], declarations = []);
-                        declarations.Add(slot);
+                        declarations.Add((reference, slot));
                     }
                 }
                 active.Remove(contract);
             }
             foreach (var implemented in _source.Interfaces) Bind(implemented.InterfaceType, null);
-            var roots = new HashSet<TypeDefinition>();
+            var roots = new HashSet<string>(StringComparer.Ordinal);
             foreach (var marker in markers.Except(direct))
             {
                 string? prefix = Option<string>(marker, "Prefix");
                 if (marker.ConstructorArguments is not [{ Value: TypeReference contract }] ||
-                    string.IsNullOrWhiteSpace(prefix) || contract is TypeSpecification ||
-                    contract.Resolve() is not { } root || !roots.Add(root))
-                    throw Error("AM274", _source, "Specify a distinct non-generic interface and a non-empty Prefix.");
+                    string.IsNullOrWhiteSpace(prefix) || !roots.Add(ContractKey(contract)))
+                    throw Error("AM274", _source, "Specify a distinct closed interface and a non-empty Prefix.");
                 Bind(contract, prefix);
             }
 
         }
+
+        private static MethodReference EffectiveSlot(TypeReference owner, MethodDefinition slot) =>
+            owner is GenericInstanceType ? GenericTypes.EffectiveCall(GenericTypes.On(slot, owner)) : slot;
 
         private void DescribeInterfaces()
         {
@@ -109,9 +124,9 @@ internal static partial class Planner
             var bindings = _slots.SelectMany(entry => entry.Value.Select(slot =>
                 (Slot: slot, Name: names[entry.Key]))).ToDictionary(pair => pair.Slot, pair => pair.Name);
             foreach (var contract in _contracts)
-                Interfaces.Add(new(Scope(_source), _id, Scope(_target), _target.FullName, Scope(contract), contract.FullName,
-                    contract.Methods.Select(m => new InterfaceSlot(m.FullName, bindings[m])).ToArray())
-                { Prefix = _prefixes[contract] });
+                Interfaces.Add(new(Scope(_source), _id, Scope(_target), _target.FullName, Scope(contract.Resolve()), contract.FullName,
+                    contract.Resolve().Methods.Select(m => new InterfaceSlot(EffectiveSlot(contract, m).FullName, bindings[(contract, m)])).ToArray())
+                { Prefix = _prefixes[ContractKey(contract)] });
         }
     }
 }

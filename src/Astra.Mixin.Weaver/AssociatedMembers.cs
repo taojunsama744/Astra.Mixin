@@ -75,7 +75,8 @@ internal static partial class Planner
             var methods = new[] { first, second }.OfType<MethodDefinition>().ToArray();
             var roles = ((ICustomAttributeProvider)member).CustomAttributes.Where(Declaration).ToArray();
             bool exposed = methods.Any(_slots.ContainsKey);
-            if (roles.Length > 1 || roles.Any(r => !Is<UniqueAttribute>(r)) || roles.Length == 0 && !exposed)
+            if (roles.Length > 1 || roles.Any(r => !Is<UniqueAttribute>(r)) ||
+                roles.Length == 0 && !exposed && !(_automatic && methods.All(m => m.IsPrivate)))
                 throw Error("AM341", member, "Mark the property or event [Unique] or implement an interface via [MixinInterface].");
             CheckType(type, member);
             if (!SafeType(type) || string.IsNullOrWhiteSpace(member.Name) ||

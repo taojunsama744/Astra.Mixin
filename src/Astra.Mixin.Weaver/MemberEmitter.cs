@@ -42,8 +42,11 @@ internal static partial class Planner
                 if (_slots.TryGetValue(method, out var slots))
                 {
                     copy.Attributes |= MethodAttributes.Virtual | MethodAttributes.Final | MethodAttributes.NewSlot;
-                    foreach (var slot in slots)
-                        copy.Overrides.Add(_target.Module.ImportReference(slot));
+                    foreach (var (owner, slot) in slots)
+                    {
+                        var methodRef = _target.Module.ImportReference(slot);
+                        copy.Overrides.Add(owner is GenericInstanceType ? GenericTypes.On(methodRef, Import(owner)) : methodRef);
+                    }
                 }
                 _target.Methods.Add(copy);
                 _methods.Add(method, copy);

@@ -35,52 +35,56 @@ internal static partial class Planner
                 "Keep one Overwrite alone or replace it with WrapMethod and delegate to next so other hooks run.");
         }
 
-        var claims = merges.SelectMany(m => m.Contracts.Select(c => (Plan: m, Contract: c)))
+        var claims = merges.SelectMany(m => m.Contracts.Select(c => (Plan: m, Contract: ContractKey(c))))
             .ToLookup(p => (p.Plan.Target, p.Contract));
         foreach (var group in claims)
         {
             var (target, contract) = group.Key;
-            string identity = $"[{Scope(contract)}]{contract.FullName}";
             ConflictParticipant Provider(MemberPlan plan) => new(Scope(plan.Source), plan.Id,
                 "MixinInterface", plan.Source.FullName, plan.Priority);
             var owners = group.Select(p => Provider(p.Plan)).ToList();
             var seen = new HashSet<TypeDefinition>();
             var originals = new List<ConflictParticipant>();
-            for (TypeDefinition? current = target; current != null; current = current.BaseType?.Resolve())
+            for (TypeReference? owner = target; owner != null;)
             {
+                var current = owner.Resolve() ?? throw new MixinException("AM180", $"Cannot resolve '{owner.FullName}'.");
                 if (!seen.Add(current))
                     throw new MixinException("AM180", $"Cyclic base class chain on '{target.FullName}'.");
                 if (current != target)
                     owners.AddRange(claims[(current, contract)].Select(p => Provider(p.Plan)));
-                if (AlreadyImplements(current, contract))
+                if (AlreadyImplements(owner, contract))
                     originals.Add(new(Scope(current), null, "Host", current.FullName));
+                owner = current.BaseType == null ? null : GenericTypes.Substitute(current.BaseType, ContractArguments(owner), []);
             }
             if (originals.Count > 0 || owners.Count > 1)
-                Conflict("AM182", $"Interface {identity} has multiple owners: " +
+                Conflict("AM182", $"Interface {contract} has multiple owners: " +
                     (originals.Count > 0 ? "original host, " : "") + string.Join(", ", owners.Select(p => p.Id)) + ".",
                     group.First().Plan, target.FullName, [.. originals, .. owners],
-                    originals.Count > 0 ? $"Use the existing host implementation of {identity}." :
-                        $"Choose a single provider of {identity} across the target and its base classes.");
+                    originals.Count > 0 ? $"Use the existing host implementation of {contract}." :
+                        $"Choose a single provider of {contract} across the target and its base classes.");
         }
     }
 
-    private static bool AlreadyImplements(TypeDefinition type, TypeDefinition contract)
+    private static bool AlreadyImplements(TypeReference type, string contract)
     {
-        var seen = new HashSet<TypeDefinition>();
-        var pending = new Stack<TypeDefinition>();
-        pending.Push(type);
-        while (pending.TryPop(out var current))
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var active = new HashSet<TypeDefinition>();
+        return Visit(type);
+
+        bool Visit(TypeReference current)
         {
-            if (!seen.Add(current)) continue;
-            foreach (var implementation in current.Interfaces)
+            if (!seen.Add(ContractKey(current))) return false;
+            var definition = current.Resolve();
+            if (!active.Add(definition))
+                throw new MixinException("AM180", $"Cyclic interface hierarchy on '{type.FullName}'.");
+            var arguments = ContractArguments(current);
+            foreach (var implementation in definition.Interfaces)
             {
-                var reference = implementation.InterfaceType;
-                var parent = reference.Resolve() ??
-                    throw new MixinException("AM180", $"Cannot resolve inherited interface '{reference.FullName}'.");
-                if (parent == contract) return true;
-                pending.Push(parent);
+                var reference = GenericTypes.Substitute(implementation.InterfaceType, arguments, []);
+                if (ContractKey(reference) == contract || Visit(reference)) return true;
             }
+            active.Remove(definition);
+            return false;
         }
-        return false;
     }
 }

@@ -2,7 +2,7 @@
 
 [简体中文](Signatures.zh-CN.md) · [First mod](Tutorial.md) · [Author guide](AuthorGuide.md) · [Public API](PublicAPI.md)
 
-For 1.5.0-preview.1, start with the **game method's declaration**. A head handler can take `ref int count` to change the input of `Buy(int count)`. A game method declared as `Buy(ref int count)` is outside the supported set.
+For 1.6.0-preview.1, start with the **game method's declaration**. A head handler can take `ref int count` to change the input of `Buy(int count)`. A game method declared as `Buy(ref int count)` is outside the supported set.
 
 ## 1. Check the game method
 

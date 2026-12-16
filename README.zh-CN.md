@@ -4,7 +4,7 @@
 
 > 当前预览版支持按上下文选择子表达式。GitHub 提供源码，NuGet 包可在本地生成。历史验收记录只对应各自的归档。
 
-**1.5.0-preview.1 · C# 15 · .NET 11 · 为托管游戏编写 Mixin 模组**
+**1.6.0-preview.1 · C# 15 · .NET 11 · 为托管游戏编写 Mixin 模组**
 
 试试[表达式入门](docs/Expressions.zh-CN.md)。选中 `price * units`，只给苹果打折，配送费和梨价保持不变。使用 `targets --expressions` 查看候选，用 `new --expression` 或交互向导第 9 项生成处理器。
 
@@ -557,7 +557,7 @@ dotnet cli/Astra.Mixin.Cli.dll run MyFirst/Host/bin/Release/net11.0/Pulse.App.dl
 
 ```sh
 dotnet new classlib --framework net11.0 --name MyMod --no-restore
-dotnet add MyMod/MyMod.csproj package Astra.Mixin --version 1.5.0-preview.1 --source ./packages
+dotnet add MyMod/MyMod.csproj package Astra.Mixin --version 1.6.0-preview.1 --source ./packages
 dotnet add MyMod/MyMod.csproj reference samples/Shop/Shop.csproj
 ```
 
@@ -577,7 +577,7 @@ dotnet cli/Astra.Mixin.Cli.dll run demo/Shop.dll --mod MyMod/bin/Release/net11.0
 | `Astra.Mixin.Runtime` | 宿主开发者使用的可卸载加载上下文，依赖 Weaver |
 | `Astra.Mixin.Cli` | 面向用户的 .NET 本地工具，命令名 `astra-mixin` |
 
-所有 Astra 包均为本地交付，未上传 NuGet.org。需要安装工具时可在发行包根目录执行 `dotnet tool install Astra.Mixin.Cli --version 1.5.0-preview.1 --tool-path ./tools --source ./packages`。也可以直接用上面的 `dotnet cli/Astra.Mixin.Cli.dll`。
+所有 Astra 包均为本地交付，未上传 NuGet.org。需要安装工具时可在发行包根目录执行 `dotnet tool install Astra.Mixin.Cli --version 1.6.0-preview.1 --tool-path ./tools --source ./packages`。也可以直接用上面的 `dotnet cli/Astra.Mixin.Cli.dll`。
 
 ## 3. 选择扩展方式
 

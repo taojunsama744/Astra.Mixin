@@ -332,6 +332,7 @@ ExpressionChecks.Register(f, Test);
 ContextChecks.Register(f, Test);
 ValueExpressionChecks.Register(f, Test);
 ExpressionOperationChecks.Register(f, Test);
+AutoMergeChecks.Register(f, Test);
 AssociatedChecks.Register(f, Test);
 ContractChecks.Register(f, Test);
 StressChecks.Register(f, Test);

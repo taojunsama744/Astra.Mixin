@@ -58,17 +58,35 @@ public sealed class Ledger : IQuoteHistory
 
 [Receipt.cs](../samples/FarmStandMods/Receipt/Receipt.cs) uses `(object)shop is IQuoteHistory`. The cast through `object` lets C# compile against the original sealed class. Subscribe before calling `next` and unsubscribe in `finally`. Otherwise a failed call could leave duplicate listeners or keep a plugin alive.
 
+## Opt into private member merging
+
+```csharp
+[Mixin(typeof(Stand), AutoMerge = true, Id = "farm.bonus")]
+public sealed class Bonus
+{
+    private int visits;
+    private int BonusFor(int n) => n % 5 == 0 ? 10 : 0;
+
+    [ModifyReturnValue(nameof(Stand.Quote))]
+    private int Apply(int current) => current - BonusFor(++visits);
+}
+```
+
+Each stand tracks visits independently. `AutoMerge` defaults to false on both `Mixin` and `OptionalMixin`. It treats eligible private members like isolated `[Unique]` declarations, including generic helpers. Public members still need an explicit role or interface slot. Explicit roles always win. A missing optional hook does not by itself activate storage.
+
+For two consumers of different types you can implement `IHistory<int>` and `IHistory<string>` separately. Inherited members use the substituted type arguments. Explicit implementations and prefixed contracts work with fully closed public interfaces. A second provider of the same closed interface still gives `AM182`.
+
 ## Pick the smallest declaration
 
 | Need | Declaration and limits |
 |---|---|
 | Private state | `[Unique] private int Visits { get; set; } = 1;` works without a dummy hook. Fields, ordinary getters, private setters, get-only properties and static state are supported. A template with only shadows has no effect and is rejected. |
-| Initialization | Straight-line field or property assignments may use checked arithmetic or a static factory. Instance stores run once per constructor chain. Static stores run once for the loaded type. An explicit constructor body or a branch in the initializer is rejected. |
+| Initialization | Use checked arithmetic, conditional expressions, null coalescing or a static factory. Instance stores run once per constructor chain. Static stores run once for the loaded type. A branch must stay inside a single assignment. Loops and custom constructors are rejected. |
 | Events | Use a visible delegate with a compiler-generated field or a matching `add` and `remove` pair. Mark a private event `[Unique]`. Only mark a manually declared backing field separately. |
 | An existing interface | Implement it directly, explicitly, or use `[MixinInterface(typeof(IHistory), Prefix = "Farm_")]`. A property `Farm_Total` and a method `Farm_get_Total()` both match the getter of `Total`. Choose one. Extra accessors must be private. |
 | Generic helper | An ordinary host may receive a synchronous, non-virtual `[Unique]` method with its own type parameters, constraints such as `IComparable<T>`, vectors and `List<T>`. Closed generic hosts still require non-generic helpers. |
 
-The template must derive directly from `object`. Instance storage requires an auto-layout class. Keep closures, delegate creation and complex logic in a separate regular class. Avoid `required` and `init`, stand-alone indexers, by-reference or ref-like signatures, `unmanaged` constraints and generic interfaces. Existing interface indexers with hand-written accessors keep their method bindings.
+The template must derive directly from `object`. Instance storage requires an auto-layout class. Keep closures, delegate creation and complex logic in a separate regular class. Avoid `required` and `init`, stand-alone indexers, by-reference or ref-like signatures, `unmanaged` constraints and open interfaces. Existing interface indexers with hand-written accessors keep their method bindings.
 
 ## Check the plan before upgrading
 

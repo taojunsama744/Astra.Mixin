@@ -4,7 +4,7 @@
 
 Astra Mixin lets you change the rules of a managed C# game with a separate mod DLL. Select a class and a method, write a typed handler, then preview exactly where it will run. Astra weaves a copy of the game assemblies before their first load. The original files stay intact.
 
-**1.5.0-preview.1** · .NET 11 · C# 15 · [MIT](LICENSE)
+**1.6.0-preview.1** · .NET 11 · C# 15 · [MIT](LICENSE)
 
 Try the [expression tutorial](docs/Expressions.md). Select `price * units` to discount apples while leaving delivery and the price of pears unchanged. Inspect the original method with `targets --expressions`, then generate a typed handler with `new --expression`.
 

@@ -365,7 +365,8 @@ internal static class LifecycleChecks
         void InvalidMember(string title, string code, string members) =>
             test(title, () => Reject(code, () => MixinWeaver.Weave(host, Extra("InvalidSeed",
                 "[Mixin(typeof(Box))] public class Bad { " + members + " [Overwrite] int Value() => 1; }"))));
-        InvalidMember("Reject conditional initializer requiring a branch", "AM191", "[Unique] int n = Box.Count == 0 ? 100 : Box.Get();");
+        InvalidMember("Reject a conditional initializer writing foreign static storage", "AM191",
+            "[Unique] int n = Box.Count == 0 ? (Box.Count = 100) : Box.Get();");
         InvalidMember("Reject static shadow store from initializer", "AM191", "[Shadow] static int Count = 9;");
         InvalidMember("Reject parameterized template constructor", "AM170", "[Unique] int n = 3; public Bad(int x) {}");
         test("Reject inaccessible type used only by an initializer", () =>

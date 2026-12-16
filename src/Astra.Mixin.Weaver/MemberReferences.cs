@@ -51,7 +51,7 @@ internal static partial class Planner
                 {
                     if (member is GenericInstanceMethod generic && code is Code.Call or Code.Callvirt &&
                         generic.ElementMethod is MethodDefinition targetMethod &&
-                        targetMethod.CustomAttributes.Any(Is<UniqueAttribute>) &&
+                        (targetMethod.CustomAttributes.Any(Is<UniqueAttribute>) || _automatic && targetMethod.IsPrivate) &&
                         targetMethod.GenericParameters.Count == generic.GenericArguments.Count)
                     {
                         foreach (var arg in generic.GenericArguments)

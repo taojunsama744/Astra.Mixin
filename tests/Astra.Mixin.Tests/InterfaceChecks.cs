@@ -306,7 +306,7 @@ internal static class InterfaceChecks
         }
         InvalidContract("Empty interface list", "AM180", "", "", "");
         InvalidContract("Contract with default implementation", "AM180", "public interface I { int Read() => 1; }", ": I", "");
-        InvalidContract("Generic interface", "AM180", "public interface I<T> { }", ": I<int>", "");
+        InvalidContract("Generic method on closed interface", "AM180", "public interface I<T> { U Get<U>(); }", ": I<int>", "public U Get<U>() => default;");
         InvalidContract("Non-public contract", "AM180", "internal interface I {}", ": I", "");
         InvalidContract("Ref argument on interface", "AM180", "public interface I { void Set(ref int n); }", ": I", "public void Set(ref int n) {}");
         InvalidContract("Virtual implementation", "AM181", "public interface I { int Read(); }", ": I", "public virtual int Read() => 1;");

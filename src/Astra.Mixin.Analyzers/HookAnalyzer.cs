@@ -42,7 +42,7 @@ public sealed partial class HookAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Receiver = Rule("ASA010",
         "Merged instance handler '{0}' needs an instance Head, Return, Tail or ModifyReturnValue target without CaptureInstance");
     private static readonly DiagnosticDescriptor Contract = Rule("ASA011",
-        "'{0}' needs a public top-level [Mixin] class implementing public non-generic interfaces with abstract instance methods, properties or events");
+        "'{0}' needs a public top-level [Mixin] class implementing public, fully closed interfaces with abstract instance methods, properties or events");
     private static readonly DiagnosticDescriptor Replacement = Rule("ASA012",
         "'{0}' must be an ordinary by-value managed Overwrite method with no other member or patch role");
     private static readonly DiagnosticDescriptor Constructor = Rule("ASA013",
@@ -211,6 +211,9 @@ public sealed partial class HookAnalyzer : DiagnosticAnalyzer
             bool Declaration(AttributeData a) => a.AttributeClass is { } attr &&
                 (Equal(attr, shadow) || Equal(attr, unique) || Equal(attr, overwrite));
             bool Exposes(INamedTypeSymbol type) => type.GetAttributes().Any(a => a.AttributeClass != null && Equal(a.AttributeClass, expose));
+            bool Automatic(INamedTypeSymbol type) => type.GetAttributes().Any(a => IsMixin(a) && HasFlag(a, "AutoMerge"));
+            bool Merging(INamedTypeSymbol type) => Automatic(type) || Exposes(type) ||
+                type.GetMembers().Any(m => m.GetAttributes().Any(Declaration));
             bool ValidOwner(INamedTypeSymbol type) => type.TypeKind == TypeKind.Class &&
                 type.DeclaredAccessibility == Accessibility.Public && type.ContainingType == null &&
                 type.Arity == 0 && type.GetAttributes().Any(IsMixin);
@@ -222,7 +225,7 @@ public sealed partial class HookAnalyzer : DiagnosticAnalyzer
                     ctx.ReportDiagnostic(Diagnostic.Create(SideRule, type.Locations.FirstOrDefault(), type.Name));
                 if (marker != null && (Targets(marker) == null || type.GetAttributes().Count(IsMixin) != 1))
                     ctx.ReportDiagnostic(Diagnostic.Create(MultiTargetRule, type.Locations.FirstOrDefault(), type.Name));
-                if (ValidOwner(type) && (Exposes(type) || type.GetMembers().Any(m => m.GetAttributes().Any(Declaration))))
+                if (ValidOwner(type) && Merging(type))
                 {
                     foreach (var ctor in type.Constructors.Where(c => !c.IsImplicitlyDeclared))
                         if (ctor.IsStatic || !ctor.Parameters.IsEmpty || ctor.DeclaringSyntaxReferences.Any(r =>
@@ -232,12 +235,13 @@ public sealed partial class HookAnalyzer : DiagnosticAnalyzer
                     // Inspect backing fields once per template, including implicit fields
                     // that do not get a separate symbol callback.
                     bool exposed = Exposes(type);
+                    bool automatic = Automatic(type);
                     foreach (var member in type.GetMembers())
                     {
                         if (member is IFieldSymbol { AssociatedSymbol: { } property } &&
                             member.GetAttributes().Any(Declaration) && property.GetAttributes().Any(Declaration))
                             ctx.ReportDiagnostic(Diagnostic.Create(Associated, property.Locations.FirstOrDefault(), property.Name));
-                        if (!exposed && member is IPropertySymbol or IEventSymbol && !member.GetAttributes().Any(Declaration))
+                        if (!exposed && !automatic && member is IPropertySymbol or IEventSymbol && !member.GetAttributes().Any(Declaration))
                             ctx.ReportDiagnostic(Diagnostic.Create(Associated, member.Locations.FirstOrDefault(), member.Name));
                     }
                 }
@@ -279,12 +283,17 @@ public sealed partial class HookAnalyzer : DiagnosticAnalyzer
                 var symbol = ctx.Symbol;
                 var attrs = symbol.GetAttributes();
                 var roles = attrs.Where(Declaration).ToArray();
-                if (roles.Length == 0) return;
                 var owner = symbol.ContainingType;
-                bool isUnique = Equal(roles[0].AttributeClass, unique);
+                bool auto = roles.Length == 0;
+                if (auto && (symbol.IsImplicitlyDeclared || owner == null || !Automatic(owner) ||
+                    symbol is IMethodSymbol { MethodKind: not MethodKind.Ordinary } || attrs.Any(IsPatch) ||
+                    attrs.Any(a => Equal(a.AttributeClass, surrogate)) ||
+                    symbol.DeclaredAccessibility != Accessibility.Private && Exposes(owner))) return;
+                bool isUnique = auto || Equal(roles[0].AttributeClass, unique);
                 bool replace = roles.Any(a => Equal(a.AttributeClass, overwrite));
-                bool valid = roles.Length == 1 && !attrs.Any(IsPatch) && ValidOwner(owner) &&
-                    !(roles[0].ConstructorArguments is [{ Value: string name }] && string.IsNullOrWhiteSpace(name));
+                bool valid = ValidOwner(owner) && (auto ? symbol.DeclaredAccessibility == Accessibility.Private :
+                    roles.Length == 1 && !attrs.Any(IsPatch) &&
+                    !(roles[0].ConstructorArguments is [{ Value: string name }] && string.IsNullOrWhiteSpace(name)));
                 valid &= symbol switch
                 {
                     IFieldSymbol f => !f.IsConst && !f.IsVolatile && (isUnique ||
@@ -302,6 +311,11 @@ public sealed partial class HookAnalyzer : DiagnosticAnalyzer
                 if (!valid) ctx.ReportDiagnostic(Diagnostic.Create(symbol is IPropertySymbol or IEventSymbol ? Associated :
                     isUnique && symbol is IMethodSymbol { IsGenericMethod: true } ? GenericHelper : replace ? Replacement : Member,
                     symbol.Locations.FirstOrDefault(), symbol.Name));
+                else if (auto)
+                {
+                    var marker = owner.GetAttributes().First(IsMixin);
+                    CheckMember(ctx, lookup, marker, marker, false, true);
+                }
                 else if (Equal(roles[0].AttributeClass, shadow) && !ValidShadow(symbol, roles[0]))
                     ctx.ReportDiagnostic(Diagnostic.Create(ShadowRule, symbol.Locations.FirstOrDefault(), symbol.Name));
                 else if (isUnique && Number(roles[0], "Conflict", 0) is < 0 or > 2)
@@ -575,8 +589,7 @@ public sealed partial class HookAnalyzer : DiagnosticAnalyzer
                         return;
                     }
                 }
-                bool mergedInstance = !handler.IsStatic &&
-                    (Exposes(type) || type.GetMembers().Any(m => m.GetAttributes().Any(Declaration)));
+                bool mergedInstance = !handler.IsStatic && Merging(type);
                 var origin = patchAttribute;
                 var attr = origin.AttributeClass;
                 bool creates = origin.ConstructorArguments is [_, { Value: ITypeSymbol }, { Value: ".ctor" }, ..];
@@ -952,7 +965,7 @@ public sealed partial class HookAnalyzer : DiagnosticAnalyzer
     private static bool ValidContract(INamedTypeSymbol contract)
     {
         if (contract.DeclaredAccessibility != Accessibility.Public || contract.ContainingType != null ||
-            contract.IsGenericType) return false;
+            contract.IsUnboundGenericType || contract.TypeArguments.Any(t => t is ITypeParameterSymbol || InvalidValue(t))) return false;
         foreach (var symbol in contract.GetMembers())
         {
             if (symbol is INamedTypeSymbol) continue;

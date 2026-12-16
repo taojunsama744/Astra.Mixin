@@ -1,6 +1,6 @@
 # Astra Mixin 公开 API 清单
 
-本清单记录 1.5.0-preview.1 构建出的契约、织入器和运行时程序集。按程序集、类型和签名排序。回归测试会比较公开签名、特性适用范围、枚举值和参数默认值。不包含隐式构造器、记录类型的编译器辅助方法、命令行选项和方法实现。
+本清单记录 1.6.0-preview.1 构建出的契约、织入器和运行时程序集。按程序集、类型和签名排序。回归测试会比较公开签名、特性适用范围、枚举值和参数默认值。不包含隐式构造器、记录类型的编译器辅助方法、命令行选项和方法实现。
 
 用 `dotnet run --project tests/Astra.Mixin.Tests -c Release --no-build -- --public-api` 查看当前构建结果。更新清单前请先核对差异并记录插件的迁移方式。[离线包检查](../eng/Commands/CheckPublicApi.cs)还会从新建的 NuGet 使用方重读签名，逐字节核对便携 CLI、工具包和三个库的副本。1.0 的[冻结清单](../eng/frozen-1.0.json)保留原貌，1.1 和 1.2 的增量分别核对。
 
@@ -269,6 +269,7 @@ public sealed class Astra.Mixin.MixinAttribute : System.Attribute
     public MixinAttribute(System.Type target, params System.Type[] additionalTargets)
     public System.Type Target { get; }
     public System.Type[] Targets { get; }
+    public bool AutoMerge { get; init; }
     public int Priority { get; init; }
     public string? Id { get; init; }
 
@@ -373,6 +374,7 @@ public sealed class Astra.Mixin.ModifyVariableAttribute : Astra.Mixin.SiteAttrib
 public sealed class Astra.Mixin.OptionalMixinAttribute : System.Attribute
     public Astra.Mixin.MixinSide Side { get; init; }
     public OptionalMixinAttribute(string assembly, string typeName)
+    public bool AutoMerge { get; init; }
     public int Priority { get; init; }
     public string Assembly { get; }
     public string TypeName { get; }

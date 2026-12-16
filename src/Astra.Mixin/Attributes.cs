@@ -12,6 +12,8 @@ public sealed class MixinAttribute(Type target) : Attribute
     public Type Target { get; } = target;
     /// <summary>All declared targets, including the first. Each must satisfy the selectors.</summary>
     public Type[] Targets { get; } = [target];
+    /// <summary>Isolate ordinary private fields, helpers, properties and events without requiring an explicit Unique marker.</summary>
+    public bool AutoMerge { get; init; }
     /// <summary>A side-specific mixin requires an explicit matching host side.</summary>
     public MixinSide Side { get; init; }
     /// <summary>A stable ID for ordering and diagnostics. Defaults to the assembly and mixin type names.</summary>
@@ -25,6 +27,8 @@ public sealed class MixinAttribute(Type target) : Attribute
 [AttributeUsage(AttributeTargets.Class, Inherited = false)]
 public sealed class OptionalMixinAttribute(string assembly, string typeName) : Attribute
 {
+    /// <summary>Use the same opt-in private member isolation as MixinAttribute.AutoMerge.</summary>
+    public bool AutoMerge { get; init; }
     /// <summary>The simple assembly name without the .dll extension.</summary>
     public string Assembly { get; } = assembly;
     /// <summary>The deployed CLR type name. Separate an enclosing class and nested class with a plus sign.</summary>

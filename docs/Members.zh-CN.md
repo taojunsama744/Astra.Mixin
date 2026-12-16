@@ -58,17 +58,35 @@ public sealed class Ledger : IQuoteHistory
 
 [Receipt.cs](../samples/FarmStandMods/Receipt/Receipt.cs) 用 `(object)shop is IQuoteHistory` 检查接口。这里先转成 `object`，是因为编译时引用的原版 `Stand` 是密封类，还没有这个接口。调用 `next` 前订阅，在 `finally` 中取消订阅。这样即使报价抛出异常，也不会留下监听器，导致下次重复打印或阻碍卸载。
 
+## 让框架自动合并私有成员
+
+```csharp
+[Mixin(typeof(Stand), AutoMerge = true, Id = "farm.bonus")]
+public sealed class Bonus
+{
+    private int visits;
+    private int BonusFor(int n) => n % 5 == 0 ? 10 : 0;
+
+    [ModifyReturnValue(nameof(Stand.Quote))]
+    private int Apply(int current) => current - BonusFor(++visits);
+}
+```
+
+每个摊位独立计数，每第五次报价优惠 10。`Mixin` 和 `OptionalMixin` 默认关闭 `AutoMerge`。开启后，符合条件的私有成员采用 `[Unique]` 默认隔离策略，包括私有泛型辅助方法。公开成员仍然需要明确角色或接口槽位。显式声明优先。仅有可选处理器且全部缺席时不会单独激活存储。
+
+可以分别实现 `IHistory<int>` 和 `IHistory<string>`。继承方法按实际类型实参绑定，支持显式实现及带前缀的闭合接口。两个提供方申请同一闭合接口仍会报 `AM182`。
+
 ## 按需求选择声明
 
 | 需求 | 写法和边界 |
 |---|---|
 | 私有状态 | `[Unique] private int Visits { get; set; } = 1;` 可以独立使用，无需虚设处理器。支持字段、计算属性、只读属性、私有写入器和静态状态。仅有 `[Shadow]` 的模板会被拒绝。 |
-| 初始值 | 简单的字段和属性赋值可以用 `checked` 算术或静态工厂。实例赋值在构造链上执行一次，静态赋值对已加载的类型执行一次。初始化中需要分支时，把逻辑放进静态工厂。 |
+| 初始值 | 简单的字段和属性赋值可以用 `checked` 算术或静态工厂。实例赋值在构造链上执行一次，静态赋值对已加载的类型执行一次。允许条件表达式和空值回退。分支必须在一个赋值内汇合。循环等逻辑可移入静态工厂。 |
 | 事件 | 使用可见委托，支持编译器生成的事件存储或成对的 `add`、`remove`。私有事件直接标记 `[Unique]`。只有自己手写的存储字段才需要另行标记。 |
 | 对接现有接口 | 可直接实现、显式实现，或写 `[MixinInterface(typeof(IHistory), Prefix = "Farm_")]`。属性 `Farm_Total` 和方法 `Farm_get_Total()` 都能实现 `Total` 的读取，请二选一。接口外多出的访问器必须为私有。 |
 | 泛型辅助方法 | 普通宿主类可合并同步、非虚的 `[Unique]` 泛型方法，支持 `IComparable<T>` 等约束、一维数组和 `List<T>`。闭合泛型宿主仍要求非泛型辅助方法。 |
 
-模板直接继承 `object`。新增实例字段需要自动布局的类。闭包、创建委托等复杂逻辑请放在其他普通类里。当前不支持 `required`、`init`、独立索引器、按引用或 `ref struct` 签名、`unmanaged` 约束和泛型接口。已有的手写接口索引器沿用原方法绑定。
+模板直接继承 `object`。新增实例字段需要自动布局的类。闭包、创建委托等复杂逻辑请放在其他普通类里。当前不支持 `required`、`init`、独立索引器、按引用或 `ref struct` 签名、`unmanaged` 约束和开放泛型接口。已有的手写接口索引器沿用原方法绑定。
 
 ## 更新游戏后怎么排查
 
