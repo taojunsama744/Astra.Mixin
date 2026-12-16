@@ -18,7 +18,7 @@ internal static partial class Planner
             var main = handlers.Where(m => m.Name == group.Key && m.CustomAttributes.Any(IsPatch)).ToArray();
             if (main.Length != 1 || group.Any(m => m.IsStatic != main[0].IsStatic ||
                 m.CustomAttributes.Count(Is<SurrogateAttribute>) != 1 ||
-                m.CustomAttributes.Any(a => IsPatch(a) || Is<ExpressionAttribute>(a) || Is<AlsoTargetAttribute>(a) || Is<AlsoAtAttribute>(a) ||
+                m.CustomAttributes.Any(a => IsPatch(a) || ExpressionMarker(a) || Is<AlsoTargetAttribute>(a) || Is<AlsoAtAttribute>(a) ||
                     Is<GroupAttribute>(a) || Is<SliceAttribute>(a) || Is<UniqueAttribute>(a) || Is<ShadowAttribute>(a) ||
                     Is<OverwriteAttribute>(a) || a.AttributeType.FullName == "System.Runtime.InteropServices.UnmanagedCallersOnlyAttribute")))
                 throw new MixinException("AM219", $"{group.First().FullName}: put Surrogate alone on an overload of one same-named handler with matching staticness.");

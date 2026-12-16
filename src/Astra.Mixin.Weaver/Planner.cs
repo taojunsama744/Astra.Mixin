@@ -166,7 +166,7 @@ internal static partial class Planner
                 var mixin = markers.FirstOrDefault();
                 if (mixin != null && profile != null && !profile.Includes(mod.Name.Name, MixinId(type, mixin)))
                     continue;
-                var handlers = type.Methods.Where(m => m.CustomAttributes.Any(a => IsPatch(a) || Is<ExpressionAttribute>(a) || Is<SliceAttribute>(a) ||
+                var handlers = type.Methods.Where(m => m.CustomAttributes.Any(a => IsPatch(a) || ExpressionMarker(a) || Is<SliceAttribute>(a) ||
                     Is<GroupAttribute>(a) || Is<AlsoTargetAttribute>(a) || Is<AlsoAtAttribute>(a) || Is<SurrogateAttribute>(a)) ||
                     m.Parameters.Any(p => p.CustomAttributes.Any(a => Is<LocalCaptureAttribute>(a) || Is<ShareAttribute>(a)))).ToArray();
                 bool merge = HasMemberDeclarations(type);
@@ -288,7 +288,7 @@ internal static partial class Planner
                 "System.Runtime.InteropServices.UnmanagedCallersOnlyAttribute"))
             throw new MixinException("AM116", $"{id}/{handler.FullName}: expected an ordinary managed call with a fixed signature.");
         var patches = handler.CustomAttributes.Where(IsPatch).ToArray();
-        if (patches.Length == 0 && handler.CustomAttributes.Any(Is<ExpressionAttribute>))
+        if (patches.Length == 0 && handler.CustomAttributes.Any(ExpressionMarker))
             throw new MixinException("AM340", $"{id}/{handler.FullName}: Expression requires ModifyExpressionValue(method).");
         if (patches.Length != 1)
             throw new MixinException("AM115", $"{id}/{handler.FullName}: use exactly one patch attribute per handler.");

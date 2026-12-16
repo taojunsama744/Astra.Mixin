@@ -5,7 +5,7 @@
     <UseAppHost>false</UseAppHost>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <OPENRA_DIR Condition="'$(OPENRA_DIR)' == ''">$(MSBuildThisFileDirectory)Game</OPENRA_DIR>
-    <AstraVersion>1.2.0-preview.1</AstraVersion>
+    <AstraVersion>1.3.0-preview.1</AstraVersion>
     <RestoreSources>$(MSBuildThisFileDirectory)packages</RestoreSources>
   </PropertyGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' != 'Mod'">

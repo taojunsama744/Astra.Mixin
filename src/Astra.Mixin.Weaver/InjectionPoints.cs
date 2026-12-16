@@ -65,7 +65,7 @@ internal static partial class Planner
                 string offsets = string.Join(", ", candidates.Take(8).Select(i => $"IL_{i.Offset:X4}"));
                 string where = Range == null ? "" : $" in slice IL_{Range.StartOffset:X4}..IL_{Range.EndOffset:X4}";
                 string hint = description.StartsWith(Patterns.ExpressionPattern.Prefix, StringComparison.Ordinal)
-                    ? count > 1 ? " Narrow the expression or Slice. To pick one of these, confirm the count with Require and set Ordinal."
+                    ? count > 1 ? " Select the operation with @(...) inside a larger expression, or narrow the Slice. To choose by position, confirm the count with Require and set Ordinal."
                         : " Check the deployed names, operand types, slice and original IL. Use $0 for the first argument."
                     : "";
                 throw fail("AM131", $"{description}{where}: required {policy.Require}..{policy.Allow} instruction(s), " +

@@ -303,9 +303,13 @@ internal static partial class GameTargets
                 if (match.Choice is { Count: > 1 } choice)
                 {
                     Console.WriteLine($"AM131 · {item.Pattern} 共匹配 {choice.Count} 处。所选为第 {choice.Ordinal + 1} 处 IL_{item.Offset:X4}。");
+                    if (choice.Context != null)
+                        Console.WriteLine($"输入 c 使用唯一上下文 {choice.Context}，可避免同类运算调换顺序后选错。");
                     var answer = Ask($"按出现顺序定位（Require = {choice.Count}, Ordinal = {choice.Ordinal}），游戏更新后需复核。输入 y 确认，回车返回");
                     if (answer == null) return null;
-                    if (!answer.Equals("y", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (choice.Context != null && answer.Equals("c", StringComparison.OrdinalIgnoreCase))
+                        match = BindExpression(graph, resolved.Method, choice.Context);
+                    else if (!answer.Equals("y", StringComparison.OrdinalIgnoreCase)) continue;
                 }
                 expression = match;
                 point = "expression";

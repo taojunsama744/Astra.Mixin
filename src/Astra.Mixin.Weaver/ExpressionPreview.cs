@@ -1,5 +1,6 @@
 using System.Globalization;
 using Astra.Mixin.Patterns;
+using static Astra.Mixin.Patterns.ExpressionPattern;
 using Mono.Cecil;
 using Mono.Cecil.Cil;
 
@@ -18,22 +19,40 @@ internal static partial class Planner
                 if (!_values.TryGetValue(site, out var value) || value.Op is "convert" or "zero") continue;
                 if (Describe(value, 0) is not { } text ||
                     !ExpressionPattern.TryParse(text, out var pattern, out _) ||
-                    !Match(site, pattern.Root, null)) continue;
+                    !Match(value, pattern.Root, null, out _)) continue;
                 yield return (site, text);
             }
         }
 
-        private string? Describe(Value value, int depth)
+        // Offer a context only when the suggested selector proves the same single
+        // site. An ordinal is still available when there is no distinguishing use.
+        public string? Context(Instruction site)
+        {
+            if (!_values.TryGetValue(site, out var selected)) return null;
+            var parent = selected;
+            for (int depth = 0; depth < 4; depth++)
+            {
+                parent = _values.Values.FirstOrDefault(v => v.Inputs.Any(i => ReferenceEquals(i, parent)));
+                if (parent == null) break;
+                if (parent.Op != "convert" && Describe(parent, 0, selected) is { } text &&
+                    ExpressionPattern.TryParse(text, out var pattern, out _) &&
+                    Select(pattern, null) is { Count: 1 } hits && hits.Contains(site)) return text;
+            }
+            return null;
+        }
+
+        private string? Describe(Value value, int depth, Value? selected = null)
         {
             if (depth > 16) return null;
+            if (ReferenceEquals(value, selected) && Describe(value, 0) is { } inner) return $"@({inner})";
             var i = value.Site;
             if (value.Op == "zero") return "0";
-            if (value.Op == "convert") return Describe(value.Inputs[0], depth + 1);
+            if (value.Op == "convert") return Describe(value.Inputs[0], depth + 1, selected);
             if (value.Op != null)
             {
-                if (Describe(value.Inputs[0], depth + 1) is not { } lhs) return null;
+                if (Describe(value.Inputs[0], depth + 1, selected) is not { } lhs) return null;
                 if (value.Inputs.Length == 1) return $"-({lhs})";
-                if (Describe(value.Inputs[1], depth + 1) is not { } rhs) return null;
+                if (Describe(value.Inputs[1], depth + 1, selected) is not { } rhs) return null;
                 var expr = $"{lhs} {value.Op} {rhs}";
                 return depth == 0 ? expr : $"({expr})";
             }
@@ -54,14 +73,12 @@ internal static partial class Planner
             if (i.OpCode.Code == Code.Ldnull) return "null";
             if (i.Operand is not MemberReference member) return null; // Never display string literals.
             bool instance = member is MethodReference { HasThis: true } || i.OpCode.Code == Code.Ldfld;
-            var owner = instance ? Describe(value.Inputs[0], depth + 1) : member.DeclaringType.FullName.Replace('/', '.');
+            var owner = instance ? Describe(value.Inputs[0], depth + 1, selected) : member.DeclaringType.FullName.Replace('/', '.');
             if (owner == null || !Identifier(member.Name)) return null;
             if (member is FieldReference) return owner + "." + member.Name;
-            var inputs = value.Inputs.Skip(instance ? 1 : 0).Select(v => Describe(v, depth + 1)).ToArray();
+            var inputs = value.Inputs.Skip(instance ? 1 : 0).Select(v => Describe(v, depth + 1, selected)).ToArray();
             return inputs.Contains(null) ? null : $"{owner}.{member.Name}({string.Join(", ", inputs)})";
         }
 
-        private static bool Identifier(string name) => name.Length > 0 && (char.IsLetter(name[0]) || name[0] == '_') &&
-            name.All(c => char.IsLetterOrDigit(c) || c == '_');
     }
 }

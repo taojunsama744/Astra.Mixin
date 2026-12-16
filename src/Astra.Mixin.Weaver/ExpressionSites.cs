@@ -8,21 +8,42 @@ namespace Astra.Mixin.Weaver;
 
 internal static partial class Planner
 {
+    private sealed record BoundSymbol(string Name, int? Input, int? SlotIndex, TypeReference? Owner, string? FieldName,
+        string? MethodName, CustomAttributeArgument[]? Signature)
+        : Symbol(Name, Input, SlotIndex, Owner != null, FieldName, MethodName, Signature?.Length);
+
+    private static bool ExpressionMarker(CustomAttribute attribute) =>
+        Is<ExpressionAttribute>(attribute) || Is<DefinitionAttribute>(attribute);
+
     private static ExpressionPattern? ReadExpression(MethodDefinition handler, CustomAttribute patch,
         Func<string, string, MixinException> fail)
     {
         bool byPattern = Is<ModifyExpressionValueAttribute>(patch) && patch.ConstructorArguments.Count == 1;
-        if (!byPattern && !handler.CustomAttributes.Any(Is<ExpressionAttribute>)) return null;
+        if (!byPattern && !handler.CustomAttributes.Any(ExpressionMarker)) return null;
         var markers = handler.CustomAttributes.Where(Is<ExpressionAttribute>).ToArray();
         if (!byPattern || markers.Length != 1 || markers[0].ConstructorArguments.Count != 1 ||
             patch.Properties.Any(p => ExpressionPattern.ConflictingOption(p.Name)))
             throw fail("AM340", "Pair one [Expression(\"price * rate\")] with [ModifyExpressionValue(\"Quote\")]. " +
                 "Do not combine an expression with a member selector, Kind, StringArg or call type filters.");
-        if (!ExpressionPattern.TryParse(markers[0].ConstructorArguments[0].Value as string, out var pattern, out string error))
+        IEnumerable<Symbol> Symbols()
+        {
+            foreach (var d in handler.CustomAttributes.Where(Is<DefinitionAttribute>))
+            {
+                var type = Option<TypeReference>(d, "Type");
+                if (Has(d, "Type") && (type == null || !SafeType(type) || type.MetadataType == MetadataType.Void))
+                    throw fail("AM340", "Definition.Type must be a closed by-value type.");
+                var signature = ReadTypes(d, "ParameterTypes", (_, message) => fail("AM340", message));
+                yield return new BoundSymbol(d.ConstructorArguments.FirstOrDefault().Value as string ?? "",
+                    Option<int?>(d, "Argument"), Option<int?>(d, "Local"), type,
+                    Has(d, "Field") ? Option<string>(d, "Field") ?? "" : null,
+                    Has(d, "Method") ? Option<string>(d, "Method") ?? "" : null, signature);
+            }
+        }
+        if (!ExpressionPattern.TryParse(markers[0].ConstructorArguments[0].Value as string, out var pattern, out string error, Symbols()))
             throw fail("AM340", error);
         if (!handler.HasParameters || !Matches(handler.Parameters[0].ParameterType, handler.ReturnType) ||
             handler.ReturnType.MetadataType == MetadataType.Void || handler.Parameters.Any(p => !SafeType(p.ParameterType)) ||
-            pattern.Root.Comparison && handler.ReturnType.MetadataType != MetadataType.Boolean)
+            pattern.Target.Comparison && handler.ReturnType.MetadataType != MetadataType.Boolean)
             throw fail("AM139", "Use T Handler(T value) optionally followed by all enclosing arguments by value. Comparisons require bool.");
         return pattern;
     }
@@ -69,25 +90,36 @@ internal static partial class Planner
             }
         }
 
-        public bool Match(Instruction site, Term pattern, SliceRange? range, HashSet<Instruction>? inverted = null)
+        public HashSet<Instruction> Select(ExpressionPattern pattern, SliceRange? range, HashSet<Instruction>? inverted = null)
         {
-            // A widening conversion is transparent inside a larger expression, but the
-            // original producer is the only injection site for its own value.
-            if (!_values.TryGetValue(site, out var value) || value.Op == "convert" ||
-                range != null && value.Start < range.StartOffset)
-                return false;
-            if (site.Operand is Instruction && value.IsComparison)
+            var result = new HashSet<Instruction>();
+            foreach (var value in _values.Values)
+            {
+                if (range != null && (value.Start < range.StartOffset || value.Site.Offset > range.EndOffset)) continue;
+                if (Match(value, pattern.Root, inverted, out var capture))
+                    result.Add((capture ?? value).Site);
+            }
+            return result;
+        }
+
+        // Match the entire tree before publishing the captured producer. Never count
+        // a partial match, even if it contains a valid inner operation.
+        private bool Match(Value value, Term pattern, HashSet<Instruction>? inverted, out Value? capture)
+        {
+            capture = null;
+            if (value.Op == "convert") return false;
+            if (value.Site.Operand is Instruction && value.IsComparison)
             {
                 // A compiler may branch to the false arm instead of the true arm.
                 string token = ComparisonToken(value, pattern.Token);
                 bool opposite = value.Op != token;
                 if (!pattern.Comparison || opposite && (Opposite(value.Op!) != token ||
                         Floating(value.Inputs[0].Type) && value.Op is not ("==" or "!=")) ||
-                    !MatchesInputs(value.Inputs, 0, pattern.Inputs)) return false;
-                if (opposite != value.Inverted) inverted?.Add(site);
+                    !MatchesInputs(value.Inputs, 0, pattern.Inputs, ref capture)) return false;
+                if (capture == null && opposite != value.Inverted) inverted?.Add(value.Site);
                 return true;
             }
-            return MatchesValue(value, pattern);
+            return MatchesValue(value, pattern, ref capture);
         }
 
         public TypeReference Result(Instruction site) => _values[site].Type;
@@ -110,24 +142,28 @@ internal static partial class Planner
                 value.Site.OpCode.Code == Code.Ldc_I8 && (long)value.Site.Operand == 0;
         }
 
-        private bool MatchesInputs(Value[] inputs, int skip, Term[] terms)
+        private bool MatchesInputs(Value[] inputs, int skip, Term[] terms, ref Value? capture)
         {
             if (inputs.Length != terms.Length + skip) return false;
             for (int i = 0; i < terms.Length; i++)
-                if (!MatchesValue(inputs[i + skip], terms[i])) return false;
+                if (!MatchesValue(inputs[i + skip], terms[i], ref capture)) return false;
             return true;
         }
 
-        private bool MatchesValue(Value value, Term term)
+        private bool MatchesValue(Value value, Term term, ref Value? capture)
         {
+            if (term.Kind == Form.Any) return true;
             if (term.Kind == Form.Number && value.Op == "convert" && value.Type.MetadataType == MetadataType.Int64 &&
                 term.Token[^1] is 'l' or 'L')
                 return Literal(value.Inputs[0], term.Token[..^1]);
             while (value.Op == "convert") value = value.Inputs[0];
+            if (term.Captured) capture = value;
             var site = value.Site;
+            var symbol = term.Binding as BoundSymbol;
             if (term.Kind == Form.Number) return Literal(value, term.Token);
             if (term.Kind == Form.Name)
             {
+                if (symbol != null && (symbol.TypeOnly || symbol.Owner != null && !Matches(symbol.Owner, value.Type))) return false;
                 if (term.Token == "null") return site.OpCode.Code == Code.Ldnull;
                 if (term.Token is "false" or "true") return Literal(value, term.Token == "true" ? "1" : "0");
                 if (term.Token[0] == '#') return LocalSlot(site, LocalAccess.Load) == Index(term.Token);
@@ -138,38 +174,47 @@ internal static partial class Planner
             }
             if (term.Kind is Form.Unary or Form.Binary)
                 return !value.Inverted && value.Op == ComparisonToken(value, term.Token) &&
-                    MatchesInputs(value.Inputs, 0, term.Inputs);
+                    MatchesInputs(value.Inputs, 0, term.Inputs, ref capture);
             if (site.Operand is not MemberReference member) return false;
+            if (symbol?.Owner != null && !Matches(symbol.Owner, member.DeclaringType)) return false;
             bool instance;
             if (member is FieldReference field)
             {
-                if (term.Kind != Form.Member || field.Name != term.Token) return false;
+                if (term.Kind != Form.Member || term.Token != "?" && field.Name != term.Token) return false;
                 instance = site.OpCode.Code == Code.Ldfld;
             }
             else if (member is MethodReference call)
             {
                 if (term.Kind == Form.Member)
                 {
-                    if (call.Name != "get_" + term.Token || call.HasParameters || call.Resolve()?.IsGetter != true)
+                    if (symbol != null || term.Token != "?" && call.Name != "get_" + term.Token ||
+                        call.HasParameters || call.Resolve()?.IsGetter != true)
                         return false;
                 }
-                else if (call.Name != term.Token) return false;
+                else if (term.Token != "?" && call.Name != term.Token) return false;
+                if (symbol?.Signature is { } signature &&
+                    !signature.Zip(GenericTypes.EffectiveCall(call).Parameters).All(p =>
+                        Matches((TypeReference)p.First.Value, p.Second.ParameterType))) return false;
                 instance = call.HasThis;
             }
             else return false;
             if (instance)
             {
                 if (term.Receiver == null ? Argument(value.Inputs[0].Site) != -1 :
-                    !MatchesValue(value.Inputs[0], term.Receiver)) return false;
+                    !MatchesValue(value.Inputs[0], term.Receiver, ref capture)) return false;
             }
             else if (term.Receiver == null)
             {
-                if (!Matches(member.DeclaringType, _info.Receiver)) return false;
+                if (symbol == null && !Matches(member.DeclaringType, _info.Receiver)) return false;
+            }
+            else if (term.Receiver.Binding is BoundSymbol { TypeOnly: true, Owner: { } type })
+            {
+                if (!Matches(type, member.DeclaringType)) return false;
             }
             else if (term.Receiver.Path is not { } name ||
                      name != member.DeclaringType.Name && name != member.DeclaringType.FullName.Replace('/', '.'))
                 return false;
-            return MatchesInputs(value.Inputs, instance ? 1 : 0, term.Inputs);
+            return MatchesInputs(value.Inputs, instance ? 1 : 0, term.Inputs, ref capture);
         }
 
         private static int Index(string text) => int.Parse(text.AsSpan(1), CultureInfo.InvariantCulture);

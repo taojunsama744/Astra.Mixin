@@ -526,7 +526,27 @@ public sealed class ModifyArrayAttribute(string method, Type arrayType, ArrayAcc
 public sealed class WrapOperationAttribute(string method, Type owner, string callee)
     : CallSiteAttribute(method, owner, callee);
 
-/// <summary>Match a value in the original method. Pair with the single-argument ModifyExpressionValue constructor.</summary>
+/// <summary>Name a slot, type or exact member in the handler's expression.</summary>
+[AttributeUsage(AttributeTargets.Method, AllowMultiple = true, Inherited = false)]
+public sealed class DefinitionAttribute(string id) : Attribute
+{
+    /// <summary>Unique identifier in this expression.</summary>
+    public string Id { get; } = id;
+    /// <summary>Zero-based input excluding the receiver.</summary>
+    public int Argument { get; init; } = -1;
+    /// <summary>Zero-based IL local slot.</summary>
+    public int Local { get; init; } = -1;
+    /// <summary>Type alias, exact member owner or optional slot type constraint.</summary>
+    public Type? Type { get; init; }
+    /// <summary>Field name on Type. Use the alias after the receiver.</summary>
+    public string? Field { get; init; }
+    /// <summary>Method name on Type.</summary>
+    public string? Method { get; init; }
+    /// <summary>Optional exact parameter types, excluding the receiver.</summary>
+    public Type[]? ParameterTypes { get; init; }
+}
+
+/// <summary>Match an original operation. Use @(...) to change an inner result and ? to match one operand.</summary>
 [AttributeUsage(AttributeTargets.Method, Inherited = false)]
 public sealed class ExpressionAttribute(string pattern) : Attribute
 {

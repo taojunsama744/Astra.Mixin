@@ -187,9 +187,14 @@ internal static class CheckExpressions
                 product["Pattern"], "--out", "invalid"),
             code: 1);
         Require((refused.Has("AM131") && refused.Occurrences("IL_") >= 2), refused);
+        Require(refused.Has("@(price * units) + fee"), refused);
         Value choices = ParseJson(Run(Seq(cli, "targets", duplicate, "--expressions", "Stand::Quote", "--json")));
         var (first, second) = Collect(Enumerate(choices, 1).Where(pair0 => pair0[1]["Pattern"] == product["Pattern"]).Select(pair0 => pair0[0]));
         Value wizard = Seq(cli, "new", "--interactive", "--game", duplicate, "--out", "Second");
+        Run(Seq(cli, "new", "--interactive", "--game", duplicate, "--out", "Focused"),
+            answers: $"Quote\n1\n9\n{first}\nc\nfarm.context\n");
+        Value focused = (work / "Focused/Mixin.cs").ReadText();
+        Require(focused.Has("Expression(\"@(price * units) + fee\")") && !focused.Has("Ordinal ="), focused);
         Value prompt = $"Quote\n1\n9\n{second}\n";
         Value declined = Run(wizard, answers: (prompt + "\n:q\n"));
         Require((declined.Has("AM131") && !(work / "Second").Exists()), "ambiguous selection was not confirmed");

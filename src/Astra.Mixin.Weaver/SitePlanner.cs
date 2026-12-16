@@ -62,7 +62,7 @@ internal static partial class Planner
             if (arguments && !ParametersMatch(handler, 1, method.Parameters))
                 throw fail("AM139", "After the expression value, supply all or none of the enclosing method arguments by value.");
             inverted = [];
-            matches = i => info.Expressions.Match(i, expression.Root, window.Range, inverted);
+            matches = info.Expressions.Select(expression, window.Range, inverted).Contains;
             description = ExpressionPattern.Prefix + expression.Text;
         }
         else if (kind == HookKind.ModifyConstant)

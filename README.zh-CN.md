@@ -2,9 +2,9 @@
 
 [English](README.md) · **简体中文** · [从源码写第一个 Mod](docs/Tutorial.zh-CN.md) · [English tutorial](docs/Tutorial.md) · [Java Mixin 对照](docs/MixinParity.md)
 
-> 当前为 1.2 成员合并预览版，包含 1.1 的表达式功能。GitHub 提供源码，NuGet 包可在本地生成。历史验收记录只对应各自的归档。
+> 当前预览版支持按上下文选择子表达式。GitHub 提供源码，NuGet 包可在本地生成。历史验收记录只对应各自的归档。
 
-**1.2.0-preview.1 · C# 15 · .NET 11 · 为托管游戏编写 Mixin 模组**
+**1.3.0-preview.1 · C# 15 · .NET 11 · 为托管游戏编写 Mixin 模组**
 
 试试[表达式入门](docs/Expressions.zh-CN.md)。选中 `price * units`，只给苹果打折，配送费和梨价保持不变。使用 `targets --expressions` 查看候选，用 `new --expression` 或交互向导第 9 项生成处理器。
 
@@ -557,7 +557,7 @@ dotnet cli/Astra.Mixin.Cli.dll run MyFirst/Host/bin/Release/net11.0/Pulse.App.dl
 
 ```sh
 dotnet new classlib --framework net11.0 --name MyMod --no-restore
-dotnet add MyMod/MyMod.csproj package Astra.Mixin --version 1.2.0-preview.1 --source ./packages
+dotnet add MyMod/MyMod.csproj package Astra.Mixin --version 1.3.0-preview.1 --source ./packages
 dotnet add MyMod/MyMod.csproj reference samples/Shop/Shop.csproj
 ```
 
@@ -577,7 +577,7 @@ dotnet cli/Astra.Mixin.Cli.dll run demo/Shop.dll --mod MyMod/bin/Release/net11.0
 | `Astra.Mixin.Runtime` | 宿主开发者使用的可卸载加载上下文，依赖 Weaver |
 | `Astra.Mixin.Cli` | 面向用户的 .NET 本地工具，命令名 `astra-mixin` |
 
-所有 Astra 包均为本地交付，未上传 NuGet.org。需要安装工具时可在发行包根目录执行 `dotnet tool install Astra.Mixin.Cli --version 1.2.0-preview.1 --tool-path ./tools --source ./packages`。也可以直接用上面的 `dotnet cli/Astra.Mixin.Cli.dll`。
+所有 Astra 包均为本地交付，未上传 NuGet.org。需要安装工具时可在发行包根目录执行 `dotnet tool install Astra.Mixin.Cli --version 1.3.0-preview.1 --tool-path ./tools --source ./packages`。也可以直接用上面的 `dotnet cli/Astra.Mixin.Cli.dll`。
 
 ## 3. 选择扩展方式
 
@@ -699,7 +699,7 @@ dotnet src/Astra.Mixin.Cli/bin/Release/net11.0/Astra.Mixin.Cli.dll run samples/S
 
 ## 5. 设计边界
 
-这是 1.2 成员合并预览版。请配套使用同一版本的 CLI 与契约包。新计划使用 `SchemaVersion = 19`，仍可读取格式 17 和 18 的基线。升级前请保留原始输入和已批准的计划，用 `audit --baseline` 检查新部署的变化。只有复核过差异才更新基线。
+请配套使用同一版本的 CLI 与契约包。新计划使用 `SchemaVersion = 19`，仍可读取格式 17 和 18 的基线。升级前请保留原始输入和已批准的计划，用 `audit --baseline` 检查新部署的变化。只有复核过差异才更新基线。
 
 本版面向 .NET 11 的普通托管 IL，要求能控制首次加载时机。没有针对已运行进程的补丁功能。强名称签名、ReadyToRun、NativeAOT、移动平台、带引用参数的宿主方法、开放泛型目标和异步状态机均不在当前织入范围。运行时使用常规 JIT。不同平台请分别验证。
 

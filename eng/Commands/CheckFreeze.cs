@@ -13,7 +13,8 @@ internal static class CheckFreeze
         return ParseJson(reader.ReadToEnd());
     }
     internal static readonly Value SCHEMAS = Seq("profile", "manifest", "mapping", "refmap", "resolve", "plan", "audit");
-    internal static readonly Value CONTRACTS = Map(("1.0.0", BASELINE["surface"]["contract"]), ("1.1.0", "1.1.0.0"), ("1.2.0", "1.2.0.0"));
+    internal static readonly Value CONTRACTS = Map(("1.0.0", BASELINE["surface"]["contract"]),
+        ("1.1.0", "1.1.0.0"), ("1.2.0", "1.2.0.0"), ("1.3.0", "1.3.0.0"));
     internal static readonly Value PlanSchema = 19;
     internal static readonly Value OPTIONS = Map(("targets", "--expressions Type::Method"), ("new", "--expression PATTERN"));
     internal static readonly Value EXPRESSION_DIAGNOSTICS = Map(("ASA045", Seq("AM340")));
@@ -37,7 +38,24 @@ internal static class CheckFreeze
         {
             return document;
         }
-        if (line == "1.2.0")
+        if (line >= "1.3.0")
+        {
+            document = Reviewed(document, """
+                [AttributeUsage(Method, AllowMultiple=True, Inherited=False)]
+                public sealed class Astra.Mixin.DefinitionAttribute : System.Attribute
+                    public DefinitionAttribute(string id)
+                    public System.Type? Type { get; init; }
+                    public System.Type[]? ParameterTypes { get; init; }
+                    public int Argument { get; init; }
+                    public int Local { get; init; }
+                    public string Id { get; }
+                    public string? Field { get; init; }
+                    public string? Method { get; init; }
+
+
+                """);
+        }
+        if (line >= "1.2.0")
         {
             Value replacements = Seq(
                 Seq(
@@ -53,11 +71,7 @@ internal static class CheckFreeze
                 Seq("    public const int CurrentSchema = 19\n", "    public const int CurrentSchema = 18\n"));
             foreach (var (addition, original) in replacements)
             {
-                if (document.Occurrences(addition) != 1)
-                {
-                    throw Failure($"Missing or repeated reviewed API: {addition.Trim()}");
-                }
-                document = document.Replace(addition, original);
+                document = Reviewed(document, addition, original);
             }
         }
         foreach (var addition in Seq(
@@ -71,18 +85,21 @@ internal static class CheckFreeze
             """,
             "    public ModifyExpressionValueAttribute(string method)\n"))
         {
-            if (document.Occurrences(addition) != 1)
-            {
-                throw Failure($"Missing or repeated reviewed API: {addition.Trim()}");
-            }
-            document = document.Replace(addition, "");
+            document = Reviewed(document, addition);
         }
         return document;
     }
 
+    private static Value Reviewed(Value document, Value addition, Value original = default)
+    {
+        if (document.Occurrences(addition) != 1)
+            throw Failure($"Missing or repeated reviewed API: {addition.Trim()}");
+        return document.Replace(addition, original.IsNull ? "" : original);
+    }
+
     internal static Value Rc3Schema(Value name, Value schema, Value version)
     {
-        if ((ReleaseLine(version) != "1.2.0" || !Seq("plan", "audit").Has(name)))
+        if ((ReleaseLine(version) < "1.2.0" || !Seq("plan", "audit").Has(name)))
         {
             return schema;
         }
@@ -214,7 +231,7 @@ internal static class CheckFreeze
     internal static Value Verify(Value root, Value cli, Value env = default)
     {
         Value line = ReleaseLine(ReadXml(root / "Directory.Build.props").FindText("PropertyGroup/Version"));
-        Value expected = Merge(BASELINE["surface"], Map(("contract", CONTRACTS[line]), ("plan", (line == "1.2.0" ? PlanSchema : 18))));
+        Value expected = Merge(BASELINE["surface"], Map(("contract", CONTRACTS[line]), ("plan", (line >= "1.2.0" ? PlanSchema : 18))));
         Value current = Measure(root, cli, env);
         Compare(expected, current);
         Log($"PASS 1.0 freeze + reviewed {line} surface: 3 API snapshots, 7 JSON schemas, CLI commands and diagnostic mappings");

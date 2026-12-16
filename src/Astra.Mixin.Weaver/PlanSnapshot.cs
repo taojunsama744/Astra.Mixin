@@ -423,7 +423,7 @@ public sealed partial record PlanSnapshot(string Host, string OriginalSha256, st
                 Require(text != null && text.StartsWith(ExpressionPattern.Prefix, StringComparison.Ordinal) &&
                     ExpressionPattern.TryParse(text[ExpressionPattern.Prefix.Length..], out expression, out _) &&
                     result != "System.Void" && (withArgs || h.Handler.EndsWith("(" + result + ")", StringComparison.Ordinal)) &&
-                    (!expression.Root.Comparison || result == "System.Boolean"), "invalid expression binding");
+                    (!expression.Target.Comparison || result == "System.Boolean"), "invalid expression binding");
             }
             Require(h.Operation == At.Field ? h.Access is FieldAccess.Read or FieldAccess.Write &&
                 h.Members.Length == h.Sites && (h.Point != HookKind.ModifyExpressionValue || h.Access == FieldAccess.Read)
@@ -486,7 +486,7 @@ public sealed partial record PlanSnapshot(string Host, string OriginalSha256, st
                     Require(instruction == "ret", "return binding requires an original ret");
                 string opcode = instruction.Split(' ', 2)[0];
                 if (expression != null)
-                    Require(ExpressionOpcode(expression.Root, opcode, instruction), "expression and original instruction disagree");
+                    Require(ExpressionOpcode(expression.Target, opcode, instruction), "expression and original instruction disagree");
                 if (h.Point == HookKind.ModifyReceiver)
                     Require(opcode is "callvirt" or "ldfld" or "stfld", "invalid receiver operation");
                 if (invokeCallback) Require(opcode is "call" or "callvirt", "cancellable Invoke needs a call");
@@ -702,9 +702,11 @@ public sealed partial record PlanSnapshot(string Host, string OriginalSha256, st
         if (op is "call" or "callvirt")
         {
             if (root.Kind == ExpressionPattern.Form.Member)
-                return instruction.EndsWith($"::get_{root.Token}()", StringComparison.Ordinal);
+                return root.Token == "?"
+                    ? instruction.Contains("::get_", StringComparison.Ordinal) && instruction.EndsWith("()", StringComparison.Ordinal)
+                    : instruction.EndsWith($"::get_{root.Token}()", StringComparison.Ordinal);
             if (root.Kind == ExpressionPattern.Form.Call)
-                return instruction.Contains($"::{root.Token}(", StringComparison.Ordinal) ||
+                return root.Token == "?" || instruction.Contains($"::{root.Token}(", StringComparison.Ordinal) ||
                     instruction.Contains($"::{root.Token}<", StringComparison.Ordinal);
             const string owner = " System.Decimal::";
             int start = instruction.IndexOf(owner, StringComparison.Ordinal);
@@ -713,7 +715,7 @@ public sealed partial record PlanSnapshot(string Host, string OriginalSha256, st
                 Planner.ExpressionSites.DecimalOperator(instruction[(start + owner.Length)..end]) == root.Token;
         }
         if (root.Kind == ExpressionPattern.Form.Member)
-            return op is "ldsfld" or "ldfld" && instruction.EndsWith("::" + root.Token, StringComparison.Ordinal);
+            return op is "ldsfld" or "ldfld" && (root.Token == "?" || instruction.EndsWith("::" + root.Token, StringComparison.Ordinal));
         if (root.Kind == ExpressionPattern.Form.Call) return false;
         if (root.Kind == ExpressionPattern.Form.Unary) return op == "neg";
         if (root.Comparison)

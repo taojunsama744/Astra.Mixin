@@ -4,7 +4,7 @@
 
 Astra Mixin is an independent C# implementation. It transforms managed assemblies with Mono.Cecil before the host loads them. A Java developer can reuse the idea of a targeted handler, but must reselect the operation in CLR IL and compile a .NET plugin. Java bytecode, annotation processors and mixin configuration files do not run in Astra.
 
-This comparison covers **Astra 1.2.0-preview.1**. The Java references are [SpongePowered Mixin 0.8.7](https://github.com/SpongePowered/Mixin/tree/0.8.7), [Fabric's 0.17.5+mixin.0.8.7 build](https://maven.fabricmc.net/net/fabricmc/sponge-mixin/) and [MixinExtras 0.5.5](https://github.com/LlamaLad7/MixinExtras/releases/tag/0.5.5). [Fabric Loader 0.20.1's dependency list](https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.json) provides a concrete combination. MixinExtras features are labelled separately below.
+This comparison covers **Astra 1.3.0-preview.1**. The Java references are [SpongePowered Mixin 0.8.7](https://github.com/SpongePowered/Mixin/tree/0.8.7), [Fabric's 0.17.5+mixin.0.8.7 build](https://maven.fabricmc.net/net/fabricmc/sponge-mixin/) and [MixinExtras 0.5.5](https://github.com/LlamaLad7/MixinExtras/releases/tag/0.5.5). [Fabric Loader 0.20.1's dependency list](https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.json) provides a concrete combination. MixinExtras features are labelled separately below.
 
 ## Port a price rule
 

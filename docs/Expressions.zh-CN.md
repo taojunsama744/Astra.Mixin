@@ -53,7 +53,24 @@ public static bool AllowPurchase(bool current, int coins, int total)
 
 此语法匹配原始托管 IL。只识别同一基本块内能证明来源的操作，不能执行任意 C#、跨分支猜测来源、恢复已折叠的常量或读取字符串字面量。使用部署后的名称，重命名时重新预览。现有三参数 `ModifyExpressionValue` 仍可精确指定成员及调用重载。
 
+## 根据结果的用途选择乘法
+
+假设 `Quote(int price, int units, int fee)` 返回 `(price * units + fee) + price * units / 5`。两次乘法中只有加配送费的小计享受折扣。用 `@(...)` 标记真正要修改的部分。
+
+```csharp
+[Definition("price", Argument = 0, Type = typeof(int))]
+[Definition("units", Argument = 1)]
+[ModifyExpressionValue("Quote"), Expression("@(price * units) + fee")]
+public static int Half(int subtotal) => subtotal / 2;
+```
+
+单价 100、数量 3、配送费 60 时，折后小计 150，附加费仍为 60，总价 270。即使附加费移到前面计算，选择也不变。实际 FarmStand 多一个开头的 `item` 参数，序号应改为 1、2。每个处理器指定一处捕获，整个上下文都须在切片内。
+
+用 `?` 代替单个操作数或成员名。它不能跨过无法证明来源的指令。`Definition` 还可以用 `Local = 0` 绑定局部槽，或用 `Type = typeof(Prices)` 指定静态成员所属类型。对 `this.read(?)`，可以写 `[Definition("read", Type = typeof(Shop), Method = nameof(Shop.Lookup), ParameterTypes = new[] { typeof(int) })]` 锁定重载。绑定字段时把方法名和签名换成 `Field = nameof(Shop.Rate)`。别名仅在本处理器内有效，重复、闲置或多重定义会被拒绝。
+
 ## 命中不唯一时
+
+向导能用周围运算唯一确定所选位置时，可输入 `c` 按上下文选中。使用序号前先看看这种定位能否解决问题。
 
 - `AM131` 给出候选数和原始偏移。先缩小表达式或用 `Slice` 把整段计算圈进来。也可在向导里选择对应的行，核对偏移后输入 `y` 确认。如果选了两处中的第二处，向导会写入 `Require = 2, Ordinal = 1`。以后候选总数改变会停止织入。即使数量没变，升级后也要复核顺序。单独设置 `Require = 2` 会改两处。
 - `ASA045` 或 `AM340` 表示表达式语法或配对错误。检查报错列，使用单参数 `ModifyExpressionValue`，不要再混入成员或字符串过滤器。

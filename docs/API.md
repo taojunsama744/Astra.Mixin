@@ -1,4 +1,4 @@
-# Astra Mixin 1.2.0-preview.1 · API 手册
+# Astra Mixin 1.3.0-preview.1 · API 手册
 
 [方法签名支持表](Signatures.zh-CN.md) · [English author guide](AuthorGuide.md) · [中文入门](Tutorial.zh-CN.md) · [English tutorial](Tutorial.md)
 

@@ -55,7 +55,24 @@ The operation runs before the handler. Each operand is evaluated once. Division 
 
 Patterns describe original managed IL within a basic block. Astra does not execute C# in the pattern, guess across control-flow joins, recover folded constants or match string literals here. Use deployed names and inspect again after renames. The existing three-argument `ModifyExpressionValue` still selects explicit members and call overloads.
 
+## Choose a product by its use
+
+Suppose the game charges `(price * units + fee) + price * units / 5`. Only the first product should be discounted. The surcharge must still use the full price. Capture the product whose result is added to the fee.
+
+```csharp
+[Definition("price", Argument = 0, Type = typeof(int))]
+[Definition("units", Argument = 1)]
+[ModifyExpressionValue("Quote"), Expression("@(price * units) + fee")]
+public static int Half(int subtotal) => subtotal / 2;
+```
+
+This example takes `Quote(int price, int units, int fee)`. For FarmStand's extra first argument `item` use indexes 1 and 2. The same mod still charges 270 when the game computes the surcharge first. Only the captured operation is edited. The whole pattern must fit in the slice. Write one capture per handler.
+
+Each `?` matches one operand or member name. It cannot cross unknown stack operations. Define a local by `Local = 0` or a static owner by `Type = typeof(Prices)`. For `this.read(?)` use `[Definition("read", Type = typeof(Shop), Method = nameof(Shop.Lookup), ParameterTypes = new[] { typeof(int) })]`. For a field on the same receiver use `Field = nameof(Shop.Rate)` in place of the method and its signature. Definitions are local to a handler. Duplicate, unused and conflicting definitions fail preflight.
+
 ## Resolve ambiguity
+
+For repeated computations the wizard offers `c` when the surrounding expression uniquely identifies the selected operation. Check that context before relying on an ordinal.
 
 - `AM131` reports counts and original offsets. Refine the expression or enclose the entire computation in a `Slice`. The interactive wizard shows each occurrence. Select a row and confirm with `y` to bind by order. For the second of two it writes `[ModifyExpressionValue("Quote", Require = 2, Ordinal = 1)]`. A changed count will block the patch. Review the order after an update even if the count stays the same. `Require = 2` alone changes both.
 - `ASA045` or `AM340` indicates a malformed pattern or declaration. Check the column and pair a single `Expression` with the one-argument `ModifyExpressionValue`. Omit member and string filters.

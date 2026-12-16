@@ -195,6 +195,7 @@ public sealed partial class HookAnalyzer : DiagnosticAnalyzer
             var wrap = start.Compilation.GetTypeByMetadataName("Astra.Mixin.WrapOperationAttribute");
             var expression = start.Compilation.GetTypeByMetadataName("Astra.Mixin.ModifyExpressionValueAttribute");
             var pattern = start.Compilation.GetTypeByMetadataName("Astra.Mixin.ExpressionAttribute");
+            var definition = start.Compilation.GetTypeByMetadataName("Astra.Mixin.DefinitionAttribute");
             var literal = start.Compilation.GetTypeByMetadataName("Astra.Mixin.ModifyConstantAttribute");
             var redirect = start.Compilation.GetTypeByMetadataName("Astra.Mixin.RedirectAttribute");
             var condition = start.Compilation.GetTypeByMetadataName("Astra.Mixin.WrapWithConditionAttribute");
@@ -324,17 +325,18 @@ public sealed partial class HookAnalyzer : DiagnosticAnalyzer
                 var markers = handler.GetAttributes().Where(a => pattern != null && Equal(a.AttributeClass, pattern)).ToArray();
                 bool byPattern = patches is [var transform] && Equal(transform.AttributeClass, expression) &&
                     transform.ConstructorArguments.Length == 1;
-                if (byPattern || markers.Length != 0)
+                var definitions = handler.GetAttributes().Where(a => definition != null && Equal(a.AttributeClass, definition)).ToArray();
+                if (byPattern || markers.Length != 0 || definitions.Length != 0)
                 {
                     string error = "Pair one [Expression(\"price * rate\")] with [ModifyExpressionValue(\"Quote\")] and omit member filters.";
                     if (!byPattern || markers.Length != 1 || patches[0].NamedArguments.Any(p => ExpressionPattern.ConflictingOption(p.Key)) ||
-                        !ExpressionPattern.TryParse(markers[0].ConstructorArguments.FirstOrDefault().Value as string, out var parsed, out error))
+                        !ExpressionPattern.TryParse(markers[0].ConstructorArguments.FirstOrDefault().Value as string, out var parsed, out error, definitions.Select(ExpressionSymbol)))
                     {
                         ctx.ReportDiagnostic(Diagnostic.Create(ExpressionRule,
-                            AtAttribute(markers.FirstOrDefault() ?? patches[0], ctx.CancellationToken), handler.Name, error));
+                            AtAttribute(markers.FirstOrDefault() ?? definitions.FirstOrDefault() ?? patches[0], ctx.CancellationToken), handler.Name, error));
                         return;
                     }
-                    if (parsed.Root.Comparison && handler.ReturnType.SpecialType != SpecialType.System_Boolean)
+                    if (parsed.Target.Comparison && handler.ReturnType.SpecialType != SpecialType.System_Boolean)
                     {
                         Flag(Transform, handler.Name);
                         return;
@@ -963,6 +965,19 @@ public sealed partial class HookAnalyzer : DiagnosticAnalyzer
                 method.Parameters.Any(p => p.RefKind != RefKind.None || p.Type.IsRefLikeType)) return false;
         }
         return true;
+    }
+
+    private static ExpressionPattern.Symbol ExpressionSymbol(AttributeData attribute)
+    {
+        TypedConstant Read(string key) => attribute.NamedArguments.FirstOrDefault(p => p.Key == key).Value;
+        string? Name(string key) => Read(key) is { Type: not null } value ? value.Value as string ?? "" : null;
+        var types = Read("ParameterTypes");
+        var type = Read("Type");
+        bool invalid = type.Type != null && (type.Value is not ITypeSymbol t || InvalidValue(t) || t.SpecialType == SpecialType.System_Void);
+        int? arity = types.Type == null ? null :
+            types.IsNull || types.Values.Any(t => t.Value == null) ? -1 : types.Values.Length;
+        return new(invalid ? "" : attribute.ConstructorArguments.FirstOrDefault().Value as string ?? "",
+            Read("Argument").Value as int?, Read("Local").Value as int?, type.Type != null, Name("Field"), Name("Method"), arity);
     }
 
     private static bool ValidLocalName(string name) =>
