@@ -66,4 +66,4 @@ dotnet receipt-export/Receipt.App.dll
 - 统一使用 0.11.0 的契约、运行时、织入器和 CLI，目标保持 C# 15 与 .NET 11。升级时重新编译插件。旧版发行包和历史说明保留。
 - 配置和清单仍为 `schema: 1`。计划改用 `SchemaVersion = 9`。`Hooks` 与 `Selections` 每行都要有 `CustomPoint` 字段。旧基线返回 `AM160`，请用新工具对已验证的原始输入重新生成。
 - 本版独立自定义观察器支持调用、创建和字段读写。扩展也能进一步筛选已有的指令级补丁。`Head`、`Return`、构造回调、切片边界和任意跳转插入不在这套自定义接口内。原有入口、返回和组计数语义保持不变。
-- 新增 [37 项专项测试](../tests/Astra.Mixin.Tests/InjectionPointChecks.cs)，包括跨请求隔离、倒序结果、偏移越界、冲突、局部变量和计划校验。另有 [CLI 集成](../eng/check_points.py) 与 [离线包消费测试](../eng/check_packages.py)。运行 `python3 eng/check_points.py --bundle` 可以直接检查解压包内的示例。
+- 新增 [37 项专项测试](../tests/Astra.Mixin.Tests/InjectionPointChecks.cs)，包括跨请求隔离、倒序结果、偏移越界、冲突、局部变量和计划校验。另有 [CLI 集成](../eng/Commands/CheckPoints.cs) 与 [离线包消费测试](../eng/Commands/CheckPackages.cs)。运行 `python3 eng/check_points.py --bundle` 可以直接检查解压包内的示例。

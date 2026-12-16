@@ -89,7 +89,7 @@ python3 eng/check_capture.py
 dotnet run --project tests/Astra.Mixin.Tests -c Release --no-build -- --stress
 ```
 
-[集成检查](../eng/check_capture.py) 可加 `--bundle` 直接运行归档内的二进制，`--verifier` 可指向本地 ILVerify。[联合测试](../tests/Astra.Mixin.Tests/CaptureChecks.cs) 覆盖正常与异常出口、循环和分支、实参求值、并发调用、签名诊断与计划完整性。
+[集成检查](../eng/Commands/CheckCapture.cs) 可加 `--bundle` 直接运行归档内的二进制，`--verifier` 可指向本地 ILVerify。[联合测试](../tests/Astra.Mixin.Tests/CaptureChecks.cs) 覆盖正常与异常出口、循环和分支、实参求值、并发调用、签名诊断与计划完整性。
 
 ### 本次实测
 

@@ -25,7 +25,7 @@ dotnet rewards-export/Ledger.App.dll
 | [Ledger.Promo](../samples/Ledger/Promo/Promo.cs) | 入账后通过接口领取奖励。若对象没有提供该接口，保留正常结果 |
 | [Ledger.Rate](../samples/Ledger/Rate/Rate.cs) | 用 `Overwrite` 将私有 `Bonus(int)` 公式改为 `3 × 奖励次数` |
 
-[集成测试](../eng/check_extensions.py) 枚举三个 Mod 的全部 8 种启用组合。
+[集成测试](../eng/Commands/CheckExtensions.cs) 枚举三个 Mod 的全部 8 种启用组合。
 
 | 组合 | 结果 |
 |---|---|

@@ -20,7 +20,7 @@
 | Windows x64 | 11.0.101 | 交叉发布 | 已检查 PE 架构、启动器和目标标识，未原生执行 |
 | macOS arm64 | 11.0.101 | 交叉发布 | 已检查 Mach-O 架构、启动器和目标标识，未原生执行 |
 
-[机器可读的验证记录](Compatibility-v0.20.0.json) · [SDK 验证脚本](../eng/check_compatibility.py) · [平台验证脚本](../eng/check_platforms.py)
+[机器可读的验证记录](Compatibility-v0.20.0.json) · [SDK 验证脚本](../eng/Commands/CheckCompatibility.cs) · [平台验证脚本](../eng/Commands/CheckPlatforms.cs)
 
 仓库仍按 `global.json` 选择 SDK。验证脚本只在自己的临时目录中选择另一套已安装的 SDK，并显式指定运行时。没有调整开发机上的默认 SDK，也没有加入旧语言版本的兼容层。命令行自动修复在 11.0.101 上实测，具体 IDE 图形界面尚未逐一验证。
 
@@ -39,7 +39,7 @@
 
 ## 性能记录
 
-[对照脚本](../eng/compare_scale.py) · [计时源码](../tests/Astra.Mixin.Tests/ScaleBench.cs) · [分层 JIT 开启](Stress-v0.20.0-Scale-Tiered.json) · [分层 JIT 关闭](Stress-v0.20.0-Scale.json)
+[对照脚本](../eng/Commands/CompareScale.cs) · [计时源码](../tests/Astra.Mixin.Tests/ScaleBench.cs) · [分层 JIT 开启](Stress-v0.20.0-Scale-Tiered.json) · [分层 JIT 关闭](Stress-v0.20.0-Scale.json)
 
 在同一台 Linux x64 机器上用 SDK 11.0.101、运行时 11.0.1 和相同的测试驱动比较两个版本。每个场景交替排列版本先后顺序，运行 4 对独立进程。每个进程首次调用一次 `Weave`，再预热 2 轮，取 7 轮中位数。下表汇总各进程的中位数。首次织入包含织入器初始化和即时编译，不含测试 DLL 生成、进程启动或磁盘冷缓存模拟。
 

@@ -36,7 +36,7 @@ dotnet run --project .local/Harvest/Mod.csproj -c Release
 
 预期结果为苹果 6、再摘 0、梨 2。继续看[两个 Mod 的顺序与冲突](docs/Tutorial.zh-CN.md)。
 
-下面多数示例使用带 `cli/`、`demo/` 和 `packages/` 的完整包。要从已构建的源码制作它，运行 `python3 eng/bundle.py`（Windows 可用 `python`），将 `artifacts/` 下新生成的 ZIP 解压到独立目录。GitHub 的 Download ZIP 是源码快照。
+下面多数示例使用带 `cli/`、`demo/` 和 `packages/` 的完整包。要从已构建的源码制作它，运行 `dotnet run --project eng -c Release -- bundle`，将 `artifacts/` 下新生成的 ZIP 解压到独立目录。GitHub 的 Download ZIP 是源码快照。
 
 ## 用完整包上手
 
@@ -655,41 +655,41 @@ dotnet run --project tests/Astra.Mixin.Tests -c Release --no-build -- --bench
 dotnet run --project tests/Astra.Mixin.Tests -c Release --no-build -- --stress
 dotnet run --project tests/Astra.Mixin.Tests -c Release --no-build -- --scale
 dotnet pack Astra.Mixin.slnx -c Release --no-build -o artifacts/packages
-python3 eng/check_workshop.py
-python3 eng/check_fixes.py --format
-python3 eng/check_game_mods.py
-python3 eng/check_item_ids.py
-python3 eng/bundle_modkit.py
-python3 eng/check_generic.py
-python3 eng/check_beacon.py
-python3 eng/check_twin.py
-python3 eng/check_studio.py
-python3 eng/check_station.py
-python3 eng/check_roastery.py
-python3 eng/check_advanced.py
-python3 eng/check_points.py
-python3 eng/check_profiles.py
-python3 eng/check_pulse.py
-python3 eng/check_callbacks.py
-python3 eng/check_market.py
-python3 eng/check_conflicts.py --scale
-python3 eng/check_bakery.py
-python3 eng/check_parcel.py
-python3 eng/check_members.py
-python3 eng/check_library.py
-python3 eng/check_extensions.py
-python3 eng/check_lifecycle.py
-python3 eng/check_climb.py
-python3 eng/check_capture.py
-python3 eng/check_selections.py
-python3 eng/check_audit.py
-python3 eng/check_onboarding.py --prerelease
-python3 eng/check_packages.py
-python3 eng/check_public_api.py
-python3 eng/check_upgrade_lab.py
+dotnet run --project eng -c Release -- check-workshop
+dotnet run --project eng -c Release -- check-fixes --format
+dotnet run --project eng -c Release -- check-game-mods
+dotnet run --project eng -c Release -- check-item-ids
+dotnet run --project eng -c Release -- bundle-modkit
+dotnet run --project eng -c Release -- check-generic
+dotnet run --project eng -c Release -- check-beacon
+dotnet run --project eng -c Release -- check-twin
+dotnet run --project eng -c Release -- check-studio
+dotnet run --project eng -c Release -- check-station
+dotnet run --project eng -c Release -- check-roastery
+dotnet run --project eng -c Release -- check-advanced
+dotnet run --project eng -c Release -- check-points
+dotnet run --project eng -c Release -- check-profiles
+dotnet run --project eng -c Release -- check-pulse
+dotnet run --project eng -c Release -- check-callbacks
+dotnet run --project eng -c Release -- check-market
+dotnet run --project eng -c Release -- check-conflicts --scale
+dotnet run --project eng -c Release -- check-bakery
+dotnet run --project eng -c Release -- check-parcel
+dotnet run --project eng -c Release -- check-members
+dotnet run --project eng -c Release -- check-library
+dotnet run --project eng -c Release -- check-extensions
+dotnet run --project eng -c Release -- check-lifecycle
+dotnet run --project eng -c Release -- check-climb
+dotnet run --project eng -c Release -- check-capture
+dotnet run --project eng -c Release -- check-selections
+dotnet run --project eng -c Release -- check-audit
+dotnet run --project eng -c Release -- check-onboarding --prerelease
+dotnet run --project eng -c Release -- check-packages
+dotnet run --project eng -c Release -- check-public-api
+dotnet run --project eng -c Release -- check-upgrade-lab
 ```
 
-`dotnet test` 通过测试工程的 MSBuild 目标运行独立测试程序，并用进程退出码报告失败。也可以直接使用 `dotnet run --project tests/Astra.Mixin.Tests -c Release`。最后一个 Python 脚本需要 Python 3，用全新的离线缓存安装本地包，重新编译消费项目并检查 CLI。
+`dotnet test` 通过测试工程的 MSBuild 目标运行独立测试程序，并用进程退出码报告失败。也可以直接使用 `dotnet run --project tests/Astra.Mixin.Tests -c Release`。[工程工具](eng/README.md)与框架共用 .NET 11 SDK。运行 `dotnet run --project eng -c Release -- --help` 查看全部命令。`check-packages` 会用全新的离线缓存安装本地包，重新编译消费项目并检查 CLI。
 
 从源码运行应用示例时，CLI、宿主、两个插件分别在下列路径。使用两次 `--mod` 即可指定入口。
 

@@ -73,4 +73,4 @@ dotnet cli/Astra.Mixin.Cli.dll run MyFirst/Host/bin/Release/net11.0/Pulse.App.dl
 - 配置和清单使用 `schema: 1`。计划升级到 `SchemaVersion = 8`，必需的 `Profile` 字段在传统 DLL 模式下为 `null`。旧计划返回 `AM160`，请用本版对原始宿主和已确认的插件重新生成基线。
 - `--mod` 和 `--mods` 仍可搭配使用，两者都不能与 `--profile` 混用。显式优先级和顺序继续生效。加载顺序只负责解决同阶段的平局，无法指定 CLR 静态构造器的触发时机。
 - 首版依赖规则只处理本地清单及三段稳定版本。没有自动联网安装、运行中热换或插件沙箱。插件拥有当前进程的权限，请只处理可信的托管程序集。
-- [专项测试](../tests/Astra.Mixin.Tests/ProfileChecks.cs) 覆盖配置、版本、条件、依赖、顺序和计划回读。[命令行测试](../eng/check_profiles.py) 覆盖真实 DLL、失败退出码、无残留导出、HTML 编码与独立启动。[本地包测试](../eng/check_packages.py) 用独立缓存安装 CLI，生成新项目并接入已有插件。完整验证方法见 [工程手册](Engineering.md)。
+- [专项测试](../tests/Astra.Mixin.Tests/ProfileChecks.cs) 覆盖配置、版本、条件、依赖、顺序和计划回读。[命令行测试](../eng/Commands/CheckProfiles.cs) 覆盖真实 DLL、失败退出码、无残留导出、HTML 编码与独立启动。[本地包测试](../eng/Commands/CheckPackages.cs) 用独立缓存安装 CLI，生成新项目并接入已有插件。完整验证方法见 [工程手册](Engineering.md)。

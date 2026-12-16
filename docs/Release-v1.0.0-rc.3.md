@@ -50,4 +50,4 @@
 
 ## 如何复查
 
-完整包提供 `Check-Windows.cmd`。[同包检查](../eng/check_portable.py) 验证归档和工具安装，[旧包回放](../eng/check_previous.py) 和[升级实验](../eng/check_upgrade_lab.py) 需要另备已固定的历史 ZIP。[OpenRA](../samples/OpenRA/README.md) 与 [Oligopoly](../samples/Oligopoly/README.md) 的游戏输入须独立准备。图形复测使用 `eng/check_openra_client.py --kit 目录 --prices --custom-price 100 --report 新文件.json`，先按 OpenRA 教程创建并编辑 MyPlant。
+完整包提供 `Check-Windows.cmd`。[同包检查](../eng/Commands/CheckPortable.cs) 验证归档和工具安装，[旧包回放](../eng/Commands/CheckPrevious.cs) 和[升级实验](../eng/Commands/CheckUpgradeLab.cs) 需要另备已固定的历史 ZIP。[OpenRA](../samples/OpenRA/README.md) 与 [Oligopoly](../samples/Oligopoly/README.md) 的游戏输入须独立准备。图形复测使用 `eng/check_openra_client.py --kit 目录 --prices --custom-price 100 --report 新文件.json`，先按 OpenRA 教程创建并编辑 MyPlant。

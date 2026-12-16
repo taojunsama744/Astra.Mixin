@@ -43,7 +43,7 @@
 | P2.3 | Unity Mono | 区分可读 IL、Mono 运行时、加载器和 IL2CPP | 完成边界评估及 .NET Standard 2.1 类库试验。未验证 Unity Player |
 | P2.4 | 受限热重载 | 新会话、卸载与撤销能否满足改完即试？ | 14 个上下文释放，外部引用反例成立。采用重新加载会话 |
 
-[研究记录与复现步骤](Research.md) · [独立实验脚本](../eng/check_research.py)。研究结论不扩大发行支持范围。
+[研究记录与复现步骤](Research.md) · [独立实验脚本](../eng/Commands/CheckResearch.cs)。研究结论不扩大发行支持范围。
 
 ## 如何维护
 
@@ -60,8 +60,8 @@
 | RC3 开发 · P0.1 | [示例](../samples/OpenRA/PowerPlant/Mixin.cs) 与[行为测试](../tests/Astra.Mixin.Tests/Program.cs) | Release 1,508 项通过，ILVerify 通过，OpenRA 两种处理器共存时基线 Ready、严格检查 AM187。Local.4 旧 CLI 拒绝新插件 AM151。 |
 | RC3 开发 · P0.2–5、P1.1–2 | [条件与接收者](../tests/Astra.Mixin.Tests/OperationGuards.cs) · [共享](../tests/Astra.Mixin.Tests/ShareChecks.cs) · [赋值](../tests/Astra.Mixin.Tests/AdvancedPointChecks.cs) · [局部变量](../tests/Astra.Mixin.Tests/NamedLocalChecks.cs) | Release 1,558 项及 ILVerify 通过。10,000 次预热后简单共享回调无新增线程托管分配。独立与嵌入 PDB、符号丢失、同名作用域及错误位置均已测试。 |
 | RC3 开发 · P0.6 | [Oligopoly 实测](../samples/Oligopoly/README.md) | 原价、增加初始资金、折扣、叠加、反序、停用六组均通过。导出按 .NET 11 运行，严格 IL 验证通过。osu! 官方带签名程序集只做只读预检，因 AM104 停止。 |
-| RC3 开发 · P1.3–7 | [桥接与映射](../tests/Astra.Mixin.Tests/RefmapChecks.cs) · [备用重载](../tests/Astra.Mixin.Tests/SurrogateChecks.cs) · [编辑器](../tests/Astra.Mixin.Tests/EditorChecks.cs) · [向导](../eng/check_game_mods.py) | 1,593 项与 ILVerify 通过。开发和部署两套名称、嵌套类型、签名漂移、主签名优先和备选歧义均已验证。离线工程默认 12，改返回值为 15，按 ID 跳过一笔操作为 3。 |
-| RC3 预验收 · P0.7 | [双 SDK](../eng/check_compatibility.py) · [升级实验](../eng/check_upgrade_lab.py) · [原包回放](../eng/check_previous.py) | 增加多类备用重载用例后共 1,594 项。Windows x64 的 SDK 11.0.100 与 11.0.101、Debug/Release、ILVerify、实际 NuGet 消费与旧版原始计划回放均通过。 |
+| RC3 开发 · P1.3–7 | [桥接与映射](../tests/Astra.Mixin.Tests/RefmapChecks.cs) · [备用重载](../tests/Astra.Mixin.Tests/SurrogateChecks.cs) · [编辑器](../tests/Astra.Mixin.Tests/EditorChecks.cs) · [向导](../eng/Commands/CheckGameMods.cs) | 1,593 项与 ILVerify 通过。开发和部署两套名称、嵌套类型、签名漂移、主签名优先和备选歧义均已验证。离线工程默认 12，改返回值为 15，按 ID 跳过一笔操作为 3。 |
+| RC3 预验收 · P0.7 | [双 SDK](../eng/Commands/CheckCompatibility.cs) · [升级实验](../eng/Commands/CheckUpgradeLab.cs) · [原包回放](../eng/Commands/CheckPrevious.cs) | 增加多类备用重载用例后共 1,594 项。Windows x64 的 SDK 11.0.100 与 11.0.101、Debug/Release、ILVerify、实际 NuGet 消费与旧版原始计划回放均通过。 |
 | RC3 预验收 · 性能 | `--scale`、`--stress`、`--stress --ref`、`--scale-bench` | 8,192 个方法、256 个插件、1,024 个处理器的反序计划一致。六轮与 Local.4 配对，批量重复织入分配中位数由 38.15 MB 降到 36.80 MB，耗时由 58.06 ms 到 57.27 ms。小场景可能稍慢，计时不构成跨机器承诺。 |
 | RC3 预验收 · 边界 | [OpenRA](../samples/OpenRA/README.md) · [研究](Research.md) | OpenRA 单机组合的 26 个程序集原有 299 条 IL 诊断，新增 0、消失 0。严格导出报 AM230 并保持目标目录不存在。研究原型未进入稳定 API。 |
 | RC3 · Windows x64 | [实际客户端收据](Release-v1.0.0-rc.3.md#openra-图形单机) · [命令与示例](../samples/OpenRA/README.md) | 300、150、360、210、180、100、300。七局均完成建筑放置并退出，原游戏 2,647 个文件逐一复核。 |
@@ -72,13 +72,13 @@
 
 | 任务 | 当前证据 | 状态 |
 |---|---|---|
-| 作者接口与默认行为 | [冻结约定](Freeze-v1.0.md) · [独立检查](../eng/check_freeze.py) · [回归用例](../tests/Astra.Mixin.Tests/ReadinessChecks.cs) | Windows 和 Linux 上 SDK 11.0.100、11.0.101 各通过 1,597 项，含 3 项新增检查 |
+| 作者接口与默认行为 | [冻结约定](Freeze-v1.0.md) · [独立检查](../eng/Commands/CheckFreeze.cs) · [回归用例](../tests/Astra.Mixin.Tests/ReadinessChecks.cs) | Windows 和 Linux 上 SDK 11.0.100、11.0.101 各通过 1,597 项，含 3 项新增检查 |
 | 升级与回退 | 隔离副本试用 1.0.0 版本号。RC2 Local.4 与 RC3 各三个库均通过 ApiCompat。旧启动器与原插件运行、试用和撤销结果为 18、22、18 | 通过，仅为本地演练 |
 | 游戏 Mod | 保留 RC3 编译好的价格与交易 Mod，分别使用 RC3 和演练版预检 | 两款游戏计划一致。OpenRA 严格模式仍阻止冲突，Oligopoly 实际交易与停用恢复通过 |
 | Windows x64 | 原始 ZIP 十项同包复测、原生启动器、原包 1,594 项回归、ILVerify、规模及向导 | 通过 |
 | Linux x64 | QEMU 软件模拟的 Debian 12 x64，使用与 Windows 完全相同的 ZIP 和 Linux 版 .NET 11 | 十项同包检查、Linux 启动器、ILVerify 与规模通过。原包首轮 1,593 通过、1 失败，两次复跑均 1,594 通过。冻结版 1,597 通过。[分配断言复核](Freeze-v1.0.md#linux-分配断言复核) |
-| macOS arm64 | Mach-O 交叉发布及架构检查通过。[Apple Silicon 复测入口](../eng/verify_rc3.py) 已准备 | 待在 Mac 上运行 |
-| 三平台汇总 | [汇总规则](../eng/check_portable.py) 和[反例](../eng/test_portable.py) | 尚缺 `osx-arm64`，不生成三平台通过记录 |
+| macOS arm64 | Mach-O 交叉发布及架构检查通过。[Apple Silicon 复测入口](../eng/Commands/VerifyRc3.cs) 已准备 | 待在 Mac 上运行 |
+| 三平台汇总 | [汇总规则](../eng/Commands/CheckPortable.cs) 和[反例](../eng/Commands/TestPortable.cs) | 尚缺 `osx-arm64`，不生成三平台通过记录 |
 
 ## 2026-12-16 评审复核
 
@@ -92,7 +92,7 @@
 
 ## 第一阶段 · 1.1 表达式
 
-- [表达式教程](Expressions.zh-CN.md) · [English](Expressions.md) · [运行用例](../tests/Astra.Mixin.Tests/ExpressionChecks.cs) · [离线复测](../eng/check_expressions.py)
+- [表达式教程](Expressions.zh-CN.md) · [English](Expressions.md) · [运行用例](../tests/Astra.Mixin.Tests/ExpressionChecks.cs) · [离线复测](../eng/Commands/CheckExpressions.cs)
 - 使用原始 IL 选择算术、比较、字段和调用组合。处理器接收当前结果，也可按值接收全部外层参数。CLI 可列出候选并生成模组。保持明确的命中数、切片、序号及基线复核规则。
 - 农贸摊示例只给苹果小计打折，苹果 210、梨 360。OpenRA 离线实测使用两处容量表达式，容量由 3,000 变为 4,500，拆除后归零。反序传参和撤销均符合预期。
 
@@ -100,7 +100,7 @@
 
 - [成员合并教程](Members.zh-CN.md) · [English](Members.md) · [声明与运行测试](../tests/Astra.Mixin.Tests/AssociatedChecks.cs) · [两模组源码](../samples/FarmStandMods)
 - 在普通宿主类上合并字段、属性、事件与受限泛型辅助方法。保留初始化顺序、构造链和私有存储。通过普通或带前缀的接口共享行为。多个候选报 `AM181`，严格保名冲突报 `AM273`。
-- 农贸摊用一次折扣、两张收据验证三模组组合。OpenRA 用仓库建造、拆除和双倍矿石验证实际容量与峰值，检查卸载后恢复。复测入口为 [FarmStand](../eng/check_expressions.py) 和 [OpenRA](../eng/check_openra.py)。
+- 农贸摊用一次折扣、两张收据验证三模组组合。OpenRA 用仓库建造、拆除和双倍矿石验证实际容量与峰值，检查卸载后恢复。复测入口为 [FarmStand](../eng/Commands/CheckExpressions.cs) 和 [OpenRA](../eng/Commands/CheckOpenra.cs)。
 - [两阶段版本说明与复测命令](Release-v1.2.0-preview.1.md)记录契约升级、向导消歧、跨版本使用限制和实际游戏边界。
 
 ## 后续按用例推进

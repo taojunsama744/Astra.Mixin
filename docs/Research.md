@@ -9,7 +9,7 @@
 在解压后的完整发行包根目录运行。三个路径换成本机的工具路径。不传 `--sdk8` 或 `--sdk10` 时只跳过对应的独立测试。没有 `--verifier` 时不报告严格 IL 验证。源码目录先构建并打包，省略 `--bundle`。
 
 ```powershell
-python eng/check_research.py --bundle --sdk8 "D:\sdk8\dotnet.exe" --sdk10 "D:\sdk10\dotnet.exe" --verifier "D:\tools\ilverify.exe" --report research.json
+dotnet run --project eng -c Release -- check-research --bundle --sdk8 "D:\sdk8\dotnet.exe" --sdk10 "D:\sdk10\dotnet.exe" --verifier "D:\tools\ilverify.exe" --report research.json
 ```
 
 脚本在临时目录中编译[测试宿主](../eng/research/Shop.cs)、[模组](../eng/research/Rules.cs)和[实验引导程序](../eng/research/Probe.cs)。它只使用本地包源，不修改全局 SDK、游戏或现有项目。每次输出使用新的文件名。

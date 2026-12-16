@@ -89,4 +89,4 @@ dotnet studio-out/Studio.App.dll
 - 开发基线仍为 C# 15 和 .NET 11。使用同版工具和契约，重新编译插件及注入点扩展。原有匿名 `[Slice]` 继续生效。引用只在当前处理器上解析，每段声明都应有选择器引用。
 - 计划从格式 13 升至 14。旧计划返回 `AM160`。保留历史文件，用当前工具在已验证的原始输入上重新创建基线。插件配置、清单与 Refmap 仍为格式 1。
 - 自定义 `InjectionPoint` 每个目标接收一次去重后的并集。`Instructions` 相邻项可能跨过未纳入的区间。依赖连续指令的扩展请查看 `context.Slices`。普通 `At.Return`、`At.Tail` 可选择单段，`Head`、构造回调和整体包装不接受切片。
-- 复测见 [专项测试](../tests/Astra.Mixin.Tests/NamedSliceChecks.cs)、[录音室集成脚本](../eng/check_studio.py) 和 [本地包验证](../eng/check_packages.py)。原生运行环境为 Linux x64。Windows x64 和 macOS ARM64 只做交叉发布检查。
+- 复测见 [专项测试](../tests/Astra.Mixin.Tests/NamedSliceChecks.cs)、[录音室集成脚本](../eng/Commands/CheckStudio.cs) 和 [本地包验证](../eng/Commands/CheckPackages.cs)。原生运行环境为 Linux x64。Windows x64 和 macOS ARM64 只做交叉发布检查。

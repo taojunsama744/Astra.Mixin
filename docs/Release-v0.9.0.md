@@ -74,7 +74,7 @@ python3 eng/check_climb.py
 dotnet run --project tests/Astra.Mixin.Tests -c Release --no-build -- --stress
 ```
 
-[集成检查](../eng/check_climb.py) 可加 `--bundle` 直接运行随包二进制，加 `--verifier` 指向本地 ILVerify。[组合测试源码](../tests/Astra.Mixin.Tests/DeepChecks.cs) 包含构造器重载、递归、虚方法分派、异常过滤器、数组类型推断、并发和冲突案例。
+[集成检查](../eng/Commands/CheckClimb.cs) 可加 `--bundle` 直接运行随包二进制，加 `--verifier` 指向本地 ILVerify。[组合测试源码](../tests/Astra.Mixin.Tests/DeepChecks.cs) 包含构造器重载、递归、虚方法分派、异常过滤器、数组类型推断、并发和冲突案例。
 
 - 在 Linux x64、.NET SDK 11.0.101、运行时 11.0.1 上实测。Debug 和 Release 各通过 603 项测试，较 0.8.0 新增 83 项。两种构建均为零警告、零错误。
 - 反序声明 100 层 `WrapMethod`，按 `Order` 排好后并发执行 1,000 次，每层都检查输入。另一个组合测试并行执行 10,000 次，对每次调用分别检查数组存值与方法返回值。

@@ -35,7 +35,7 @@
 4. 成功完成规划和可写性检查后，插件可在 `OnPlanReady` 复核选中项。失败路径仍会尝试按逆序释放全部受管扩展实例。若清理也失败，`Weave` 保留先发生的异常，`Audit` 会同时列出两种错误。执行前的这些步骤均不需要加载宿主代码。
 5. [EnvironmentValidation](../src/Astra.Mixin.Weaver/EnvironmentValidation.cs) 检查计划的扩展来源、标记排序、宿主端约束、投票长度与顺序、选中项、目标绑定及清单的一致性。保存的决定不会重新调用扩展。审计基线时仍会独立规划当前输入。
 
-[专项测试](../tests/Astra.Mixin.Tests/EnvironmentChecks.cs) 使用四个并发工作线程执行 24 次请求，覆盖首个拒绝、依赖映射、清理错误和记录不一致。[Beacon 集成脚本](../eng/check_beacon.py) 检查命令行与报告、不同路径的相同策略、升级复核和无策略程序集的独立导出。
+[专项测试](../tests/Astra.Mixin.Tests/EnvironmentChecks.cs) 使用四个并发工作线程执行 24 次请求，覆盖首个拒绝、依赖映射、清理错误和记录不一致。[Beacon 集成脚本](../eng/Commands/CheckBeacon.cs) 检查命令行与报告、不同路径的相同策略、升级复核和无策略程序集的独立导出。
 
 ### 一个 Mixin 绑定多个类
 
@@ -43,7 +43,7 @@
 2. [MappedSelectors](../src/Astra.Mixin.Weaver/MappedSelectors.cs) 为不同目标保存各自的选择器副本。两个类里的同名方法或字段可以分别改名。带显式声明类的内部操作和桥接仍按声明类解析。
 3. [BridgeGenerator](../src/Astra.Mixin.Generator/BridgeGenerator.cs) 为静态访问生成 CLR 所需的额外首参数。规划时 [HostReferences](../src/Astra.Mixin.Weaver/HostReferences.cs) 跟踪补丁入口及直接调用的辅助方法，检查实际宿主。这一步无法覆盖反射、动态生成或独立使用的所有调用。
 4. [Emitter](../src/Astra.Mixin.Weaver/Emitter.cs) 向回调载体传入 ID 和位置。赋值取消是出口回调的可选策略，普通对象与栈上回调遵守相同规则。计划比较同时检查 `CallbackId` 和 `CancelOnSet`。
-5. [Twin 集成检查](../eng/check_twin.py) 验证两类共享接口、逐类计数、方法缺席和独立导出。[多目标测试](../tests/Astra.Mixin.Tests/MultiTargetChecks.cs) 覆盖跨程序集、合并、构造链、接口和计划一致性。[Refmap 测试](../tests/Astra.Mixin.Tests/RefmapChecks.cs) 验证运行时改名及只读字段升级。
+5. [Twin 集成检查](../eng/Commands/CheckTwin.cs) 验证两类共享接口、逐类计数、方法缺席和独立导出。[多目标测试](../tests/Astra.Mixin.Tests/MultiTargetChecks.cs) 覆盖跨程序集、合并、构造链、接口和计划一致性。[Refmap 测试](../tests/Astra.Mixin.Tests/RefmapChecks.cs) 验证运行时改名及只读字段升级。
 
 ### 命名切片
 
@@ -53,7 +53,7 @@
 
 [SelectionReport](../src/Astra.Mixin.Weaver/SelectionPlan.cs) 保存每个选择器过滤后的候选。`PlanSnapshot` 核对摘要、边界、候选的顺序和范围、并集数量、最终偏移以及多目标的声明一致性。不同切片不合成跨越中间空白的单个范围。`PlanComparison` 检查切片变化，`AM303` 可独立于实际位置移动 `AM164` 出现。
 
-[命名切片测试](../tests/Astra.Mixin.Tests/NamedSliceChecks.cs) 覆盖多段选择、重叠、缺席、全局序号、自定义扩展、赋值位置与无效计划。[Refmap 测试](../tests/Astra.Mixin.Tests/RefmapChecks.cs) 验证边界和选择器绑定改名后的成员。[录音室集成测试](../eng/check_studio.py) 覆盖 CLI 计划、HTML 报告、复核、拒绝执行和独立导出。
+[命名切片测试](../tests/Astra.Mixin.Tests/NamedSliceChecks.cs) 覆盖多段选择、重叠、缺席、全局序号、自定义扩展、赋值位置与无效计划。[Refmap 测试](../tests/Astra.Mixin.Tests/RefmapChecks.cs) 验证边界和选择器绑定改名后的成员。[录音室集成测试](../eng/Commands/CheckStudio.cs) 覆盖 CLI 计划、HTML 报告、复核、拒绝执行和独立导出。
 
 ### 名称映射与环境选择
 
@@ -63,7 +63,7 @@
 
 规划、运行与导出使用相同的转换结果，输入文件保持原样。映射摘要包含插件程序集简单名、环境和规范化后的签名对。原始 JSON 的空白、成员顺序和文件位置不影响摘要。`AM162` 检查原插件字节，`AM296` 单独记录映射变化。计划校验将映射条目、环境、摘要和插件输出哈希关联起来。哈希用于发现变化，不能证明文件的来源可信。
 
-[映射回归测试](../tests/Astra.Mixin.Tests/RefmapChecks.cs) 动态编译互不依赖的开发版和部署版，验证选择器、私有成员、访问器、直接调用及格式错误。[车站集成验证](../eng/check_station.py) 使用同一份插件走完生成、导出、升级、复核和独立运行流程。[包验证](../eng/check_packages.py) 从本地源引入契约包，检查独立消费项目能生成映射并报告无效输入。
+[映射回归测试](../tests/Astra.Mixin.Tests/RefmapChecks.cs) 动态编译互不依赖的开发版和部署版，验证选择器、私有成员、访问器、直接调用及格式错误。[车站集成验证](../eng/Commands/CheckStation.cs) 使用同一份插件走完生成、导出、升级、复核和独立运行流程。[包验证](../eng/Commands/CheckPackages.cs) 从本地源引入契约包，检查独立消费项目能生成映射并报告无效输入。
 
 ### 局部变量、常量和重定向
 
@@ -75,7 +75,7 @@
 
 [RedirectChecks](../src/Astra.Mixin.Weaver/RedirectChecks.cs) 检查字段与数组签名。字段访问保留接收者空检查。实例写入先暂存已求值的右侧值，检查接收者后重新压栈。静态字段所属类型有类型初始化器时，通过 `RuntimeHelpers.RunClassConstructor` 保留初始化时机。数组重定向沿用下文的来源分析和下标检查。替代处理器接管实际操作，原始写入不会再执行一次。
 
-[操作测试](../tests/Astra.Mixin.Tests/TypedOperationChecks.cs) 覆盖循环、切片、读写阶段、无效选择器、正负零、同址冲突和异常行为。[集成测试](../eng/check_roastery.py) 对照四种插件组合、计划、原始 IL、独立导出、[正常审计](Audit-v1.0.0-preview.1-Roastery.html) 及 [冲突审计](Audit-v1.0.0-preview.1-RoasteryConflict.html)。
+[操作测试](../tests/Astra.Mixin.Tests/TypedOperationChecks.cs) 覆盖循环、切片、读写阶段、无效选择器、正负零、同址冲突和异常行为。[集成测试](../eng/Commands/CheckRoastery.cs) 对照四种插件组合、计划、原始 IL、独立导出、[正常审计](Audit-v1.0.0-preview.1-Roastery.html) 及 [冲突审计](Audit-v1.0.0-preview.1-RoasteryConflict.html)。
 
 ### 内置注入点与多点选择
 
@@ -85,7 +85,7 @@
 4. [SiteEmitter](../src/Astra.Mixin.Weaver/SiteEmitter.cs) 保留原始指令对象作为替换序列起点。分支判断前的回调只消费自己加载的参数。常量依次执行前置观察、加载、变换、后置观察。写入依次执行槽位变换、`stloc` 和赋值后观察。
 5. [Emitter](../src/Astra.Mixin.Weaver/Emitter.cs) 根据原始 `ret` 选择适用的返回处理器，保留优先级、声明顺序、返回值和取消语义。未选中的独立出口无需改写。`Tail` 与普通 `Return` 同时生效时各自只执行一次。
 
-[Signal 集成检查](../eng/check_advanced.py) 比较 `locals`、`plan`、`audit`、`run` 和独立导出，专门验证命中偏移相同而条件变化时的 `AM198`。见 [测试代码](../tests/Astra.Mixin.Tests/AdvancedPointChecks.cs) 和 [报告](Audit-v1.0.0-preview.1-Signal.html)。
+[Signal 集成检查](../eng/Commands/CheckAdvanced.cs) 比较 `locals`、`plan`、`audit`、`run` 和独立导出，专门验证命中偏移相同而条件变化时的 `AM198`。见 [测试代码](../tests/Astra.Mixin.Tests/AdvancedPointChecks.cs) 和 [报告](Audit-v1.0.0-preview.1-Signal.html)。
 
 ### 注入点扩展
 
@@ -97,7 +97,7 @@
 4. 签名、前缀、创建类型、局部变量确定赋值与独占冲突检查继续在框架里执行。扩展不接收 Cecil 对象。`At.Custom` 观察器复用 `SiteEmitter`，进入既有的 Before 或 After 阶段，不改变原始指令的跳转目标。入口与返回回调保留原有执行和取消规则。
 5. [PointLoader](../src/Astra.Mixin.Cli/PointLoader.cs) 按显式路径与类型名加载受信任的 CLI 扩展。每个提供程序集路径占用一个可卸载上下文，依赖优先使用提供程序集的解析器，共享 `Astra.Mixin` 契约。检查含 `--point` 的命令会执行指定扩展。上下文、只读视图与枚举上限均不提供安全隔离，也不保证第三方逻辑终止。
 
-[自动化测试](../tests/Astra.Mixin.Tests/InjectionPointChecks.cs) 覆盖调用、对象创建、字段、捕获、常量、切片、顺序、可选缺席、异常和并发请求。[命令行测试](../eng/check_points.py) 验证未注册的失败路径、基线复核和移走扩展后的导出结果。[包测试](../eng/check_packages.py) 重新编译查找器与规则，再把商品换到第一行，验证匹配结果与位置变化报告。
+[自动化测试](../tests/Astra.Mixin.Tests/InjectionPointChecks.cs) 覆盖调用、对象创建、字段、捕获、常量、切片、顺序、可选缺席、异常和并发请求。[命令行测试](../eng/Commands/CheckPoints.cs) 验证未注册的失败路径、基线复核和移走扩展后的导出结果。[包测试](../eng/Commands/CheckPackages.cs) 重新编译查找器与规则，再把商品换到第一行，验证匹配结果与位置变化报告。
 
 ### 配置解析与调度
 
@@ -109,13 +109,13 @@
 4. 只为生效的入口建立程序集图。规划前对照 DLL 内全部 Mixin ID，再跳过未选中的类。仍按原规则检查整份入口的程序集引用。若静态引用指向未启用的入口，返回 `AM246`。运行时还会拦截该上下文中通过简单名解析这些入口的请求。插件可自行使用其他加载方式，因此只处理受信任的程序集。
 5. 同一处理阶段先比较 `Priority` 和 `Order`，再比较插件名次、Mixin ID 与签名。字段初始化先比较 `Priority`，再比较插件名次和 Mixin ID。直接指定 DLL 的请求跳过插件名次。结果不改变 CLR 的按需加载语义。
 
-结构检查成功后，审计先汇集各个 `AM242`、`AM243` 和每个循环分量的一条 `AM244`。多个规则有相同未启用原因时只列一次，保留前五种原因。若存在这些错误，不读取宿主或插件 DLL，不交付局部顺序，不比较基线。每个分量可能还有其他环，修复后请重新审计。可用 [Market 专项](../eng/check_conflicts.py) 的 `--scale` 选项复测 4,096 份清单的错误和恢复。该项独立于真实程序集的规模测试。
+结构检查成功后，审计先汇集各个 `AM242`、`AM243` 和每个循环分量的一条 `AM244`。多个规则有相同未启用原因时只列一次，保留前五种原因。若存在这些错误，不读取宿主或插件 DLL，不交付局部顺序，不比较基线。每个分量可能还有其他环，修复后请重新审计。可用 [Market 专项](../eng/Commands/CheckConflicts.cs) 的 `--scale` 选项复测 4,096 份清单的错误和恢复。该项独立于真实程序集的规模测试。
 
 [ConflictImpact](../src/Astra.Mixin.Cli/ConflictImpact.cs) 从独占声明的程序集和 Mixin ID 反查生效规则。仅沿 `requires` 的反向边遍历，去重后按序列出消费者。`optional`、`before` 和 `after` 可以影响加载顺序，但不直接表明另一个插件必须存在。该汇总用于排查影响，最终运行条件仍由解析器和程序集检查决定。
 
 [PlanSnapshot](../src/Astra.Mixin.Weaver/PlanSnapshot.cs) 读取保存的配置时会重新推导状态和顺序，检查插件列表、实际 Mixin 绑定、回调与初始化顺序。路径和清单文本排版不会单独触发 `AM248`。清单版本、显示名、依赖、条件或加载顺序变化需要复核。JSON 配置只处理声明，未执行脚本或访问插件仓库。
 
-[专项测试](../tests/Astra.Mixin.Tests/ProfileChecks.cs) 用动态编译的入口验证顺序与执行结果。[集成测试](../eng/check_profiles.py) 验证 Pulse 的两个配置、重定位、报告和独立导出。[离线安装测试](../eng/check_packages.py) 通过打包后的 CLI 生成并编译模板，打开和关闭功能，再加入已有 Guard 插件。
+[专项测试](../tests/Astra.Mixin.Tests/ProfileChecks.cs) 用动态编译的入口验证顺序与执行结果。[集成测试](../eng/Commands/CheckProfiles.cs) 验证 Pulse 的两个配置、重定位、报告和独立导出。[离线安装测试](../eng/Commands/CheckPackages.cs) 通过打包后的 CLI 生成并编译模板，打开和关闭功能，再加入已有 Guard 插件。
 
 ### 两种回调的生命周期
 
@@ -123,7 +123,7 @@
 
 [Emitter](../src/Astra.Mixin.Weaver/Emitter.cs) 只在需要时建立相应的局部变量。每次调用 `CallbackRef` 处理器前显式清空布尔标志。`Head` 先用 `initobj` 初始化返回值，保证直接取消能得到 `default(T)`，包括原方法关闭 `initlocals` 时。`Return` 使用正常出口汇合后的结果槽。通过 `ldloca` 取得当前调用中的地址，再用值类型构造指令传入视图。整个过程无需装箱或对象池。递归和并发调用使用各自的栈帧。此特例只允许在注入回调的末尾使用，宿主的按引用和仅栈签名仍受原限制。
 
-[专项测试](../tests/Astra.Mixin.Tests/CallbackRefChecks.cs) 涵盖混用对象回调、直接变换和包装器，另检查无返回值、可空值、闭合泛型、引用类型、自定义结构体、合并成员与构造回调。[Pulse](../eng/check_pulse.py) 对照四个插件的 16 种组合。`--stress --ref` 使用与原压力测试相同的顺序和计算校验，只替换回调类型。
+[专项测试](../tests/Astra.Mixin.Tests/CallbackRefChecks.cs) 涵盖混用对象回调、直接变换和包装器，另检查无返回值、可空值、闭合泛型、引用类型、自定义结构体、合并成员与构造回调。[Pulse](../eng/Commands/CheckPulse.cs) 对照四个插件的 16 种组合。`--stress --ref` 使用与原压力测试相同的顺序和计算校验，只替换回调类型。
 
 ### 冲突归属与导出前验证
 
@@ -143,7 +143,7 @@
 
 [OperationEmitter](../src/Astra.Mixin.Weaver/OperationEmitter.cs) 最后安装 `WrapMethod`。它保留目标方法定义和虚分派入口，通过 [BodyCopy](../src/Astra.Mixin.Weaver/BodyCopy.cs) 将已织入内部操作的主体复制为同一类型上的私有方法，重映射形参、局部变量、跳转、`switch`、异常过滤器与处理区间。链尾调用私有主体，递归调用仍指向原入口。栈跟踪和反射枚举非公开成员时可能看到生成的辅助方法。包装链复用下文的强类型委托实现。
 
-[联合测试](../tests/Astra.Mixin.Tests/DeepChecks.cs) 包含 100 层整方法包装、嵌套操作、异常和签名检查。[Climb 集成检查](../eng/check_climb.py) 使用两个独立插件 DLL，核对四种组合、参数传递、短路、清单与独立导出。见 [正常组合](Audit-v1.0.0-preview.1-Climb.html) 和 [移除插件后的差异](Audit-v1.0.0-preview.1-ClimbChange.html)。
+[联合测试](../tests/Astra.Mixin.Tests/DeepChecks.cs) 包含 100 层整方法包装、嵌套操作、异常和签名检查。[Climb 集成检查](../eng/Commands/CheckClimb.cs) 使用两个独立插件 DLL，核对四种组合、参数传递、短路、清单与独立导出。见 [正常组合](Audit-v1.0.0-preview.1-Climb.html) 和 [移除插件后的差异](Audit-v1.0.0-preview.1-ClimbChange.html)。
 
 ### 捕获局部变量与修改实参
 
@@ -153,7 +153,7 @@
 4. [SiteEmitter](../src/Astra.Mixin.Weaver/SiteEmitter.cs) 在原位置倒序暂存调用实参，保留原接收者和下层表达式。`ModifyArg` 和 `ModifyArgs` 使用同一组临时槽。后者按声明顺序 `ldloca`，随后为每个捕获项 `ldloc`，调用公开静态处理器。没有 `object[]`、装箱或运行时反射分派。正常完成后重新装载最终值，进入包装链或调用。`Return` 在共同尾部读取原槽位，独立于入口的形参快照。
 5. 计划中的 `CapturedLocals` 和 `ModifiedArguments` 记录有序类型。每个目标的 `CaptureStores` 去重记录所有捕获槽的写入及其前面最多三条指令。位置固定、公式变化也能生成可读的 `AM165` 复核报告。若只有指令窗口以外的方法体变化，捕获方法仍提示核对赋值路径。该窗口帮助定位，并不完整还原表达式。
 
-[联合测试](../tests/Astra.Mixin.Tests/CaptureChecks.cs) 验证循环、分支、异常、成员合并、九步调度和批量修改的并发行为。[PrintLab 集成检查](../eng/check_capture.py) 用同一插件复现 [可运行、需复核及阻断三种结果](Release-v0.8.0.md)。
+[联合测试](../tests/Astra.Mixin.Tests/CaptureChecks.cs) 验证循环、分支、异常、成员合并、九步调度和批量修改的并发行为。[PrintLab 集成检查](../eng/Commands/CheckCapture.cs) 用同一插件复现 [可运行、需复核及阻断三种结果](Release-v0.8.0.md)。
 
 ### 注入组和多目标选择
 
@@ -163,7 +163,7 @@
 4. 每个有效选择器生成一条 `SelectionReport`，包括缺席的方法和空的指令选择。只有实际选中位置的声明才进入 `Hooks`。`GroupReport` 按插件、Mixin ID、目标程序集、目标类型和区分大小写的组名统计成功绑定数。跳过的处理器不进入指令冲突检查，也不参与生成回调。只有回调的合并模板全部跳过时不改变宿主布局。若部分处理器被跳过，其他合并成员不得直接引用它们。
 5. [PlanSnapshot](../src/Astra.Mixin.Weaver/PlanSnapshot.cs) 交叉检查选择记录、组计数、实际回调和原始指令指纹。一个处理器可以绑定多个方法，回调身份包含目标程序集与完整方法签名。基线对照按选择器分别记录命中、跳过、约束或组成员变化。即便组仍满足同一上下限，切换实际目标也要求复核。
 
-[集成测试](../eng/check_selections.py) 让同一插件二进制处理四个签名组合，覆盖 `Ready`、`Blocked` 和 `Review`。见 [API 规则](API.md#注入组与多目标) 以及 [计价示例](Release-v0.7.0.md)。
+[集成测试](../eng/Commands/CheckSelections.cs) 让同一插件二进制处理四个签名组合，覆盖 `Ready`、`Blocked` 和 `Review`。见 [API 规则](API.md#注入组与多目标) 以及 [计价示例](Release-v0.7.0.md)。
 
 ### 成员合并的实现
 
@@ -173,9 +173,9 @@
 4. 所有目标、位置、冲突及可写性检查通过后，[MemberEmitter](../src/Astra.Mixin.Weaver/MemberEmitter.cs) 先创建私有字段和方法签名，再复制指令。通过源定义到目标定义的映射重绑定字段与方法。来自其他程序集的基类成员通过宿主模块导入引用，保留原始调用指令，基类 DLL 无需写入。先建指令对象，再重建参数、局部变量、分支、`switch` 和异常边界。复制后的实例方法由真实宿主对象作为 `this` 调用。带初始值的字段按下文的构造链规则写入。
 5. 普通处理器和合并处理器共用同一套排序规则。只有调用目标发生变化。`HookReport` 保留插件中的处理器名，`MemberReport` 记录从声明到目标的对应关系。生成的私有成员不加入本次选择范围。
 
-成员合并会改变类型的私有布局。发布前应检查依赖私有反射、二进制序列化和自定义存档逻辑的代码。独立示例见 [Ledger](../samples/Ledger/App/Program.cs)。[集成测试](../eng/check_members.py) 对照整份计划、运行两种插件组合以及单独加载、验证导出并模拟只改变私有方法体的升级。
+成员合并会改变类型的私有布局。发布前应检查依赖私有反射、二进制序列化和自定义存档逻辑的代码。独立示例见 [Ledger](../samples/Ledger/App/Program.cs)。[集成测试](../eng/Commands/CheckMembers.cs) 对照整份计划、运行两种插件组合以及单独加载、验证导出并模拟只改变私有方法体的升级。
 
-[Library 集成检查](../eng/check_library.py) 交换两个独立插件的加载顺序，逐字比较两份计划，检查接口索引器以及两个私有计数器。随后只替换基类程序集，核对 [两处绑定变动](Audit-v1.0.0-preview.1-LibraryAlias.html) 和 `AM176`。当插件目录仍携带旧版同名依赖时，`AM152` 会先报告输入冲突。详见 [成员解析回归测试](../tests/Astra.Mixin.Tests/MemberResolutionChecks.cs)。
+[Library 集成检查](../eng/Commands/CheckLibrary.cs) 交换两个独立插件的加载顺序，逐字比较两份计划，检查接口索引器以及两个私有计数器。随后只替换基类程序集，核对 [两处绑定变动](Audit-v1.0.0-preview.1-LibraryAlias.html) 和 `AM176`。当插件目录仍携带旧版同名依赖时，`AM152` 会先报告输入冲突。详见 [成员解析回归测试](../tests/Astra.Mixin.Tests/MemberResolutionChecks.cs)。
 
 ### 字段初始化的安全边界
 
@@ -185,7 +185,7 @@
 
 静态初始化和静态回调为同一个宿主类型共享一份 `.cctor`。缺失时先在计划内建立只有 `ret` 的定义，整批校验通过后再加入类型。仅当涉及静态初始化代码或静态构造回调时才清除 `BeforeFieldInit`。实例和静态回调都复用普通返回回调的参数快照、正常出口和异常边界处理。原始构造器与初始化模板的指纹在改写前采集。
 
-[Notebook 集成测试](../eng/check_lifecycle.py) 保持两个构造签名不变，把委托给其他重载的构造器改为直接调用基类。`audit` 报告 `AM193`，带基线的 `run` 和 `weave` 返回 3。无基线时可验证新链路的实际行为。字段写入顺序和构造回调约束见 [API 手册](API.md#字段初始化与构造回调)。
+[Notebook 集成测试](../eng/Commands/CheckLifecycle.cs) 保持两个构造签名不变，把委托给其他重载的构造器改为直接调用基类。`audit` 报告 `AM193`，带基线的 `run` 和 `weave` 返回 3。无基线时可验证新链路的实际行为。字段写入顺序和构造回调约束见 [API 手册](API.md#字段初始化与构造回调)。
 
 ### 接口与独占替换
 
@@ -209,7 +209,7 @@
 2. [GenericProjection](../src/Astra.Mixin.Weaver/GenericProjection.cs) 在一个计划内，按原始方法和两组实参复用一份具体方法体。[BodyCopy](../src/Astra.Mixin.Weaver/BodyCopy.cs) 重建局部变量、跳转和异常边界，保留源指令偏移。所有同一组合的处理器共用排序、冲突检查及指纹。未实际命中的可选规则不发布辅助方法。
 3. 通过整批检查后，原入口依次比较类和方法的运行时类型，命中时调用私有辅助方法。所有比较失败后执行原始首指令。原来跳回首指令的分支保持原指向。原始方法内部的递归调用会重新检查实参。闭合引用类的辅助方法显式接收对象，避免把 `Box<!0>` 当作 `Box<int>` 写入 IL。
 4. 每个组合增加一份方法体，入口检查数量随组合数增长。匹配路径上，泛型参数与具体值类型之间的转换可能引入装箱。回调基准只测量原工作负载，不能据此推断泛型路径的分配或时延。
-5. [专项测试](../tests/Astra.Mixin.Tests/GenericChecks.cs) 同时覆盖多组实参、多线程调用、重入、约束、快照和失败场景。[集成检查](../eng/check_generic.py) 验证命令行输出、HTML 转义、宿主升级、失败无残留及独立导出。RC3 可直接对照格式 17 的基线。
+5. [专项测试](../tests/Astra.Mixin.Tests/GenericChecks.cs) 同时覆盖多组实参、多线程调用、重入、约束、快照和失败场景。[集成检查](../eng/Commands/CheckGeneric.cs) 验证命令行输出、HTML 转义、宿主升级、失败无残留及独立导出。RC3 可直接对照格式 17 的基线。
 
 ### 编译期与织入期怎样核对
 
@@ -221,7 +221,7 @@
 
 ## 错误定位
 
-用 `explain ASA004` 查看编译期修复建议。`explain AM120` 保留编译期关联查询，`explain AM120 --weaver` 直接查询 AM 条目。没有关联时，`explain AM134` 也能直接给出处理建议。`explain --weaver --json` 导出整张 AM 表。[入门检查](../eng/check_onboarding.py) 对照实际代码、CLI 和下表的编号，验证无效参数不会误写文件。加上 `--prerelease` 还会构建真实的临时预发布包并执行生成的示例。
+用 `explain ASA004` 查看编译期修复建议。`explain AM120` 保留编译期关联查询，`explain AM120 --weaver` 直接查询 AM 条目。没有关联时，`explain AM134` 也能直接给出处理建议。`explain --weaver --json` 导出整张 AM 表。[入门检查](../eng/Commands/CheckOnboarding.cs) 对照实际代码、CLI 和下表的编号，验证无效参数不会误写文件。加上 `--prerelease` 还会构建真实的临时预发布包并执行生成的示例。
 
 | 编号 | 优先检查 |
 |---|---|
@@ -411,7 +411,7 @@ CLI 创建模板、解析配置、提取映射、计划和导出成功返回 0�
 
 ### 对照严格导出前后的 ILVerify 诊断
 
-源码树中的 `python3 eng/compare_il.py 原始.log 待导出.log --json` 比较两组同名程序集的完整英文验证输出。请保留全部标准输出和错误输出，使用相同版本、引用和参数。脚本保留重复诊断的次数，拒绝缺失汇总、统计不完整及程序集集合变化。待导出日志仍有任何错误时返回 2，诊断全部与原件一致也一样。它不修改 `weave --verify-il` 的行为。用 `python3 eng/test_compare_il.py` 运行工具测试。详见[Serilog 案例与日志解释](PluginLab-v1.0.0-preview.1.md)。
+源码树中的 `dotnet run --project eng -c Release -- compare-il 原始.log 待导出.log --json` 比较两组同名程序集的完整英文验证输出。请保留全部标准输出和错误输出，使用相同版本、引用和参数。脚本保留重复诊断的次数，拒绝缺失汇总、统计不完整及程序集集合变化。待导出日志仍有任何错误时返回 2，诊断全部与原件一致也一样。它不修改 `weave --verify-il` 的行为。用 `dotnet run --project eng -c Release -- test-compare-il` 运行工具测试。详见[Serilog 案例与日志解释](PluginLab-v1.0.0-preview.1.md)。
 
 ### 保存计划与定位变化
 
@@ -419,13 +419,13 @@ CLI 创建模板、解析配置、提取映射、计划和导出成功返回 0�
 
 ### 预览版契约检查
 
-[报告序列化](../src/Astra.Mixin.Weaver/ReportJson.cs) 的设置由织入器和 CLI 共用。`schema plan`、`schema audit`、`schema resolve` 由当前程序集元数据导出，审计的 `Status` 等固定输出列必须存在。手写配置、清单及两种映射的 Schema 内嵌于工具中。[契约测试](../eng/check_contracts.py) 比较导出内容和已评审的七份 JSON 文件，再验证真实输入和输出。输入 Schema 负责结构，跨文件依赖、范围冲突、重复 JSON 键和准确目标绑定仍由框架检查。
+[报告序列化](../src/Astra.Mixin.Weaver/ReportJson.cs) 的设置由织入器和 CLI 共用。`schema plan`、`schema audit`、`schema resolve` 由当前程序集元数据导出，审计的 `Status` 等固定输出列必须存在。手写配置、清单及两种映射的 Schema 内嵌于工具中。[契约测试](../eng/Commands/CheckContracts.cs) 比较导出内容和已评审的七份 JSON 文件，再验证真实输入和输出。输入 Schema 负责结构，跨文件依赖、范围冲突、重复 JSON 键和准确目标绑定仍由框架检查。
 
 [计划读取](../src/Astra.Mixin.Weaver/SingleEnumNameConverter.cs) 对非标志枚举只允许单个名称，保留单个名称的大小写和首尾空白兼容。旧的标准转换器会把多个名称按位组合，甚至将 `Head, Return` 当作 `Return`。非法值现在由 `AM160` 给出 JSON 路径。这个限制仅用于读取基线，合法计划的序列化和注入调度保持原样。
 
-[交付包检查](../eng/check_public_api.py) 先比较三个库包、工具包与 CLI 发布目录中的核心 DLL 及公开签名文档，再用独立的本地 NuGet 源编译只引用 Runtime 的项目。它对最终解析出的三个库执行和源码测试相同的 Roslyn 签名检查。`--bundle` 切换到解压后的发行文件。`check_previous.py --packages` 另用 SDK ApiCompat 比较历史库，并回放旧插件、计划与输出。
+[交付包检查](../eng/Commands/CheckPublicApi.cs) 先比较三个库包、工具包与 CLI 发布目录中的核心 DLL 及公开签名文档，再用独立的本地 NuGet 源编译只引用 Runtime 的项目。它对最终解析出的三个库执行和源码测试相同的 Roslyn 签名检查。`--bundle` 切换到解压后的发行文件。`check-previous --packages` 另用 SDK ApiCompat 比较历史库，并回放旧插件、计划与输出。
 
-[跨平台流程](../.github/workflows/verify.yml) 先在三个系统独立构建和测试。第二轮统一下载 Linux 生成的 ZIP，在各系统检查文件总表、运行架构、离线工具安装、模板、基线、运行与导出，再合并[平台结果](../eng/check_portable.py)。详见[验收条件](Compatibility.md#同一份发行包的原生验证)。
+[跨平台流程](../.github/workflows/verify.yml) 先在三个系统独立构建和测试。第二轮统一下载 Linux 生成的 ZIP，在各系统检查文件总表、运行架构、离线工具安装、模板、基线、运行与导出，再合并[平台结果](../eng/Commands/CheckPortable.cs)。详见[验收条件](Compatibility.md#同一份发行包的原生验证)。
 
 ### 开发期版本策略
 
@@ -480,35 +480,35 @@ dotnet run --project tests/Astra.Mixin.Tests -c Release --no-build -- --stress
 dotnet run --project tests/Astra.Mixin.Tests -c Release --no-build -- --stress-bench
 dotnet run --project tests/Astra.Mixin.Tests -c Release --no-build -- --stress-bench --wrap
 dotnet pack Astra.Mixin.slnx -c Release --no-build -o artifacts/packages
-python3 eng/check_onboarding.py --prerelease
+dotnet run --project eng -c Release -- check-onboarding --prerelease
 dotnet run --project tests/Astra.Mixin.Tests -c Release --no-build -- --stress --ref
-python3 eng/check_callbacks.py
-python3 eng/check_callbacks.py --wrap
+dotnet run --project eng -c Release -- check-callbacks
+dotnet run --project eng -c Release -- check-callbacks --wrap
 dotnet tests/Astra.Mixin.Tests/bin/Release/net11.0/Astra.Mixin.Tests.dll --diagnostics
-python3 eng/check_workshop.py
-python3 eng/check_fixes.py --format
-python3 eng/check_generic.py
-python3 eng/check_beacon.py
-python3 eng/check_twin.py
-python3 eng/check_studio.py
-python3 eng/check_station.py
-python3 eng/check_roastery.py
-python3 eng/check_advanced.py
-python3 eng/check_points.py
-python3 eng/check_profiles.py
-python3 eng/check_pulse.py
-python3 eng/check_market.py
-python3 eng/check_bakery.py
-python3 eng/check_parcel.py
-python3 eng/check_members.py
-python3 eng/check_library.py
-python3 eng/check_extensions.py
-python3 eng/check_lifecycle.py
-python3 eng/check_climb.py
-python3 eng/check_capture.py
-python3 eng/check_selections.py
-python3 eng/check_audit.py
-python3 eng/check_packages.py
+dotnet run --project eng -c Release -- check-workshop
+dotnet run --project eng -c Release -- check-fixes --format
+dotnet run --project eng -c Release -- check-generic
+dotnet run --project eng -c Release -- check-beacon
+dotnet run --project eng -c Release -- check-twin
+dotnet run --project eng -c Release -- check-studio
+dotnet run --project eng -c Release -- check-station
+dotnet run --project eng -c Release -- check-roastery
+dotnet run --project eng -c Release -- check-advanced
+dotnet run --project eng -c Release -- check-points
+dotnet run --project eng -c Release -- check-profiles
+dotnet run --project eng -c Release -- check-pulse
+dotnet run --project eng -c Release -- check-market
+dotnet run --project eng -c Release -- check-bakery
+dotnet run --project eng -c Release -- check-parcel
+dotnet run --project eng -c Release -- check-members
+dotnet run --project eng -c Release -- check-library
+dotnet run --project eng -c Release -- check-extensions
+dotnet run --project eng -c Release -- check-lifecycle
+dotnet run --project eng -c Release -- check-climb
+dotnet run --project eng -c Release -- check-capture
+dotnet run --project eng -c Release -- check-selections
+dotnet run --project eng -c Release -- check-audit
+dotnet run --project eng -c Release -- check-packages
 ```
 
 测试覆盖原始文件完整性、取消、顺序、参数变更、返回值、重载、分支、递归、异常与 finally、程序集隔离、重复织入、生成器、编译期诊断和指令匹配。额外的打包验证在临时 NuGet 缓存中验证 CLI、契约、Weaver 与 Runtime 包，执行正确与错误的插件编译、命令行运行、导出及失败恢复。
@@ -541,7 +541,7 @@ python3 eng/check_packages.py
 
 每种路径的 `startupMs` 从织入开始，包含新会话加载、委托绑定和首次执行。先预热两轮，再取九轮中位数，不含启动进程和编译插件。热调用另开会话，预热四轮，测九轮，每轮一百万次并检查结果总和。`ns` 和 `bytes` 是每次调用的中位耗时与当前线程托管分配。JSON 顶层 `allocatedBytes` 只描述独立大宿主的加载实验。
 
-JIT 可以消除空处理器的开销。不要把空回调的 0 B 推广到有实际逻辑的回调。对比禁止内联的两行，再测自己的处理器。包装深度实验只用一个插件，每层仅转发一次。要测多个独立插件共同修改一次调用，使用 `python eng/check_callbacks.py --wrap`。
+JIT 可以消除空处理器的开销。不要把空回调的 0 B 推广到有实际逻辑的回调。对比禁止内联的两行，再测自己的处理器。包装深度实验只用一个插件，每层仅转发一次。要测多个独立插件共同修改一次调用，使用 `dotnet run --project eng -c Release -- check-callbacks --wrap`。
 
 ### 历史微基准记录
 

@@ -67,7 +67,7 @@ dotnet cli/Astra.Mixin.Cli.dll audit demo/twin/broken/Twin.App.dll --mods demo/t
 
 这条命令预期返回 2。南店把 `Quote` 改名为 `RevisedQuote`。虽然 `Require = 0` 允许某个方法缺席，`Group` 仍要求每家店至少有一个有效绑定。北店命中 1 次，南店命中 0 次，`AM196` 会指出 `Twin.South`。这时整批导出被阻止。
 
-[正常报告](Audit-v0.16.1-Twin.html) · [改名后的报告](Audit-v0.16.1-TwinBroken.html) · [自动检查脚本](../eng/check_twin.py)
+[正常报告](Audit-v0.16.1-Twin.html) · [改名后的报告](Audit-v0.16.1-TwinBroken.html) · [自动检查脚本](../eng/Commands/CheckTwin.cs)
 
 ## 升级与验证
 

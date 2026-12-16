@@ -31,7 +31,7 @@ dotnet cli/Astra.Mixin.Cli.dll run demo/ledger/Ledger.App.dll --mods demo/ledger
 - 契约程序集版本为 `0.4.0.0`。先升级加载器和工具，再部署引用 0.4 的 Mod。旧加载器遇到更高版本的契约会返回 `AM151`。保留原始宿主文件，更换插件后从原始文件重新生成。
 - 已有普通插件可以沿用公开静态处理器。要迁移某个类时，给所有字段、辅助方法明确标记角色，把初始化表达式改为默认值或处理器中的延迟初始化。实例回调去掉 `CaptureInstance` 及显式宿主参数。仍需外部访问的帮助类和程序集应保留在部署中。
 - 不含成员合并的计划继续写入架构 1，含成员合并的计划写入架构 2。读取 0.3.0 的无版本计划时沿用保守的升级检查。0.3.1 基线可以直接对照原版输入。
-- [CLI 集成测试](../eng/check_members.py) 只把私有 `Bonus` 从 `2 * visit` 改成 `3 * visit`，保持 `Earn` 不变。对照之前保存的计划后，`audit` 报告 `AM176`，带基线的 `run` 和 `weave` 均返回 3。宿主没有运行，导出目录没有创建。
+- [CLI 集成测试](../eng/Commands/CheckMembers.cs) 只把私有 `Bonus` 从 `2 * visit` 改成 `3 * visit`，保持 `Earn` 不变。对照之前保存的计划后，`audit` 报告 `AM176`，带基线的 `run` 和 `weave` 均返回 3。宿主没有运行，导出目录没有创建。
 - 方法失配、只读字段写入和类型布局错误会阻止织入。可在 [检查结果](Audit-v0.4.0-Members.html) 查看模板声明与实际生成的成员名。其他报告展示 [合法共享](Audit-v0.4.0-Shared.html)、[局部变量来源改变](Audit-v0.4.0-Drift.html) 和 [重定向冲突](Audit-v0.4.0-Conflict.html)。
 
 ## 验证范围

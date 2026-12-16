@@ -84,4 +84,4 @@ dotnet station-out/Station.App.dll
 1. 使用同版契约、织入器、运行时和 CLI，重新编译插件和注入点提供方。保持 C# 15 与 .NET 11。此后，同一框架版本内仅宿主名称变化时，可以尝试更新外部映射。
 2. 计划格式从 12 升至 13。旧计划返回 `AM160`。保留历史计划，用 0.15.0 在已验证的原始输入上建立新基线。插件配置和清单仍为格式 1。
 3. 当前映射范围是程序集简单名不变的顶层非泛型类、普通字段和方法。插件必须能作为无签名托管 IL 写出。请自行维护名称对，核对重载和行为。反射字符串、辅助库、Java refmap、PDB 和强名称重签名不在本次转换范围内。
-4. 复测见 [车站集成脚本](../eng/check_station.py)、[映射测试](../tests/Astra.Mixin.Tests/RefmapChecks.cs) 和 [本地包验证](../eng/check_packages.py)。原生测试环境为 Linux x64。Windows x64 和 macOS ARM64 仅做交叉发布检查。
+4. 复测见 [车站集成脚本](../eng/Commands/CheckStation.cs)、[映射测试](../tests/Astra.Mixin.Tests/RefmapChecks.cs) 和 [本地包验证](../eng/Commands/CheckPackages.cs)。原生测试环境为 Linux x64。Windows x64 和 macOS ARM64 仅做交叉发布检查。

@@ -10,10 +10,10 @@
 
 ## 自动验证
 
-使用固定提交 `5942b3f566ded952aca18fe66a313515a0c3bbe2`。在上游目录用 .NET 8 SDK 执行 `dotnet build Projects/Oligopoly/Oligopoly.csproj -c Release`，保留生成的 DLL 和运行配置。再到完整 Astra 发行包根目录，用 .NET 11 SDK、Python 3 和 ILVerify 执行以下命令。替换游戏和验证器路径。
+使用固定提交 `5942b3f566ded952aca18fe66a313515a0c3bbe2`。在上游目录用 .NET 8 SDK 执行 `dotnet build Projects/Oligopoly/Oligopoly.csproj -c Release`，保留生成的 DLL 和运行配置。再到完整 Astra 发行包根目录，用 .NET 11 SDK 和 ILVerify 执行以下命令。替换游戏和验证器路径。
 
 ```powershell
-python eng/check_oligopoly.py --bundle --game "D:/games/Projects/Oligopoly/bin/Release/net8.0/Oligopoly.dll" --verifier "D:/tools/ilverify.exe" --report trade.json
+dotnet run --project eng -c Release -- check-oligopoly --bundle --game "D:/games/Projects/Oligopoly/bin/Release/net8.0/Oligopoly.dll" --verifier "D:/tools/ilverify.exe" --report trade.json
 ```
 
 源码仓库中先按根目录说明构建及打包，运行时去掉 `--bundle`。脚本仅编译 Astra 的 Mod，游戏目录保持原样。输入必须是自己信任的游戏。上游项目使用 net8.0，本例的注入与独立导出回放均使用 Astra 的 .NET 11 运行时。独立启动时显式传入 `dotnet --fx-version`，不修改游戏运行配置。

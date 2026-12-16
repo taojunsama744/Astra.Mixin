@@ -77,7 +77,7 @@ python3 eng/check_selections.py
 dotnet run --project tests/Astra.Mixin.Tests -c Release --no-build -- --stress
 ```
 
-[选择器测试](../tests/Astra.Mixin.Tests/SelectionChecks.cs) 覆盖组作用域、独立重载、多个返回点、候选与序号、跳过成员合并、签名错误、基线完整性、并发规划与编译期诊断。[集成测试](../eng/check_selections.py) 使用同一个插件验证四个宿主、HTML 报告、阻断行为及独立导出。使用 `--bundle` 可直接运行解压包的二进制，`--verifier` 可指向本机 ILVerify。
+[选择器测试](../tests/Astra.Mixin.Tests/SelectionChecks.cs) 覆盖组作用域、独立重载、多个返回点、候选与序号、跳过成员合并、签名错误、基线完整性、并发规划与编译期诊断。[集成测试](../eng/Commands/CheckSelections.cs) 使用同一个插件验证四个宿主、HTML 报告、阻断行为及独立导出。使用 `--bundle` 可直接运行解压包的二进制，`--verifier` 可指向本机 ILVerify。
 
 ### 本次实测
 

@@ -67,7 +67,7 @@ dotnet library-out/Library.App.dll
 | [仅更新基类 DLL](Audit-v0.13.0-LibraryAlias.html) | 3 | `Copies`、`Charge` 分别改为 `Available`、`Fee`。原插件仍能工作，但对照原基线会得到两条 `AM176`，需复核后才能放行。 |
 | [强制保留原名](Audit-v0.13.0-LibraryConflict.html) | 2 | 将一个插件的策略改为 `Error`，`visits` 与 `Count` 各产生一条 `AM273`。两组冲突均列出双方，不生成半成品。 |
 
-后两种场景由 [集成脚本](../eng/check_library.py) 在临时目录编译并验证。安装 .NET 11 SDK 与 Python 3 后，在解压目录运行 `python3 eng/check_library.py --bundle` 即可复现。若多个插件目录带了不同内容的同名基类 DLL，先按 `AM152` 清理部署副本，保证只加载预期的那一份依赖。
+后两种场景由 [集成脚本](../eng/Commands/CheckLibrary.cs) 在临时目录编译并验证。安装 .NET 11 SDK 与 Python 3 后，在解压目录运行 `python3 eng/check_library.py --bundle` 即可复现。若多个插件目录带了不同内容的同名基类 DLL，先按 `AM152` 清理部署副本，保证只加载预期的那一份依赖。
 
 ## 从 0.12.0 升级
 

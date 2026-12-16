@@ -187,9 +187,9 @@ dotnet run --project PriceMod/Mod.csproj -c Release -- 7
 
 生成的文件加载工程可通过 MSBuild 的 `AstraGameArguments` 属性提供默认游戏参数，例如在工程目录的 `Directory.Build.props` 中设置地图和独立存档路径。只在实际启动时传给游戏，`Check.cmd` 不带入这些参数。通用向导只负责托管程序集，OpenRA 的专用脚本还配置了平台模块、素材路径和单机选项。
 
-在完整发行包根目录可运行 `python eng/check_openra.py --bundle --game "D:/OpenRA" --report economy.json`。把路径换成本机可信的便携版目录。脚本会检查六种加载组合、原件哈希、基线审计和独立运行。输出文件必须取新名字。没有游戏文件时可用 `python eng/check_modules.py --bundle` 检查通用的文件加载流程。
+在完整发行包根目录可运行 `dotnet run --project eng -c Release -- check-openra --bundle --game "D:/OpenRA" --report economy.json`。把路径换成本机可信的便携版目录。脚本会检查六种加载组合、原件哈希、基线审计和独立运行。输出文件必须取新名字。没有游戏文件时可用 `dotnet run --project eng -c Release -- check-modules --bundle` 检查通用的文件加载流程。
 
-Windows 图形回归可用 `python eng/check_openra_client.py --kit "D:/Astra-OpenRA-Lab" --report client.json`。指定自己信任且已配齐 `Game` 和 `ClientSupport` 的开发包。会依次打开原价、折扣和恢复原价三局单机窗口。若已生成 `MyPlant` 并改为三分价，可加 `--custom-price 100`。运行时让每局自行结束。脚本读取首笔结清后的资金、订单实付和落地后的建筑状态，另外记录后续支出和截图哈希。
+Windows 图形回归可用 `dotnet run --project eng -c Release -- check-openra-client --kit "D:/Astra-OpenRA-Lab" --report client.json`。指定自己信任且已配齐 `Game` 和 `ClientSupport` 的开发包。会依次打开原价、折扣和恢复原价三局单机窗口。若已生成 `MyPlant` 并改为三分价，可加 `--custom-price 100`。运行时让每局自行结束。脚本读取首笔结清后的资金、订单实付和落地后的建筑状态，另外记录后续支出和截图哈希。
 
 发布给同一个游戏加载器时，Mod DLL 在 `bin/Release/net11.0/AstraPlugin.<你的ID>.dll`。不要把游戏 DLL 和整个编译目录一起复制到 Mods 目录。
 

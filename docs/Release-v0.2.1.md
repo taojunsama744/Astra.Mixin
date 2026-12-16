@@ -75,7 +75,7 @@ dotnet tests/Astra.Mixin.Tests/bin/Release/net11.0/Astra.Mixin.Tests.dll --stres
 
 另装 `dotnet-ilverify 11.0.1` 后，可在 `--stress` 后追加 `--verify-il ./verify-tools/ilverify`。普通测试宿主可单独使用 `--verify-il ./verify-tools/ilverify`。Windows 使用对应的 `.exe` 路径。
 
-跨版本复测需要 Python 3、.NET 11 SDK 和原始 0.2.0 压缩包。以下示例假设旧包放在当前项目的上一级目录。[对照脚本](../eng/compare_stress.py) 先校验旧包 SHA-256，再在临时目录离线构建两版，核对运行时、宿主和报告指纹，输出每个进程的中位数及汇总。性能数值不作为 CI 的通过条件。
+跨版本复测需要 Python 3、.NET 11 SDK 和原始 0.2.0 压缩包。以下示例假设旧包放在当前项目的上一级目录。[对照脚本](../eng/Commands/CompareStress.cs) 先校验旧包 SHA-256，再在临时目录离线构建两版，核对运行时、宿主和报告指纹，输出每个进程的中位数及汇总。性能数值不作为 CI 的通过条件。
 
 ```sh
 python3 eng/compare_stress.py ../Astra.Mixin-0.2.0.zip > comparison.json

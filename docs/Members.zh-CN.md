@@ -82,6 +82,6 @@ public sealed class Ledger : IQuoteHistory
 | `ASA047` / `AM342` | 在普通类上使用按值传参的泛型辅助方法。超出范围的工具方法可以放到独立公开类里。 |
 | `AM176` / `AM193` | 先核对成员绑定或初始化顺序的变化，再决定是否接受新基线。 |
 
-1.2 写计划格式 19，可读取格式 17 和 18。把旧版工具、原插件、原始游戏、已批准的计划一并保存，方便整体回退。旧加载器遇到新契约会报 `AM151`。打包后可运行 `python eng/check_expressions.py`，便携包中加 `--bundle`。脚本从本地 NuGet 包重新编译示例，交换加载顺序并验证独立导出。
+1.2 写计划格式 19，可读取格式 17 和 18。把旧版工具、原插件、原始游戏、已批准的计划一并保存，方便整体回退。旧加载器遇到新契约会报 `AM151`。打包后可运行 `dotnet run --project eng -c Release -- check-expressions`，便携包中加 `--bundle`。脚本从本地 NuGet 包重新编译示例，交换加载顺序并验证独立导出。
 
 想试真实游戏，可对照 OpenRA 的[仓库扩容](../samples/OpenRA/Capacity/Mixin.cs)和[每位玩家的仓库峰值](../samples/OpenRA/CapacityLog/Mixin.cs)。游戏文件需要自行准备。

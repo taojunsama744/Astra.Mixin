@@ -28,7 +28,7 @@
 2. 用同包 CLI 和原插件执行 `audit --baseline 原计划.json --json`。`Ready` 后再试运行。遇到 `Review` 先审阅变动，遇到 `Blocked` 先修复冲突。不要修改原 JSON 的版本号。
 3. 只有准备使用新声明时再重编 Mod。用新目录保存格式 18 的计划及验证结果。回退时退出新会话，把原工具、插件及计划作为一组恢复，重新检查和启动。
 
-[原包回放](../eng/check_previous.py) 逐项比较公开签名及受审查的扩展、诊断关联、七份 JSON 结构和原插件执行结果。[升级实验](../eng/check_upgrade_lab.py) 还验证不重编旧启动器的实际加载、变化复核、拒绝导出与撤销。
+[原包回放](../eng/Commands/CheckPrevious.cs) 逐项比较公开签名及受审查的扩展、诊断关联、七份 JSON 结构和原插件执行结果。[升级实验](../eng/Commands/CheckUpgradeLab.cs) 还验证不重编旧启动器的实际加载、变化复核、拒绝导出与撤销。
 
 ## 历史版本说明
 
@@ -119,10 +119,10 @@ dotnet cli/Astra.Mixin.Cli.dll schema manifest --out MyFirst/manifest.schema.jso
 以下示例从源码根目录运行，预先准备同一份可信的 `artifacts/Astra.Mixin-1.0.0-preview.3.zip` 及同名 `.zip.sha256`。在各自系统上只执行与其匹配的一条命令，输出目录须已存在。将三份 JSON 汇集到一个独立目录后再运行最后一条。
 
 ```sh
-python3 eng/check_portable.py --rid linux-x64 --report results/linux-x64.json
-python3 eng/check_portable.py --rid win-x64 --report results/win-x64.json
-python3 eng/check_portable.py --rid osx-arm64 --report results/osx-arm64.json
-python3 eng/check_portable.py --merge results --report platforms.json
+dotnet run --project eng -c Release -- check-portable --rid linux-x64 --report results/linux-x64.json
+dotnet run --project eng -c Release -- check-portable --rid win-x64 --report results/win-x64.json
+dotnet run --project eng -c Release -- check-portable --rid osx-arm64 --report results/osx-arm64.json
+dotnet run --project eng -c Release -- check-portable --merge results --report platforms.json
 ```
 
 截至 2026-12-14，`1.0.0-preview.3` 的验证进度如下。
@@ -133,6 +133,6 @@ python3 eng/check_portable.py --merge results --report platforms.json
 | Windows x64 | [10 项同包检查、原生启动器和 1,433 项 Release 回归通过](Native-x64-v1.0.0-preview.3.md)，0 项失败 | 已取得 |
 | macOS arm64 | 原生验证暂缓 | 待补充 |
 
-Windows 快速检查使用随包示例验证插件开发流程。完整报告按版本和发行 ZIP 的 SHA-256 记录。旧版八项结果保留在对应版本中。三平台汇总仍需各自的 `check_portable.py` 报告，且三份报告须对应同一份 ZIP。
+Windows 快速检查使用随包示例验证插件开发流程。完整报告按版本和发行 ZIP 的 SHA-256 记录。旧版八项结果保留在对应版本中。三平台汇总仍需各自的 `check-portable` 报告，且三份报告须对应同一份 ZIP。
 
 此前 Linux x64 和 Windows x64 已在 `1.0.0-preview.1` 同一份 ZIP 上通过全部八项检查，插件绑定摘要一致。Windows 还通过了原生启动器检查和 1,426 项 Release 回归。详见[双平台核验记录](Native-x64-v1.0.0-preview.1.md)。macOS arm64 仅完成交叉发布，尚缺原生报告。三平台合并仍要求三份记录齐全。公开发行前还需复核第三方插件试用结果、自有代码许可和包名归属。

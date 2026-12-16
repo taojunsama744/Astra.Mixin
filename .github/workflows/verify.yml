@@ -4,10 +4,6 @@ name: Verify Astra Mixin
 permissions:
   contents: read
 
-env:
-  # Test fixtures include non-ASCII paths, including in redirected Windows logs.
-  PYTHONUTF8: "1"
-
 jobs:
   verify:
     strategy:
@@ -33,9 +29,6 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
       - run: dotnet restore Astra.Mixin.slnx
       - run: dotnet build Astra.Mixin.slnx -c Release --no-restore
       - run: dotnet test Astra.Mixin.slnx -c Release --no-restore
@@ -46,53 +39,52 @@ jobs:
       - run: dotnet tests/Astra.Mixin.Tests/bin/Release/net11.0/Astra.Mixin.Tests.dll --stress-returns src/Astra.Mixin.Cli/bin/Release/net11.0/Astra.Mixin.Cli.dll
       - run: dotnet tests/Astra.Mixin.Tests/bin/Release/net11.0/Astra.Mixin.Tests.dll --bench --json
       - run: dotnet tests/Astra.Mixin.Tests/bin/Release/net11.0/Astra.Mixin.Tests.dll --scale --verify-il ${{ matrix.verifier }}
-      - run: python eng/check_callbacks.py
-      - run: python eng/check_workshop.py --verifier ${{ matrix.verifier }}
-      - run: python eng/check_generic.py --verifier ${{ matrix.verifier }}
-      - run: python eng/check_beacon.py --verifier ${{ matrix.verifier }}
-      - run: python eng/check_twin.py --verifier ${{ matrix.verifier }}
-      - run: python eng/check_studio.py --verifier ${{ matrix.verifier }}
-      - run: python eng/check_station.py --verifier ${{ matrix.verifier }}
-      - run: python eng/check_roastery.py --verifier ${{ matrix.verifier }}
-      - run: python eng/check_advanced.py --verifier ${{ matrix.verifier }}
-      - run: python eng/check_points.py --verifier ${{ matrix.verifier }}
-      - run: python eng/check_profiles.py --verifier ${{ matrix.verifier }}
-      - run: python eng/check_pulse.py --verifier ${{ matrix.verifier }}
-      - run: python eng/check_market.py --verifier ${{ matrix.verifier }}
-      - run: python eng/check_conflicts.py --scale --verifier ${{ matrix.verifier }}
-      - run: python eng/check_bakery.py
-      - run: python eng/check_parcel.py
-      - run: python eng/check_library.py --verifier ${{ matrix.verifier }}
-      - run: python eng/check_members.py --verifier ${{ matrix.verifier }}
-      - run: python eng/check_climb.py --verifier ${{ matrix.verifier }}
-      - run: python eng/check_capture.py --verifier ${{ matrix.verifier }}
-      - run: python eng/check_selections.py --verifier ${{ matrix.verifier }}
-      - run: python eng/check_lifecycle.py --verifier ${{ matrix.verifier }}
-      - run: python eng/check_extensions.py --verifier ${{ matrix.verifier }}
-      - run: python eng/check_audit.py --verifier ${{ matrix.verifier }}
-      - run: python eng/check_platforms.py --rid ${{ matrix.rid }} --require-native
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll check-callbacks
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll check-workshop --verifier ${{ matrix.verifier }}
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll check-generic --verifier ${{ matrix.verifier }}
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll check-beacon --verifier ${{ matrix.verifier }}
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll check-twin --verifier ${{ matrix.verifier }}
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll check-studio --verifier ${{ matrix.verifier }}
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll check-station --verifier ${{ matrix.verifier }}
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll check-roastery --verifier ${{ matrix.verifier }}
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll check-advanced --verifier ${{ matrix.verifier }}
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll check-points --verifier ${{ matrix.verifier }}
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll check-profiles --verifier ${{ matrix.verifier }}
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll check-pulse --verifier ${{ matrix.verifier }}
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll check-market --verifier ${{ matrix.verifier }}
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll check-conflicts --scale --verifier ${{ matrix.verifier }}
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll check-bakery
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll check-parcel
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll check-library --verifier ${{ matrix.verifier }}
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll check-members --verifier ${{ matrix.verifier }}
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll check-climb --verifier ${{ matrix.verifier }}
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll check-capture --verifier ${{ matrix.verifier }}
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll check-selections --verifier ${{ matrix.verifier }}
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll check-lifecycle --verifier ${{ matrix.verifier }}
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll check-extensions --verifier ${{ matrix.verifier }}
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll check-audit --verifier ${{ matrix.verifier }}
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll check-platforms --rid ${{ matrix.rid }} --require-native
       - run: dotnet pack Astra.Mixin.slnx -c Release --no-build --no-restore -o artifacts/packages
-      - run: python eng/check_public_api.py
-      - run: python eng/check_upgrade_lab.py --verifier ${{ matrix.verifier }}
-      - run: python eng/check_onboarding.py --prerelease
-      - run: python eng/check_game_mods.py
-      - run: python eng/check_modules.py --verifier ${{ matrix.verifier }}
-      - run: python eng/check_item_ids.py --verifier ${{ matrix.verifier }}
-      - run: python eng/check_expressions.py --verifier ${{ matrix.verifier }}
-      - run: python -m pip install jsonschema==4.26.0
-      - run: python eng/check_contracts.py
-      - run: python eng/test_freeze.py
-      - run: python eng/test_portable.py
-      - run: python eng/test_compare_il.py
-      - run: python eng/check_packages.py
-      - run: python eng/check_compatibility.py --sdk 11.0.101 --runtime 11.0.1 --format
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll check-public-api
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll check-upgrade-lab --verifier ${{ matrix.verifier }}
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll check-onboarding --prerelease
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll check-game-mods
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll check-modules --verifier ${{ matrix.verifier }}
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll check-item-ids --verifier ${{ matrix.verifier }}
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll check-expressions --verifier ${{ matrix.verifier }}
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll check-contracts
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll test-freeze
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll test-portable
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll test-compare-il
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll check-packages
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll check-compatibility --sdk 11.0.101 --runtime 11.0.1 --format
       - uses: actions/setup-dotnet@v4
         if: matrix.rid == 'linux-x64' || matrix.rid == 'win-x64'
         with:
           dotnet-version: '11.0.100'
-      - run: python eng/check_compatibility.py --sdk 11.0.100 --runtime 11.0.0 --format
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll check-compatibility --sdk 11.0.100 --runtime 11.0.0 --format
         if: matrix.rid == 'linux-x64' || matrix.rid == 'win-x64'
-      - run: python eng/bundle.py
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll bundle
       - uses: actions/upload-artifact@v4
         if: matrix.rid == 'linux-x64'
         with:
@@ -123,14 +115,12 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - run: dotnet build eng -c Release
       - uses: actions/download-artifact@v4
         with:
           name: portable-kit
           path: artifacts
-      - run: python eng/check_portable.py --rid ${{ matrix.rid }} --report native-${{ matrix.rid }}.json
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll check-portable --rid ${{ matrix.rid }} --report native-${{ matrix.rid }}.json
       - uses: actions/upload-artifact@v4
         with:
           name: native-${{ matrix.rid }}
@@ -142,9 +132,10 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-dotnet@v4
         with:
-          python-version: "3.12"
+          global-json-file: global.json
+      - run: dotnet build eng -c Release
       - uses: actions/download-artifact@v4
         with:
           name: portable-kit
@@ -154,7 +145,7 @@ jobs:
           pattern: native-*
           merge-multiple: true
           path: results
-      - run: python eng/check_portable.py --merge results --report platforms.json
+      - run: dotnet eng/bin/Release/net11.0/Astra.Build.dll check-portable --merge results --report platforms.json
       - uses: actions/upload-artifact@v4
         with:
           name: verified-platforms

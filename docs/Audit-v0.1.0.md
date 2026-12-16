@@ -36,7 +36,7 @@
 
 ## 3. 原版插件能否继续用
 
-[升级脚本](../eng/check_upgrade.py) 直接取出 0.1.0 归档里的 `Discount.dll` 和 `Shipping.dll`，插件全程不重编。每次只改变 Shop 宿主，用两个版本的 CLI 分别测试。
+[升级脚本](../eng/Commands/CheckUpgrade.cs) 直接取出 0.1.0 归档里的 `Discount.dll` 和 `Shipping.dll`，插件全程不重编。每次只改变 Shop 宿主，用两个版本的 CLI 分别测试。
 
 | 宿主变更 | 0.1.0 | 0.1.1 |
 |---|---|---|

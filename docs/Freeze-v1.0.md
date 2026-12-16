@@ -20,22 +20,22 @@
 
 ## 冻结如何生效
 
-1. [独立消费测试](../eng/check_public_api.py) 在新缓存中安装本地包。它逐字节核对库、CLI 和实际消费方的 DLL，再以 Roslyn 和反射读取[公开签名与程序集身份](../tests/Astra.Mixin.Tests/PublicApi.cs)。
-2. [冻结检查](../eng/check_freeze.py) 将公开签名分成三个库，另从编译出的 CLI 读取命令、版本、诊断和七份结构。逐项与独立的 RC3 指纹比对。只改 API 文档、或同时修改实现和清单，均不能自行批准变化。
+1. [独立消费测试](../eng/Commands/CheckPublicApi.cs) 在新缓存中安装本地包。它逐字节核对库、CLI 和实际消费方的 DLL，再以 Roslyn 和反射读取[公开签名与程序集身份](../tests/Astra.Mixin.Tests/PublicApi.cs)。
+2. [冻结检查](../eng/Commands/CheckFreeze.cs) 将公开签名分成三个库，另从编译出的 CLI 读取命令、版本、诊断和七份结构。逐项与独立的 RC3 指纹比对。只改 API 文档、或同时修改实现和清单，均不能自行批准变化。
 3. [默认值回归](../tests/Astra.Mixin.Tests/ReadinessChecks.cs) 保护处理器计数、选择器、取消、捕获、共享、扩展启用和旧计划读取。完整回归另外覆盖实际改值、合并、冲突和回退。
 4. 任何基准差异都先确认对既有 Mod 的影响。若确需调整，单独记录原因、迁移与回退办法，重跑真实旧插件及同包验收。冻结检查不自动改写参考指纹。
 
-已完成 Release 构建和打包后，在源码根目录运行以下命令。Windows 可使用 `python`。
+已完成 Release 构建和打包后，在源码根目录运行以下命令。
 
 ```sh
-python3 eng/check_freeze.py
-python3 eng/check_public_api.py
-python3 eng/test_freeze.py
-python3 eng/test_portable.py
+dotnet run --project eng -c Release -- check-freeze
+dotnet run --project eng -c Release -- check-public-api
+dotnet run --project eng -c Release -- test-freeze
+dotnet run --project eng -c Release -- test-portable
 dotnet test Astra.Mixin.slnx -c Release --no-restore
 ```
 
-对下一个包进行升级演练时，使用 `eng/check_previous.py 原始RC3.zip --packages` 和 `eng/check_upgrade_lab.py --previous 原始RC3.zip --verifier ILVerify路径`。第一项实际运行三个原插件，第二项更换库并恢复旧启动器字节，检查 Ready、Review、Blocked 和撤销。
+对下一个包进行升级演练时，使用 `dotnet run --project eng -c Release -- check-previous 原始RC3.zip --packages` 和 `dotnet run --project eng -c Release -- check-upgrade-lab --previous 原始RC3.zip --verifier ILVerify路径`。第一项实际运行三个原插件，第二项更换库并恢复旧启动器字节，检查 Ready、Review、Blocked 和撤销。
 
 ## 同包验收
 
@@ -45,7 +45,7 @@ dotnet test Astra.Mixin.slnx -c Release --no-restore
 | Shop 绑定摘要 | `6de90421cc7e862375a67a21d2293c1d16d6ab07e31874195f46c5bc601dc10f` |
 | 平台 | `win-x64`、`linux-x64`、`osx-arm64` |
 
-十项同包检查覆盖清单、进程身份、计划、审计、回调、导出、本地工具、首次开发、冲突恢复和公开 API。[复测入口](../eng/verify_rc3.py) 还验证启动器、原包的 1,594 项测试、IL、规模和模组向导。工作区另有 3 项新冻结回归，因此源码测试数为 1,597。Windows 和 Linux 分别在 SDK 11.0.100 / CLR 11.0.0 和 SDK 11.0.101 / CLR 11.0.1 上通过了这套冻结版回归。
+十项同包检查覆盖清单、进程身份、计划、审计、回调、导出、本地工具、首次开发、冲突恢复和公开 API。[复测入口](../eng/Commands/VerifyRc3.cs) 还验证启动器、原包的 1,594 项测试、IL、规模和模组向导。工作区另有 3 项新冻结回归，因此源码测试数为 1,597。Windows 和 Linux 分别在 SDK 11.0.100 / CLR 11.0.0 和 SDK 11.0.101 / CLR 11.0.1 上通过了这套冻结版回归。
 
 Windows 和 Debian x64 已使用同一份 ZIP，十项结果和绑定摘要一致。Debian 运行于 QEMU 软件模拟的独立 Linux 环境。Linux 启动器发布首次超过 300 秒，复测仅延长发布等待时间，实际启动、诊断和入口检查通过。macOS ARM64 需要真实的 Apple Silicon 环境。交叉发布只确认 Mach-O、目标架构和入口，不能替代现场运行。
 

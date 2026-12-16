@@ -15,4 +15,4 @@ Windows x64 安装 .NET 11 SDK 后，解压完整开发包，双击根目录的 
 
 **试用其他游戏。** 双击 `New-Mod.cmd`，或把受信的托管 DLL 拖到它上面。选好方法后，用 4 或 5 注入调用前后，选 6 修改调用参数。列表从 1 编号，参数下标从 0 开始。详见 [Mod 作者指南](../../docs/GameMods.md)。仅支持可在首次加载时接入 Astra 的普通托管游戏。只运行受信任的游戏和 Mod。
 
-查看 [礼箱](AppleRewards.cs)、[背包](BasketRules.cs) 和 [节庆](FestivalGift.cs) 的规则。完整源码包还包含其他示例。若从源码生成这一套开发包，先完成 Release 构建和打包，再执行 `python eng/bundle_modkit.py`。
+查看 [礼箱](AppleRewards.cs)、[背包](BasketRules.cs) 和 [节庆](FestivalGift.cs) 的规则。完整源码包还包含其他示例。若从源码生成这一套开发包，先完成 Release 构建和打包，再执行 `dotnet run --project eng -c Release -- bundle-modkit`。

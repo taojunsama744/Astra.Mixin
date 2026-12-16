@@ -36,4 +36,4 @@ dotnet msbuild Rehearse.proj -nologo -m:1 -v:minimal
 
 ## 从框架源码复测
 
-完成 Release 构建和打包后，在框架根目录运行 `python eng/check_upgrade_lab.py`。可用 `--previous` 指向已登记的旧版 ZIP，另加 `--verifier` 指向本机可信的 ILVerify。源码中的项目模板不会携带二进制文件，双版本演练需要单独准备两个版本的包。
+完成 Release 构建和打包后，在框架根目录运行 `dotnet run --project eng -c Release -- check-upgrade-lab`。可用 `--previous` 指向已登记的旧版 ZIP，另加 `--verifier` 指向本机可信的 ILVerify。源码中的项目模板不会携带二进制文件，双版本演练需要单独准备两个版本的包。

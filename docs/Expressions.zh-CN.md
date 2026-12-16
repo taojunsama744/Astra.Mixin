@@ -58,4 +58,4 @@ public static bool AllowPurchase(bool current, int coins, int total)
 - `AM131` 给出候选数和原始偏移。先缩小表达式或用 `Slice` 把整段计算圈进来。也可在向导里选择对应的行，核对偏移后输入 `y` 确认。如果选了两处中的第二处，向导会写入 `Require = 2, Ordinal = 1`。以后候选总数改变会停止织入。即使数量没变，升级后也要复核顺序。单独设置 `Require = 2` 会改两处。
 - `ASA045` 或 `AM340` 表示表达式语法或配对错误。检查报错列，使用单参数 `ModifyExpressionValue`，不要再混入成员或字符串过滤器。
 - `AM139` 表示结果或参数类型不匹配。以 `targets --expressions` 的结果类型为准。外层方法的返回类型可能不同。
-- 游戏更新时用 `audit --baseline` 对照原计划。位置移动需要复核，默认条件下目标消失或重复会阻止执行。运行 `python eng/check_expressions.py` 可重现这些升级场景。
+- 游戏更新时用 `audit --baseline` 对照原计划。位置移动需要复核，默认条件下目标消失或重复会阻止执行。运行 `dotnet run --project eng -c Release -- check-expressions` 可重现这些升级场景。

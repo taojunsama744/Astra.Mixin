@@ -72,5 +72,5 @@ dotnet run --project tests/Astra.Mixin.Tests -c Release --no-build -- --stress
 
 - Linux x64，.NET SDK 11.0.101 和运行时 11.0.1。Debug、Release 各通过 389 项常规测试，构建均为零警告、零错误。
 - [新增 39 项测试](../tests/Astra.Mixin.Tests/LifecycleChecks.cs) 覆盖三层构造链、多个直接调用基类的重载、基类调用虚方法、提前返回、异常与 `finally`、只读元数据、并发首次访问、不同加载上下文、模板检查、计划验证和升级对照。
-- [Notebook 集成测试](../eng/check_lifecycle.py) 通过 `--bundle` 直接测试发行包二进制，使用 SDK 临时编译修改过构造链的宿主。可用 `--verifier` 指定 ILVerify。
+- [Notebook 集成测试](../eng/Commands/CheckLifecycle.cs) 通过 `--bundle` 直接测试发行包二进制，使用 SDK 临时编译修改过构造链的宿主。可用 `--verifier` 指定 ILVerify。
 - 额外验证了 100 个独立插件、100 层包装和 4 个工作线程合计 10,000 次调用。Linux x64 完成原生运行，Windows x64 和 macOS ARM64 完成交叉发布及启动器检查，尚未在这两个系统上原生运行。

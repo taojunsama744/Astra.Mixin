@@ -73,4 +73,4 @@ dotnet signal-out/Signal.App.dll
 2. 计划从格式 9 升至 10，旧计划会触发 `AM160`。在已验证的原始输入上重新生成，不要直接修改 JSON 的版本号。配置与清单仍是格式 1。
 3. 先核对 `plan` 的范围和数量，再通过业务测试确认行为。`locals` 现在还会列出分支、常量和局部写入，消费 JSON 时按偏移和指令识别位置。
 
-[行为测试](../tests/Astra.Mixin.Tests/AdvancedPointChecks.cs) · [命令行及导出检查](../eng/check_advanced.py) · [离线包验证](../eng/check_packages.py) · [完整公开接口](PublicAPI.md)
+[行为测试](../tests/Astra.Mixin.Tests/AdvancedPointChecks.cs) · [命令行及导出检查](../eng/Commands/CheckAdvanced.cs) · [离线包验证](../eng/Commands/CheckPackages.cs) · [完整公开接口](PublicAPI.md)

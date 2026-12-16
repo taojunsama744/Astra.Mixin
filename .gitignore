@@ -24,4 +24,3 @@ samples/OpenRA/ClientSupport/
 samples/OpenRA/Prices-*.html
 samples/Oligopoly/Game/
 .verify/
-__pycache__/

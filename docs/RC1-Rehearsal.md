@@ -44,18 +44,18 @@
 在已构建并打包的框架目录运行下面的命令。第二条使用已登记的旧版 ZIP，第三条核对三个库包和历史插件。演练构建用隔离源码目录执行相同步骤，选择 preview.3 作为上一版。可为接入测试追加 `--verifier` 与可信 ILVerify 的路径。
 
 ```sh
-python eng/check_upgrade_lab.py
-python eng/check_upgrade_lab.py --previous artifacts/Astra.Mixin-1.0.0-preview.2.zip
-python eng/check_previous.py artifacts/Astra.Mixin-1.0.0-preview.2.zip --packages
+dotnet run --project eng -c Release -- check-upgrade-lab
+dotnet run --project eng -c Release -- check-upgrade-lab --previous artifacts/Astra.Mixin-1.0.0-preview.2.zip
+dotnet run --project eng -c Release -- check-previous artifacts/Astra.Mixin-1.0.0-preview.2.zip --packages
 ```
 
 需要重新生成双版本演练包时，在含新版脚本的源码根目录运行以下命令。`trial-feed` 需放入本机从受信源码构建的三个演练版库包。脚本会在创建目标文件前解压并实跑双版本测试。
 
 ```sh
-python eng/bundle_upgrade_lab.py artifacts/Astra.Mixin-1.0.0-preview.3.zip --trial-packages trial-feed --output UpgradeLab.zip
+dotnet run --project eng -c Release -- bundle-upgrade-lab artifacts/Astra.Mixin-1.0.0-preview.3.zip --trial-packages trial-feed --output UpgradeLab.zip
 ```
 
-`eng/bundle.py` 现在会保留已有的 ZIP 和校验文件。重建同版本交付物时，请传入 `--output-dir` 指向新目录。新文件有自己的哈希，需要单独验证。
+`dotnet run --project eng -c Release -- bundle` 现在会保留已有的 ZIP 和校验文件。重建同版本交付物时，请传入 `--output-dir` 指向新目录。新文件有自己的哈希，需要单独验证。
 
 ## 仍待确认
 

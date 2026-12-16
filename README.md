@@ -57,7 +57,7 @@ dotnet run --project .local/Harvest/Mod.csproj -c Release
 
 The last line shows **6 apples, 0 on the second pick, and 2 pears**. The tree still empties on the first pick. [Follow the tutorial](docs/Tutorial.md) to verify the original game, add a second mod and inspect a conflict.
 
-The repository contains source. To build a portable kit with `cli/`, `demo/`, `packages/` and the Windows launchers, run `python3 eng/bundle.py` after packing (`python` on Windows) and extract the resulting ZIP from `artifacts/`. The GitHub source download has the same layout as a clone. Use the local package feed for this candidate.
+The repository contains source. To build a portable kit with `cli/`, `demo/`, `packages/` and the Windows launchers, run `dotnet run --project eng -c Release -- bundle` after packing and extract the resulting ZIP from `artifacts/`. The GitHub source download has the same layout as a clone. Use the local package feed for this candidate.
 
 ## Choose a hook
 
@@ -88,12 +88,12 @@ Check the [supported method signatures](docs/Signatures.md) before choosing a pa
 
 ```sh
 dotnet test Astra.Mixin.slnx -c Release --no-restore
-python3 eng/check_public_api.py
-python3 eng/check_expressions.py
-python3 eng/check_game_mods.py
+dotnet run --project eng -c Release -- check-public-api
+dotnet run --project eng -c Release -- check-expressions
+dotnet run --project eng -c Release -- check-game-mods
 ```
 
-Use Python 3.11 or 3.12 for the engineering checks. The [verification workflow](.github/workflows/verify.yml) includes IL verification, compatibility, conflict recovery and the cross-platform archive check. See [the development roadmap](docs/Roadmap.md) for the release criteria.
+The [engineering tools](eng/README.md) use the same .NET 11 SDK. Run `dotnet run --project eng -c Release -- --help` to list the commands. The [verification workflow](.github/workflows/verify.yml) includes IL verification, compatibility, conflict recovery and the cross-platform archive check. See [the development roadmap](docs/Roadmap.md) for the release criteria.
 
 ## License and credits
 

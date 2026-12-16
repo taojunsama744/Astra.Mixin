@@ -96,7 +96,7 @@ dotnet run --project tests/Astra.Mixin.Tests -c Release --no-build -- --stress
 dotnet run --project tests/Astra.Mixin.Tests -c Release --no-build -- --stress --ref
 ```
 
-[Pulse 集成检查](../eng/check_pulse.py) 支持 `--bundle` 使用随包二进制。指定 `--verifier` 时会额外编译一段使用 `stackalloc` 的独立测试程序，核对真实的失败诊断和清理行为。[分配量检查](../eng/check_callbacks.py) 额外接受 `--reports`，用于将本次结果保存到新路径。
+[Pulse 集成检查](../eng/Commands/CheckPulse.cs) 支持 `--bundle` 使用随包二进制。指定 `--verifier` 时会额外编译一段使用 `stackalloc` 的独立测试程序，核对真实的失败诊断和清理行为。[分配量检查](../eng/Commands/CheckCallbacks.cs) 额外接受 `--reports`，用于将本次结果保存到新路径。
 
 ### 本次验证结果
 

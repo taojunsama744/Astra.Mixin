@@ -73,7 +73,7 @@ dotnet market-fixed/Market.App.dll 10
 
 [公开清单](PublicAPI.md)覆盖契约库的 54 个类型、织入器的 57 个类型和运行时的 1 个类型。相对 preview.2，签名、属性适用范围、参数名和默认值的清单无差异。契约程序集版本仍为 `1.0.0.0`，计划格式仍为 17。未增加 JSON 字段。自动化请使用错误码、`Status` 和 `ComparedToBaseline`，不要假设一次审计只会返回一个错误。
 
-[隔离使用方测试](../eng/check_public_api.py)仅引用 `Astra.Mixin.Runtime`。它会检查 NuGet 依赖解析、核对三个库和工具包里的 DLL，再在外部项目中运行与源码测试相同的签名检查。另有五份历史发行包参与比较，覆盖 0.19.0、0.20.0、0.20.1、preview.1 和 preview.2。每版检查三个库，回放 Workshop、Generic、Twin 的原始插件与计划。15 组 SDK ApiCompat 和 15 组回放已通过。覆盖范围见[兼容性约定](Compatibility.md)。
+[隔离使用方测试](../eng/Commands/CheckPublicApi.cs)仅引用 `Astra.Mixin.Runtime`。它会检查 NuGet 依赖解析、核对三个库和工具包里的 DLL，再在外部项目中运行与源码测试相同的签名检查。另有五份历史发行包参与比较，覆盖 0.19.0、0.20.0、0.20.1、preview.1 和 preview.2。每版检查三个库，回放 Workshop、Generic、Twin 的原始插件与计划。15 组 SDK ApiCompat 和 15 组回放已通过。覆盖范围见[兼容性约定](Compatibility.md)。
 
 ## RC1 验证进度
 

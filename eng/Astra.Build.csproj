@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseAppHost>false</UseAppHost>
+    <RootNamespace>Astra.Build</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="frozen-1.0.json" LogicalName="frozen-1.0.json" />
+    <Compile Remove="research/**/*.cs" />
+  </ItemGroup>
+</Project>

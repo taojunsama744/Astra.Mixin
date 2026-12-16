@@ -105,7 +105,7 @@ capacity=0 peak=4500
 在 Astra 仓库根目录完成 Release 编译和打包后，运行下面的检查。使用完整便携包时再加 `--bundle`。报告应使用新文件名。
 
 ```powershell
-python eng/check_openra.py --game "D:\Games\OpenRA" --report openra-history.json
+dotnet run --project eng -c Release -- check-openra --game "D:\Games\OpenRA" --report openra-history.json
 ```
 
 脚本检查两处表达式、单模组、叠加、反序、停用、基线对比和独立导出。原始仓库容量为 3,000，扩容后为 4,500，拆除后容量和库存均为 0。它也核对原始游戏程序集与地图文件的 SHA-256。无需启动图形客户端。
@@ -116,4 +116,4 @@ python eng/check_openra.py --game "D:\Games\OpenRA" --report openra-history.json
 
 [Offline](Offline/Program.cs) 读入 A Path Beyond 地图和 RA 规则，建立本地 World，生成一座 silo，按游戏单价将 40 份矿石和 20 份宝石的价值依次传入 [PlayerResources](https://github.com/OpenRA/OpenRA/blob/release-20250330/OpenRA.Mods.Common/Traits/Player/PlayerResources.cs)，再取出资源并移除仓库。四组都使用相同的 [Headless](Headless/DisplayAdapter.cs) 适配器加载地图并跳过显示功能，声音用空实现代替。该实验验证到第 7 个游戏刻，未测试采矿车寻路、完整图形客户端或联机。请勿将适配器用于正常对局。
 
-游戏及部分依赖的原始 IL 无法完全通过 ILVerify 11.0.1。严格导出会以 AM230 停止。可对同一组原始和织入后的文件运行 `eng/compare_il.py` 检查差异，不能用差异为零替代严格验证。
+游戏及部分依赖的原始 IL 无法完全通过 ILVerify 11.0.1。严格导出会以 AM230 停止。可对同一组原始和织入后的文件运行 `dotnet run --project eng -c Release -- compare-il` 检查差异，不能用差异为零替代严格验证。
