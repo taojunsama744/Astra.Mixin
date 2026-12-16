@@ -42,8 +42,17 @@ internal static partial class GameTargets
 
     private static string? TypeName(TypeReference type, HashSet<string>? scopes = null)
     {
-        if (type is ArrayType { IsVector: true } array)
-            return TypeName(array.ElementType, scopes) is { } item ? item + "[]" : null;
+        if (type is ArrayType)
+        {
+            string ranks = "";
+            while (type is ArrayType array)
+            {
+                if (!array.IsVector && array.Rank is < 2 or > 32) return null;
+                ranks += "[" + new string(',', array.Rank - 1) + "]";
+                type = array.ElementType;
+            }
+            return TypeName(type, scopes) is { } item ? item + ranks : null;
+        }
         if (type is GenericInstanceType generic)
         {
             if (generic.DeclaringType != null) return null;

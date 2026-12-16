@@ -421,7 +421,7 @@ public sealed partial record PlanSnapshot(string Host, string OriginalSha256, st
                 bool withArgs = start > 0 && start < h.Target.Length - 2 && h.Target.EndsWith(')') &&
                     h.Handler.EndsWith($"({result},{h.Target[(start + 1)..]}", StringComparison.Ordinal);
                 Require(text != null && text.StartsWith(ExpressionPattern.Prefix, StringComparison.Ordinal) &&
-                    ExpressionPattern.TryParse(text[ExpressionPattern.Prefix.Length..], out expression, out _) &&
+                    ExpressionPattern.TryParse(text[ExpressionPattern.Prefix.Length..], out expression, out _, report: true) &&
                     result != "System.Void" && (withArgs || h.Handler.EndsWith("(" + result + ")", StringComparison.Ordinal)) &&
                     (!expression.Target.Comparison || result == "System.Boolean"), "invalid expression binding");
             }
@@ -699,8 +699,27 @@ public sealed partial record PlanSnapshot(string Host, string OriginalSha256, st
 
     private static bool ExpressionOpcode(ExpressionPattern.Term root, string op, string instruction)
     {
+        if (root.Kind == ExpressionPattern.Form.String) return op == "ldstr";
+        if (root.Kind == ExpressionPattern.Form.Index)
+            return op.StartsWith("ldelem.", StringComparison.Ordinal) || op == "ldelem" ||
+                op == "call" && instruction.Contains("::Get(", StringComparison.Ordinal);
+        if (root.Kind == ExpressionPattern.Form.Store)
+            return op.StartsWith("stelem.", StringComparison.Ordinal) || op == "stelem" ||
+                op == "call" && instruction.Contains("::Set(", StringComparison.Ordinal);
+        if (root.Kind == ExpressionPattern.Form.NewArray)
+            return op == "newarr" || op == "newobj" && instruction.Contains("::.ctor(", StringComparison.Ordinal);
+        if (root.Kind == ExpressionPattern.Form.Cast)
+            return op is "castclass" or "unbox.any" || op.StartsWith("conv.", StringComparison.Ordinal);
+        if (root.Kind == ExpressionPattern.Form.As) return op == "isinst";
+        if (root.Kind is ExpressionPattern.Form.Is or ExpressionPattern.Form.IsNot)
+            return op is "cgt.un" or "ceq" or "brtrue" or "brtrue.s" or "brfalse" or "brfalse.s";
+        if (root.Kind == ExpressionPattern.Form.Member &&
+            (root.Token == "Length" && op is "ldlen" or "conv.i4" || root.Token == "LongLength" && op == "conv.i8")) return true;
         if (op is "call" or "callvirt")
         {
+            if (op == "call" && root.Kind == ExpressionPattern.Form.Binary && root.Token is "==" or "!=" &&
+                instruction.Contains(" System.String::" + (root.Token == "==" ? "op_Equality(" : "op_Inequality("),
+                    StringComparison.Ordinal)) return true;
             if (root.Kind == ExpressionPattern.Form.Member)
                 return root.Token == "?"
                     ? instruction.Contains("::get_", StringComparison.Ordinal) && instruction.EndsWith("()", StringComparison.Ordinal)
@@ -717,7 +736,7 @@ public sealed partial record PlanSnapshot(string Host, string OriginalSha256, st
         if (root.Kind == ExpressionPattern.Form.Member)
             return op is "ldsfld" or "ldfld" && (root.Token == "?" || instruction.EndsWith("::" + root.Token, StringComparison.Ordinal));
         if (root.Kind == ExpressionPattern.Form.Call) return false;
-        if (root.Kind == ExpressionPattern.Form.Unary) return op == "neg";
+        if (root.Kind == ExpressionPattern.Form.Unary) return op == (root.Token == "~" ? "not" : "neg");
         if (root.Comparison)
             return (op.EndsWith(".s", StringComparison.Ordinal) ? op[..^2] : op) is
                 "ceq" or "clt" or "clt.un" or "cgt" or "cgt.un" or "brtrue" or "brfalse" or "beq" or "bne.un" or
@@ -729,6 +748,8 @@ public sealed partial record PlanSnapshot(string Host, string OriginalSha256, st
             "*" => op is "mul" or "mul.ovf" or "mul.ovf.un",
             "/" => op is "div" or "div.un",
             "%" => op is "rem" or "rem.un",
+            "&" => op == "and", "|" => op == "or", "^" => op == "xor",
+            "<<" => op == "shl", ">>" => op is "shr" or "shr.un", ">>>" => op == "shr.un",
             _ => false
         };
     }
@@ -899,7 +920,7 @@ public sealed partial record PlanSnapshot(string Host, string OriginalSha256, st
             var s = row!;
             if (s.PointSpec?.StartsWith(ExpressionPattern.Prefix, StringComparison.Ordinal) == true)
                 Require(SchemaVersion >= 18 && ExpressionPattern.TryParse(s.PointSpec[ExpressionPattern.Prefix.Length..],
-                    out _, out _), "invalid expression selector");
+                    out _, out _, report: true), "invalid expression selector");
             var key = (s.Mod, s.Id, s.TargetAssembly, s.TargetType, s.PrimaryHandler ?? s.Handler);
             if (s.PrimaryHandler is { } primary)
             {

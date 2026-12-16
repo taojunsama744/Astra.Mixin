@@ -349,8 +349,8 @@ internal static class ExpressionChecks
         });
         test("Analyzer accepts valid expression handlers", () => f.AnalyzeSource(null, Source("Typed", Rules), host));
         int n = 0;
-        foreach (string pattern in new[] { "", "a +", "(price * rate", "a = 2", "a && b", "price", "5", "x[0] * x",
-                     "System.IO.File.Delete('x')", "$-1 * 5", "#9999999 * 2", "a >>> b", new string('(', 70) + "a + b" + new string(')', 70) })
+        foreach (string pattern in new[] { "", "a +", "(price * rate", "a = 2", "a && b", "price", "5", "x[] * x",
+                     "System.IO.File.Delete('x)", "$-1 * 5", "#9999999 * 2", "a >>>> b", new string('(', 70) + "a + b" + new string(')', 70) })
         {
             string rule = pair.Replace("Model.Lookup(n) * 5", pattern);
             string label = "Invalid" + n++;

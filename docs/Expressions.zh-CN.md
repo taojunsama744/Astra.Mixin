@@ -51,7 +51,21 @@ public static bool AllowPurchase(bool current, int coins, int total)
 | 字段、属性和调用 | `this.Item.Base`、`this.Item.Rate`、`this.Item.Read(n) * this.Item.Rate` | 用实例路径或静态类型名。属性也可写成编译后的 `get_Rate()`。内部调用不重放 |
 | 缺少参数名或局部变量 | `$0 * $1`、`#0 * n` | 参数和槽位均从 0 开始。实例不占参数编号。在 PowerShell 和 POSIX shell 中用单引号保护 `$`。升级后复核槽位 |
 
-此语法匹配原始托管 IL。只识别同一基本块内能证明来源的操作，不能执行任意 C#、跨分支猜测来源、恢复已折叠的常量或读取字符串字面量。使用部署后的名称，重命名时重新预览。现有三参数 `ModifyExpressionValue` 仍可精确指定成员及调用重载。
+此语法匹配原始托管 IL。只识别同一基本块内能证明来源的操作，不能执行任意 C#、跨分支猜测来源或恢复已折叠的常量。使用部署后的名称，重命名时重新预览。现有三参数 `ModifyExpressionValue` 仍可精确指定成员及调用重载。
+
+## 状态标志、类型、数组和字符串
+
+| 需求 | 示例 | 处理器拿到什么 |
+|---|---|---|
+| 位掩码与移位 | `flags & 0x04`、`~flags`、`n << bits`、`n >> bits`、`n >>> bits` | 原计算结果。按 C# 优先级解析按位与、异或、或。编译器可能自动插入移位量掩码 |
+| 类型判断 | `item is Monster`、`item is not Monster` | 布尔结果。同名类型用完整名称或 `Definition` 限定 |
+| 类型转换 | `item as Monster`、`(int)price` | 转换后的值。原本的强制转换失败或受检溢出会先抛出异常 |
+| 数组读取 | `items[i]`、`rows[i][j]`、`grid[x, y]`、`items[i].Price` | 数组元素或其字段。下标只求值一次 |
+| 数组写入 | `items[i] = ?`、`grid[x, y] = n` | 通过空引用和越界检查后即将写入的元素值。仍保留 CLR 的存储类型检查 |
+| 长度与创建 | `a.Length`、`a.LongLength`、`new int[n]`、`new int[n][]`、`new int[n, 2]` | 长度或新建的数组 |
+| 字符串匹配 | `Lookup('apple')`、`item == 'apple'` | 调用或比较结果。单独写带引号的字符串可选择对应的加载指令 |
+
+模式中的单引号和双引号都表示字符串。在 C# 特性里使用内层双引号时需要转义。预览不列出游戏中的原文，计划只保留字面量内容的 SHA-256 指纹。自己写的模式仍会出现在模组源码和 DLL 中。不支持短路逻辑、指针运算和任意 C# 语句。
 
 ## 根据结果的用途选择乘法
 

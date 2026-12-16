@@ -16,7 +16,7 @@ internal static partial class Planner
         {
             foreach (var site in Method.Body.Instructions)
             {
-                if (!_values.TryGetValue(site, out var value) || value.Op is "convert" or "zero") continue;
+                if (!_values.TryGetValue(site, out var value) || value.Op == "zero" || value.Op == "as" && value.Type.IsValueType) continue;
                 if (Describe(value, 0) is not { } text ||
                     !ExpressionPattern.TryParse(text, out var pattern, out _) ||
                     !Match(value, pattern.Root, null, out _)) continue;
@@ -47,12 +47,38 @@ internal static partial class Planner
             if (ReferenceEquals(value, selected) && Describe(value, 0) is { } inner) return $"@({inner})";
             var i = value.Site;
             if (value.Op == "zero") return "0";
-            if (value.Op == "convert") return Describe(value.Inputs[0], depth + 1, selected);
+            string? Child(Value v) => Describe(v, depth + 1, selected);
+            if (value.Op is "[]" or "=" or "new")
+            {
+                var parts = value.Inputs.Select(Child).ToArray();
+                if (parts.Contains(null)) return null;
+                string suffix = "";
+                var ownerName = parts[0];
+                if (value.Op == "new")
+                {
+                    var element = ((ArrayType)value.Type).ElementType;
+                    while (element is ArrayType { IsVector: true } nested)
+                    {
+                        suffix += "[]";
+                        element = nested.ElementType;
+                    }
+                    ownerName = "new " + TypeLabel(element);
+                }
+                var indices = parts.Skip(value.Op == "new" ? 0 : 1).SkipLast(value.Op == "=" ? 1 : 0);
+                return $"{ownerName}[{string.Join(", ", indices)}]{suffix}" + (value.Op == "=" ? " = " + parts[^1] : "");
+            }
             if (value.Op != null)
             {
-                if (Describe(value.Inputs[0], depth + 1, selected) is not { } lhs) return null;
-                if (value.Inputs.Length == 1) return $"-({lhs})";
-                if (Describe(value.Inputs[1], depth + 1, selected) is not { } rhs) return null;
+                if (Child(value.Inputs[0]) is not { } lhs) return null;
+                if (value.Op is "Length" or "LongLength") return $"{lhs}.{value.Op}";
+                if (value.Op is "convert" or "cast") return $"({TypeLabel(value.Type)})({lhs})";
+                if (value.Op is "is" or "is not" or "as")
+                {
+                    string typed = $"{lhs} {value.Op} {TypeLabel(value.Tested ?? value.Type)}";
+                    return depth == 0 ? typed : $"({typed})";
+                }
+                if (value.Inputs.Length == 1) return $"{value.Op}({lhs})";
+                if (Child(value.Op is "<<" or ">>" or ">>>" ? ShiftCount(value) : value.Inputs[1]) is not { } rhs) return null;
                 var expr = $"{lhs} {value.Op} {rhs}";
                 return depth == 0 ? expr : $"({expr})";
             }
@@ -76,7 +102,7 @@ internal static partial class Planner
             var owner = instance ? Describe(value.Inputs[0], depth + 1, selected) : member.DeclaringType.FullName.Replace('/', '.');
             if (owner == null || !Identifier(member.Name)) return null;
             if (member is FieldReference) return owner + "." + member.Name;
-            var inputs = value.Inputs.Skip(instance ? 1 : 0).Select(v => Describe(v, depth + 1, selected)).ToArray();
+            var inputs = value.Inputs.Skip(instance ? 1 : 0).Select(Child).ToArray();
             return inputs.Contains(null) ? null : $"{owner}.{member.Name}({string.Join(", ", inputs)})";
         }
 

@@ -53,7 +53,21 @@ The operation runs before the handler. Each operand is evaluated once. Division 
 | Fields, properties and calls | `this.Item.Base`, `this.Item.Rate`, `this.Item.Read(n) * this.Item.Rate` | Use an instance path or static type name. A getter can also be spelled `get_Rate()`. The call runs once. |
 | Missing argument names or local slots | `$0 * $1`, `#0 * n` | Both indexes start at zero. The receiver has no argument index. Use single quotes to protect `$` in PowerShell and POSIX shells. Recheck slots after updates. |
 
-Patterns describe original managed IL within a basic block. Astra does not execute C# in the pattern, guess across control-flow joins, recover folded constants or match string literals here. Use deployed names and inspect again after renames. The existing three-argument `ModifyExpressionValue` still selects explicit members and call overloads.
+Patterns describe original managed IL within a basic block. Astra does not execute C# in the pattern, guess across control-flow joins or recover folded constants. Use deployed names and inspect again after renames. The existing three-argument `ModifyExpressionValue` still selects explicit members and call overloads.
+
+## Flags, types, arrays and strings
+
+| Intent | Example | Value passed to the handler |
+|---|---|---|
+| Mask or shift | `flags & 0x04`, `~flags`, `n << bits`, `n >> bits`, `n >>> bits` | The original result. `&`, `^` and `\|` follow C# precedence. The compiler can insert a shift-count mask. |
+| Test a type | `item is Monster`, `item is not Monster` | A Boolean. Use a fully qualified name or `Definition` to disambiguate types. |
+| Cast | `item as Monster`, `(int)price` | The value after the cast. An invalid cast or checked overflow still throws before the handler. |
+| Read an array | `items[i]`, `rows[i][j]`, `grid[x, y]`, `items[i].Price` | The selected element or field. Index expressions execute once. |
+| Write an array | `items[i] = ?`, `grid[x, y] = n` | The incoming element value after null and bounds checks. CLR store checks still apply. |
+| Size or allocation | `a.Length`, `a.LongLength`, `new int[n]`, `new int[n][]`, `new int[n, 2]` | The size or newly created array. |
+| Match literal text | `Lookup('apple')`, `item == 'apple'` | The call result or comparison. A quoted literal alone selects a string load. |
+
+Use single or double quotes for a string. Escape inner double quotes in a C# attribute. The preview omits game text. Plans use SHA-256 fingerprints for literal contents. The authored pattern is still in the mod source and DLL. Short-circuit `&&` and `||`, pointer arithmetic and arbitrary C# statements are outside the grammar.
 
 ## Choose a product by its use
 

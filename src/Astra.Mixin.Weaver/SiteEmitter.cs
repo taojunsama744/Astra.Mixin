@@ -78,11 +78,16 @@ internal static class SiteEmitter
             return;
         }
 
-        // A matched arithmetic instruction or materialized comparison has no metadata operand.
-        if (opcode.OperandType == OperandType.InlineNone && hooks.All(h => h.Point == HookKind.ModifyExpressionValue))
+        var element = Planner.ArrayOperation(site);
+        bool matrixStore = operand is MethodReference { DeclaringType: ArrayType, Name: "Set" };
+        // A pure result transform can keep the original instruction, including its
+        // token and branch targets. An array store consumes its value instead.
+        if (element != At.ArrayWrite && !matrixStore && hooks.All(h => h.Point == HookKind.ModifyExpressionValue))
         {
-            Emit(il.Create(opcode));
+            cursor = site;
+            if (opcode == OpCodes.Ldlen) Emit(il.Create(OpCodes.Conv_I4));
             foreach (var hook in hooks) Dispatch(hook);
+            if (opcode == OpCodes.Ldlen) Emit(il.Create(OpCodes.Conv_U));
             return;
         }
 
@@ -94,7 +99,7 @@ internal static class SiteEmitter
             load.OpCode = opcode;
             load.Operand = operand;
             Emit(load);
-            foreach (var patch in hooks.Where(h => h.Point == HookKind.ModifyConstant)) Dispatch(patch);
+            foreach (var patch in hooks.Where(h => h.Point is HookKind.ModifyConstant or HookKind.ModifyExpressionValue)) Dispatch(patch);
             Observe(Shift.After);
             return;
         }
@@ -176,14 +181,14 @@ internal static class SiteEmitter
         void ArrayOperation()
         {
             Instruction Original() => operand is TypeReference type ? il.Create(opcode, type) : il.Create(opcode);
-            var transforms = hooks.Where(h => h.Point == HookKind.ModifyArray).ToArray();
+            var transforms = hooks.Where(h => h.Point is HookKind.ModifyArray or HookKind.ModifyExpressionValue).ToArray();
             if (transforms.Length == 0 && redirect == null)
             {
                 Emit(Original());
                 return;
             }
 
-            bool read = hooks[0].Operation == At.ArrayRead;
+            bool read = element == At.ArrayRead;
             bool context = transforms.Any(h => h.ArrayContext);
             if (read && !context && redirect == null)
             {
@@ -192,7 +197,7 @@ internal static class SiteEmitter
                 return;
             }
 
-            var vector = hooks[0].Array!;
+            var vector = hooks[0].Array ?? hooks[0].Info.Expressions.Vector(site);
             var array = Slot(vector);
             var index = Slot(method.Module.TypeSystem.IntPtr);
             var value = Slot(vector.ElementType);
@@ -251,7 +256,8 @@ internal static class SiteEmitter
         // Observer calls consume only the arguments they push. Values already on the
         // evaluation stack, including a pending result, remain in their original order.
         Observe(Shift.Before);
-        if (hooks[0].Operation is At.ArrayRead or At.ArrayWrite) ArrayOperation();
+        if (element != null) ArrayOperation();
+        else if (matrixStore) WriteMatrix((MethodReference)operand, hooks, il, Emit, Dispatch, Slot);
         else if (operand is FieldReference field)
         {
             bool instance = opcode == OpCodes.Ldfld || opcode == OpCodes.Stfld;
@@ -325,7 +331,46 @@ internal static class SiteEmitter
             Emit(dropReceiver);
         }
         if (skip != null) Emit(skip);
-        foreach (var hook in hooks.Where(h => h.Point == HookKind.ModifyExpressionValue)) Dispatch(hook);
+        if (element == null && !matrixStore)
+            foreach (var hook in hooks.Where(h => h.Point == HookKind.ModifyExpressionValue)) Dispatch(hook);
         Observe(Shift.After);
+    }
+
+    private static void WriteMatrix(MethodReference call, Hook[] hooks, ILProcessor il, Action<Instruction> emit,
+        Action<Hook> dispatch, Func<TypeReference, VariableDefinition> slot)
+    {
+        var type = (ArrayType)call.DeclaringType;
+        var module = il.Body.Method.Module;
+        var matrix = slot(type);
+        var indices = call.Parameters.Take(type.Rank).Select(p => slot(p.ParameterType)).ToArray();
+        var value = slot(type.ElementType);
+        emit(il.Create(OpCodes.Stloc, value));
+        for (int n = indices.Length - 1; n >= 0; n--) emit(il.Create(OpCodes.Stloc, indices[n]));
+        emit(il.Create(OpCodes.Stloc, matrix));
+        // Keep the actual Set call for runtime store checks. Never read an element
+        // to check bounds or assume that every dimension starts at zero.
+        var lower = module.ImportReference(typeof(Array).GetMethod(nameof(Array.GetLowerBound))!);
+        var size = module.ImportReference(typeof(Array).GetMethod(nameof(Array.GetLength))!);
+        for (int n = 0; n < indices.Length; n++)
+        {
+            var valid = il.Create(OpCodes.Nop);
+            emit(il.Create(OpCodes.Ldloc, indices[n]));
+            emit(il.Create(OpCodes.Ldloc, matrix));
+            emit(il.Create(OpCodes.Ldc_I4, n));
+            emit(il.Create(OpCodes.Callvirt, lower));
+            emit(il.Create(OpCodes.Sub));
+            emit(il.Create(OpCodes.Ldloc, matrix));
+            emit(il.Create(OpCodes.Ldc_I4, n));
+            emit(il.Create(OpCodes.Callvirt, size));
+            emit(il.Create(OpCodes.Blt_Un, valid));
+            emit(il.Create(OpCodes.Newobj, module.ImportReference(typeof(IndexOutOfRangeException).GetConstructor(Type.EmptyTypes)!)));
+            emit(il.Create(OpCodes.Throw));
+            emit(valid);
+        }
+        emit(il.Create(OpCodes.Ldloc, matrix));
+        foreach (var index in indices) emit(il.Create(OpCodes.Ldloc, index));
+        emit(il.Create(OpCodes.Ldloc, value));
+        foreach (var hook in hooks) dispatch(hook);
+        emit(il.Create(OpCodes.Call, call));
     }
 }

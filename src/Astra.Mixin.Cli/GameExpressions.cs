@@ -50,7 +50,7 @@ internal static partial class GameTargets
             throw new UsageException($"AM131: '{pattern.Text}' matched {hits.Length} sites in {Name(method)}. {offsets}\n" +
                 "Use a unique pattern, confirm one occurrence in new --interactive, or use Slice or Require and Ordinal.", "new");
         }
-        return (sites.Result(hits[ordinal]), new(pattern.Text, hits.Length, ordinal,
+        return (sites.Result(hits[ordinal]), new(text.Trim(), hits.Length, ordinal,
             hits.Length > 1 ? sites.Context(hits[ordinal]) : null));
     }
 }

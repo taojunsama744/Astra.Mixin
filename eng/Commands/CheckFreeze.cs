@@ -14,7 +14,7 @@ internal static class CheckFreeze
     }
     internal static readonly Value SCHEMAS = Seq("profile", "manifest", "mapping", "refmap", "resolve", "plan", "audit");
     internal static readonly Value CONTRACTS = Map(("1.0.0", BASELINE["surface"]["contract"]),
-        ("1.1.0", "1.1.0.0"), ("1.2.0", "1.2.0.0"), ("1.3.0", "1.3.0.0"));
+        ("1.1.0", "1.1.0.0"), ("1.2.0", "1.2.0.0"), ("1.3.0", "1.3.0.0"), ("1.4.0", "1.4.0.0"));
     internal static readonly Value PlanSchema = 19;
     internal static readonly Value OPTIONS = Map(("targets", "--expressions Type::Method"), ("new", "--expression PATTERN"));
     internal static readonly Value EXPRESSION_DIAGNOSTICS = Map(("ASA045", Seq("AM340")));

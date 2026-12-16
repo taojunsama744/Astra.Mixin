@@ -2,7 +2,7 @@
 
 [English](Signatures.md) · [第一个模组](Tutorial.zh-CN.md) · [API 手册](API.md) · [公开 API 清单](PublicAPI.md)
 
-适用于 1.3.0-preview.1。先看**游戏方法本身的声明**，再选补丁，最后检查处理器参数。比如要改 `Buy(int count)` 的数量，入口处理器可以写 `ref int count`。如果游戏声明的是 `Buy(ref int count)`，这个目标就超出了当前支持范围。
+适用于 1.4.0-preview.1。先看**游戏方法本身的声明**，再选补丁，最后检查处理器参数。比如要改 `Buy(int count)` 的数量，入口处理器可以写 `ref int count`。如果游戏声明的是 `Buy(ref int count)`，这个目标就超出了当前支持范围。
 
 ## 第一步，核对游戏方法
 
