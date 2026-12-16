@@ -36,8 +36,8 @@ def check(opt, work):
 
     catalog = json.loads(run(cli, "explain", "--json"))
     entries = {e["Code"]: e for e in catalog}
-    require(len(entries) == len(catalog) == 53 and all(e["Advice"] for e in catalog), "missing diagnostic")
-    require(set(entries) == {f"ASA{i:03}" for i in range(1, 45)} | {f"ASG{i:03}" for i in range(1, 9)} | {"ASB001"},
+    require(len(entries) == len(catalog) == 54 and all(e["Advice"] for e in catalog), "missing diagnostic")
+    require(set(entries) == {f"ASA{i:03}" for i in range(1, 46)} | {f"ASG{i:03}" for i in range(1, 9)} | {"ASB001"},
             "incomplete catalog")
     require({k for k, e in entries.items() if e["EditorFix"]} == {"ASA002", "ASA003", "ASA018", "ASA043"}, "wrong fix list")
     require("ParameterTypes" in run(cli, "explain", "asa003") and

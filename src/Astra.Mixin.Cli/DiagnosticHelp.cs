@@ -58,6 +58,7 @@ internal static class DiagnosticHelp
         new("ASA043", ["AM217","AM218"], "Use distinct Share IDs and ordinary ref parameters before the callback. A slot has one type per target invocation.",
             "Add ref to a shared parameter."),
         new("ASA044", ["AM219"], "Put Surrogate on a same-name overload. Keep one matching alternative for each unsupported target signature."),
+        new("ASA045", ["AM340"], "Pair one Expression with ModifyExpressionValue(method). Use the deployed parameter names or $0, $1 and a single supported expression."),
         new("ASG001", [], "Use a partial target and a single ordinary source annotated with GenerateMixin in the same compilation."),
         new("ASG002", [], "Rename one of the colliding members before composing the source types."),
         new("ASG003", ["AM313"], "Declare a public static partial bridge in a top-level static partial class. Use an explicit owner for static access."),

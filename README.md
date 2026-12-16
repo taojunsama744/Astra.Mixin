@@ -4,7 +4,9 @@
 
 Astra Mixin lets you change the rules of a managed C# game with a separate mod DLL. Select a class and a method, write a typed handler, then preview exactly where it will run. Astra weaves a copy of the game assemblies before their first load. The original files stay intact.
 
-**1.0.0-rc.3** · .NET 11 · C# 15 · [MIT](LICENSE)
+**1.1.0-preview.1** · .NET 11 · C# 15 · [MIT](LICENSE)
+
+Try the [expression tutorial](docs/Expressions.md). Select `price * units` to discount apples while leaving delivery and the price of pears unchanged. Inspect the original method with `targets --expressions`, then generate a typed handler with `new --expression`.
 
 ## One change, one building
 
@@ -60,6 +62,7 @@ The repository contains source. To build a portable kit with `cli/`, `demo/`, `p
 | I want to… | Start with | What to check |
 |---|---|---|
 | Change a result | `[ModifyReturnValue]` | First parameter is the current result. Optionally take all original method arguments. |
+| Change a subtotal or comparison | `[ModifyExpressionValue]` and `[Expression]` | Check the original IL and require a unique match. Comparisons return `bool`. |
 | Inspect, cancel or change inputs | `[Inject]` with `At.Head` | Use `ref` for arguments you change and `Cancellable = true` for an early return. |
 | Change one item in a repeated call | `[ModifyArg]` with `StringArg` | Match a literal item ID. Argument positions start at zero. |
 | Skip a side effect | `[WrapWithCondition]` | A false result skips a void call or field write. The surrounding method continues. |
@@ -82,6 +85,7 @@ Check the [supported method signatures](docs/Signatures.md) before choosing a pa
 ```sh
 dotnet test Astra.Mixin.slnx -c Release --no-restore
 python3 eng/check_public_api.py
+python3 eng/check_expressions.py
 python3 eng/check_game_mods.py
 ```
 

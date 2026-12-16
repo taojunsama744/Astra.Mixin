@@ -1,8 +1,12 @@
-# Astra Mixin 1.0.0-rc.3 · API 手册
+# Astra Mixin 1.1.0-preview.1 · API 手册
 
 [方法签名支持表](Signatures.zh-CN.md) · [English author guide](AuthorGuide.md) · [中文入门](Tutorial.zh-CN.md) · [English tutorial](Tutorial.md)
 
 [返回快速开始](../README.md) · [诊断与测试](Engineering.md) · [公开签名](PublicAPI.md) · [JSON 格式与版本约定](Compatibility.md)
+
+## 按表达式修改值
+
+用 `[ModifyExpressionValue("Quote")]` 和 `[Expression("price * units")]` 选择小计。处理器先接收当前值，可再接收全部外层参数。使用 `targets --expressions` 浏览游戏中可证明的表达式。详见[语法、比较分支与候选消歧](Expressions.zh-CN.md)。
 
 ## 按固定字符串选择调用
 

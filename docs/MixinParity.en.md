@@ -4,7 +4,7 @@
 
 Astra Mixin is an independent C# implementation. It transforms managed assemblies with Mono.Cecil before the host loads them. A Java developer can reuse the idea of a targeted handler, but must reselect the operation in CLR IL and compile a .NET plugin. Java bytecode, annotation processors and mixin configuration files do not run in Astra.
 
-This comparison covers **Astra 1.0.0-rc.3**. The Java references are [SpongePowered Mixin 0.8.7](https://github.com/SpongePowered/Mixin/tree/0.8.7), [Fabric's 0.17.5+mixin.0.8.7 build](https://maven.fabricmc.net/net/fabricmc/sponge-mixin/) and [MixinExtras 0.5.5](https://github.com/LlamaLad7/MixinExtras/releases/tag/0.5.5). [Fabric Loader 0.20.1's dependency list](https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.json) provides a concrete combination. MixinExtras features are labelled separately below.
+This comparison covers **Astra 1.1.0-preview.1**. The Java references are [SpongePowered Mixin 0.8.7](https://github.com/SpongePowered/Mixin/tree/0.8.7), [Fabric's 0.17.5+mixin.0.8.7 build](https://maven.fabricmc.net/net/fabricmc/sponge-mixin/) and [MixinExtras 0.5.5](https://github.com/LlamaLad7/MixinExtras/releases/tag/0.5.5). [Fabric Loader 0.20.1's dependency list](https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.json) provides a concrete combination. MixinExtras features are labelled separately below.
 
 ## Port a price rule
 
@@ -86,7 +86,7 @@ The [upstream injection point registry](https://github.com/SpongePowered/Mixin/b
 
 ## MixinExtras
 
-| Extension | Astra 1.0 candidate |
+| Extension | Astra 1.1 preview |
 |---|---|
 | [ModifyReturnValue](https://github.com/LlamaLad7/MixinExtras/wiki/ModifyReturnValue) | Current result followed by all or none of the target arguments. See [the OpenRA example](../samples/OpenRA/PowerPlant/Mixin.cs). |
 | [ModifyExpressionValue](https://github.com/LlamaLad7/MixinExtras/wiki/ModifyExpressionValue) | Transform a call result, a constructed object or a field read. |
@@ -95,7 +95,7 @@ The [upstream injection point registry](https://github.com/SpongePowered/Mixin/b
 | [ModifyReceiver](https://github.com/LlamaLad7/MixinExtras/wiki/ModifyReceiver) | Replace a reference receiver on a supported `callvirt` or field read/write. Preserve its static type. |
 | [Share](https://github.com/LlamaLad7/MixinExtras/wiki/Share) | An invocation-local `ref T` slot on Inject or ModifyReturnValue. A shared namespace enables deliberate cross-mod cooperation. |
 | [Local and LocalRef](https://github.com/LlamaLad7/MixinExtras/wiki/Local) | Read by value. For writes on Inject use `Writable = true` with `ref T`. Additional inputs have a fixed order. |
-| [Expressions and definitions](https://github.com/LlamaLad7/MixinExtras/wiki/Expressions) | Research only. A [limited arithmetic probe](../eng/research/Probe.cs) rejects ambiguous or branching cases. No general expression language in RC3. |
+| [Expressions and definitions](https://github.com/LlamaLad7/MixinExtras/wiki/Expressions) | [Expression patterns](Expressions.md) match arithmetic, comparisons, fields and calls in original IL. No full Java Definition language or inference across control-flow joins. |
 
 ## Loading, mapping and conflicts
 

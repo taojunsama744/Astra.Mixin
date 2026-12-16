@@ -4,5 +4,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Astra.Mixin.Weaver/OptionalTargetName.cs" Link="OptionalTargetName.cs" />
+    <Compile Include="../Astra.Mixin.Weaver/ExpressionPattern.cs" Link="ExpressionPattern.cs" />
   </ItemGroup>
 </Project>

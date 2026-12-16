@@ -1,0 +1,61 @@
+# Discount the subtotal and keep the delivery fee
+
+[简体中文](Expressions.zh-CN.md) · [First mod](Tutorial.md) · [Signature table](Signatures.md) · [FarmStand source](../samples/FarmStand/Program.cs)
+
+Three apples cost 100 each. Delivery costs 60. A half-price offer on apples should charge **210**. Halving the final 360 would also discount delivery. Select `price * units` and leave the addition to the game.
+
+## Generate the handler
+
+Follow the [Release build and pack instructions](../README.md#try-it-from-a-clone) first. From the repository root, inspect the game and generate a project. In a portable kit use `cli/Astra.Mixin.Cli.dll` and `demo/farmstand/FarmStand.dll` instead.
+
+```sh
+dotnet src/Astra.Mixin.Cli/bin/Release/net11.0/Astra.Mixin.Cli.dll targets samples/FarmStand/bin/Release/net11.0/FarmStand.dll --expressions "Stand::Quote"
+dotnet src/Astra.Mixin.Cli/bin/Release/net11.0/Astra.Mixin.Cli.dll new farm.half --game samples/FarmStand/bin/Release/net11.0/FarmStand.dll --target "Stand::Quote" --expression "price * units" --out .local/Half
+```
+
+The list shows the pattern, result type and original offset in IL order. Option **9** in the interactive wizard uses the same list. Preview reads metadata without running the game. Generation requires a unique match. Open `.local/Half/Mixin.cs` and replace `return current;` with the following line.
+
+```csharp
+return item == "apple" ? current / 2 : current;
+```
+
+```sh
+dotnet run --project .local/Half/Mod.csproj -c Release --property:AstraCheck=true
+dotnet run --project .local/Half/Mod.csproj -c Release
+```
+
+Expect `apple=210 pear=360 affordable=True`. Pears still cost 360. The game's original affordability check sees the new price and accepts the player's 250 coins.
+
+## Write a rule by hand
+
+In a `[Mixin]` class take the current value, optionally followed by all enclosing arguments by value. Return the expression's exact result type. Use `bool` for a comparison.
+
+```csharp
+[ModifyExpressionValue("Quote")]
+[Expression("price * units")]
+public static int Discount(int current, string item, int price, int units, int fee)
+    => item == "apple" ? current / 2 : current;
+
+[ModifyExpressionValue("CanBuy")]
+[Expression("coins >= total")]
+public static bool AllowPurchase(bool current, int coins, int total)
+    => current || coins + 10L >= total;
+```
+
+The operation runs before the handler. Each operand is evaluated once. Division by zero, checked overflow and exception handlers keep their original behavior. Handlers compose in dispatch order. Returning `current` preserves prior edits.
+
+| Select | Example | Limits |
+|---|---|---|
+| Arithmetic | `price * rate`, `(amount + 4) / 5`, `n % 3`, `-n` | `+ - * / %`, unary minus and parentheses. Preserves checked operations. Supports ordinary numeric IL and recognizable `decimal` operator calls. |
+| Comparison | `coins >= total`, `n != 0` | `== != < <= > >=`, both materialized values and common conditional branches. A `[branch]` predicate may be the complement of the source condition. The handler sees the truth value of the requested predicate. |
+| Fields, properties and calls | `this.Item.Base`, `this.Item.Rate`, `this.Item.Read(n) * this.Item.Rate` | Use an instance path or static type name. A getter can also be spelled `get_Rate()`. The call runs once. |
+| Missing argument names or local slots | `$0 * $1`, `#0 * n` | Both indexes start at zero. The receiver has no argument index. Use single quotes to protect `$` in PowerShell and POSIX shells. Recheck slots after updates. |
+
+Patterns describe original managed IL within a basic block. Astra does not execute C# in the pattern, guess across control-flow joins, recover folded constants or match string literals here. Use deployed names and inspect again after renames. The existing three-argument `ModifyExpressionValue` still selects explicit members and call overloads.
+
+## Resolve ambiguity
+
+- `AM131` reports counts and original offsets. Refine the expression or enclose the entire computation in a `Slice`. For exactly two occurrences, use `[ModifyExpressionValue("Quote", Require = 2, Ordinal = 1)]` to select the second. `Require = 2` alone changes both.
+- `ASA045` or `AM340` indicates a malformed pattern or declaration. Check the column and pair a single `Expression` with the one-argument `ModifyExpressionValue`. Omit member and string filters.
+- For `AM139` check the result type in `targets --expressions`. It can differ from the enclosing return type.
+- Keep an approved plan for `audit --baseline` after game updates. Moved matches require review. Missing or repeated matches block by default. Run `python eng/check_expressions.py` to replay these changes.

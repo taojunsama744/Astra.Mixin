@@ -1,5 +1,6 @@
 using Mono.Cecil;
 using Mono.Cecil.Cil;
+using Astra.Mixin.Patterns;
 
 namespace Astra.Mixin.Weaver;
 
@@ -12,6 +13,7 @@ internal sealed class TargetInfo(MethodDefinition method, GenericProjection? pro
     public TypeReference Receiver => Projection?.Owner.Receiver ?? Method.DeclaringType;
     public Instruction[] Returns => field ??= Method.Body.Instructions.Where(i => i.OpCode == OpCodes.Ret).ToArray();
     public Planner.StackSources Stack => field ??= new(Method);
+    public Planner.ExpressionSites Expressions => field ??= new(this);
     public Planner.LocalFlow Flow => field ??= new(Method.Body);
     public NamedSlot[]? Names => symbols.Names(Projection?.Original ?? Method);
 }
@@ -41,6 +43,7 @@ internal sealed record Hook(string Id, TargetInfo Info, MethodDefinition Handler
     public bool ArrayContext { get; init; }
     public InjectionPointReport? CustomPoint { get; init; }
     public Instruction[] Calls { get; init; } = [];
+    public HashSet<Instruction>? InvertedBranches { get; init; }
     public bool UsesCallbackRef { get; init; }
     public string? CallbackId { get; init; }
     public bool CancelOnSet { get; init; }
@@ -163,7 +166,7 @@ internal static partial class Planner
                 var mixin = markers.FirstOrDefault();
                 if (mixin != null && profile != null && !profile.Includes(mod.Name.Name, MixinId(type, mixin)))
                     continue;
-                var handlers = type.Methods.Where(m => m.CustomAttributes.Any(a => IsPatch(a) || Is<SliceAttribute>(a) ||
+                var handlers = type.Methods.Where(m => m.CustomAttributes.Any(a => IsPatch(a) || Is<ExpressionAttribute>(a) || Is<SliceAttribute>(a) ||
                     Is<GroupAttribute>(a) || Is<AlsoTargetAttribute>(a) || Is<AlsoAtAttribute>(a) || Is<SurrogateAttribute>(a)) ||
                     m.Parameters.Any(p => p.CustomAttributes.Any(a => Is<LocalCaptureAttribute>(a) || Is<ShareAttribute>(a)))).ToArray();
                 bool merge = HasMemberDeclarations(type);
@@ -284,6 +287,8 @@ internal static partial class Planner
                 "System.Runtime.InteropServices.UnmanagedCallersOnlyAttribute"))
             throw new MixinException("AM116", $"{id}/{handler.FullName}: expected an ordinary managed call with a fixed signature.");
         var patches = handler.CustomAttributes.Where(IsPatch).ToArray();
+        if (patches.Length == 0 && handler.CustomAttributes.Any(Is<ExpressionAttribute>))
+            throw new MixinException("AM340", $"{id}/{handler.FullName}: Expression requires ModifyExpressionValue(method).");
         if (patches.Length != 1)
             throw new MixinException("AM115", $"{id}/{handler.FullName}: use exactly one patch attribute per handler.");
         var inject = patches[0];
@@ -312,6 +317,7 @@ internal static partial class Planner
                      !CallbackType(handler.Parameters.LastOrDefault()?.ParameterType, out _, out var value) || value == null))
                     throw Fail("AM311", "CancelOnSet requires a cancellable Return or Tail with a typed result.");
             }
+            var expression = ReadExpression(handler, inject, Fail);
             var policy = MatchPolicy.Read(inject, point, Fail);
             var custom = selections.Points.Bind(inject, point, Fail);
             var signature = ReadTypes(selector, "ParameterTypes", Fail);
@@ -392,7 +398,7 @@ internal static partial class Planner
                 {
                     var result = Bind(id, selected, projection, input.Method, priority, targets, selections.Graph.Symbols,
                         merge != null, inject, point, direct, instance, constructor, input.Extras, policy, custom, observer,
-                        stringFilter, scopes, Fail);
+                        stringFilter, expression, scopes, Fail);
                     return result.Sites.Length == 0 || merge == null && input.Extras == 0 ? result : result with
                     {
                         Merge = merge,
@@ -415,7 +421,8 @@ internal static partial class Planner
                 PrimaryHandler = hook != null && hook.Handler != handler ? handler.FullName : null,
                 Slices = scopeReports,
                 SliceSha256 = SelectionReport.Digest(scopeReports),
-                PointSpec = observer?.Spec ?? stringFilter?.Description ?? (point == At.Tail ? "Tail" :
+                PointSpec = expression != null ? ExpressionPattern.Prefix + expression.Text :
+                    observer?.Spec ?? stringFilter?.Description ?? (point == At.Tail ? "Tail" :
                     Is<ModifyConstantAttribute>(inject) ? TransformLiteral(inject, handler, Fail).Label : null)
             });
         }
@@ -426,7 +433,7 @@ internal static partial class Planner
     private static Hook Bind(string id, MethodDefinition method, GenericProjection? projection, MethodDefinition handler, int priority,
         Dictionary<MethodDefinition, TargetInfo> targets, PortableSymbols symbols, bool merge, CustomAttribute inject, At? point, bool direct,
         bool instance, bool constructor, int captureCount, MatchPolicy policy, PointBinding? custom, Observer? observer,
-        StringFilter? stringFilter, ScopedSelector[] scopes, Func<string, string, MixinException> Fail)
+        StringFilter? stringFilter, ExpressionPattern? expression, ScopedSelector[] scopes, Func<string, string, MixinException> Fail)
     {
         bool implicitReceiver = merge && !handler.IsStatic;
         if (implicitReceiver && (method.IsStatic || instance || point is not (At.Head or At.Return or At.Tail)))
@@ -439,7 +446,7 @@ internal static partial class Planner
         }
         var slices = new SliceWindows(info, scopes, Fail);
         if (point is not (At.Head or At.Return or At.Tail))
-            return PlanSite(id, priority, info, handler, inject, point, captureCount, policy, custom, observer, stringFilter, slices, Fail);
+            return PlanSite(id, priority, info, handler, inject, point, captureCount, policy, custom, observer, stringFilter, expression, slices, Fail);
         var range = slices.Window.Range;
         Instruction[] sites = point == At.Head ? [method.Body.Instructions[0]] : info.Returns;
         if (range != null)

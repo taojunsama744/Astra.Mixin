@@ -1,6 +1,12 @@
-# Astra Mixin 1.0 兼容性约定
+# Astra Mixin 兼容性约定
 
 [快速开始](../README.md) · [接口冻结与同包复测](Freeze-v1.0.md) · [当前验收记录](Roadmap.md#验收记录) · [公开签名](PublicAPI.md) · [运行时语义](API.md)
+
+## 1.1 表达式预览
+
+`1.1.0-preview.1` 的契约程序集为 `1.1.0.0`。1.0 的方法、默认值和三参数 `ModifyExpressionValue` 保持原样，新增单参数构造器与 `ExpressionAttribute`。构建诊断增加 `ASA045`，织入诊断增加 `AM340`。请同步升级 CLI、游戏加载器与契约包。
+
+计划仍写格式 18。新表达式使用 `ModifyExpressionValue`、空 `Operation` 和 `Selections[].PointSpec` 中的 `Expression ` 前缀。旧工具无法消费这种新绑定。保留原版插件、游戏与计划以便整体回退。1.0 冻结文件不改动，校验脚本会逐项核对新增接口，再与 RC3 原始指纹比对。
 
 ## RC3 的升级与回退
 

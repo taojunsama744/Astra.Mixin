@@ -1,0 +1,317 @@
+using System.Globalization;
+using Astra.Mixin.Patterns;
+using Mono.Cecil;
+using Mono.Cecil.Cil;
+using static Astra.Mixin.Patterns.ExpressionPattern;
+
+namespace Astra.Mixin.Weaver;
+
+internal static partial class Planner
+{
+    private static ExpressionPattern? ReadExpression(MethodDefinition handler, CustomAttribute patch,
+        Func<string, string, MixinException> fail)
+    {
+        bool byPattern = Is<ModifyExpressionValueAttribute>(patch) && patch.ConstructorArguments.Count == 1;
+        if (!byPattern && !handler.CustomAttributes.Any(Is<ExpressionAttribute>)) return null;
+        var markers = handler.CustomAttributes.Where(Is<ExpressionAttribute>).ToArray();
+        if (!byPattern || markers.Length != 1 || markers[0].ConstructorArguments.Count != 1 ||
+            patch.Properties.Any(p => ExpressionPattern.ConflictingOption(p.Name)))
+            throw fail("AM340", "Pair one [Expression(\"price * rate\")] with [ModifyExpressionValue(\"Quote\")]. " +
+                "Do not combine an expression with a member selector, Kind, StringArg or call type filters.");
+        if (!ExpressionPattern.TryParse(markers[0].ConstructorArguments[0].Value as string, out var pattern, out string error))
+            throw fail("AM340", error);
+        if (!handler.HasParameters || !Matches(handler.Parameters[0].ParameterType, handler.ReturnType) ||
+            handler.ReturnType.MetadataType == MetadataType.Void || handler.Parameters.Any(p => !SafeType(p.ParameterType)) ||
+            pattern.Root.Comparison && handler.ReturnType.MetadataType != MetadataType.Boolean)
+            throw fail("AM139", "Use T Handler(T value) optionally followed by all enclosing arguments by value. Comparisons require bool.");
+        return pattern;
+    }
+
+    // Only built for an expression patch. Values describe original producers, never executable code.
+    // Stack facts stop at control-flow joins and unknown operations. Each producer is indexed once.
+    internal sealed partial class ExpressionSites
+    {
+        private sealed record Value(Instruction Site, TypeReference Type, string? Op, Value[] Inputs, bool Inverted = false)
+        {
+            public int Start { get; } = Inputs.Length == 0 ? Site.Offset : Inputs[0].Start;
+            public bool IsComparison => Op is "==" or "!=" or "<" or "<=" or ">" or ">=";
+        }
+
+        private readonly TargetInfo _info;
+        private readonly Dictionary<Instruction, Value> _values = [];
+        private MethodDefinition Method => _info.Method;
+        private TypeSystem Types => Method.Module.TypeSystem;
+
+        public ExpressionSites(TargetInfo info)
+        {
+            _info = info;
+            var entries = new HashSet<Instruction>();
+            foreach (var h in Method.Body.ExceptionHandlers)
+                foreach (var edge in new[] { h.TryStart, h.TryEnd, h.HandlerStart, h.HandlerEnd, h.FilterStart })
+                    if (edge != null) entries.Add(edge);
+            foreach (var site in Method.Body.Instructions)
+            {
+                if (site.Operand is Instruction target) entries.Add(target);
+                if (site.Operand is Instruction[] targets) entries.UnionWith(targets);
+            }
+
+            var stack = new Stack<Value>();
+            foreach (var site in Method.Body.Instructions)
+            {
+                if (entries.Contains(site)) stack.Clear();
+                if (site.OpCode.Code == Code.Nop) continue;
+                Value? value = site.Previous?.OpCode.OpCodeType == OpCodeType.Prefix || !info.Flow.IsReachable(site)
+                    ? null : Read(site, stack);
+                if (value != null) _values.Add(site, value);
+                if (value == null || site.OpCode.FlowControl == FlowControl.Cond_Branch)
+                    stack.Clear();
+                else stack.Push(value);
+            }
+        }
+
+        public bool Match(Instruction site, Term pattern, SliceRange? range, HashSet<Instruction>? inverted = null)
+        {
+            if (!_values.TryGetValue(site, out var value) || range != null && value.Start < range.StartOffset)
+                return false;
+            if (site.Operand is Instruction && value.IsComparison)
+            {
+                // A compiler may branch to the false arm instead of the true arm.
+                bool opposite = value.Op != pattern.Token;
+                if (!pattern.Comparison || opposite && (Opposite(value.Op!) != pattern.Token ||
+                        Floating(value.Inputs[0].Type) && value.Op is not ("==" or "!=")) ||
+                    !MatchesInputs(value.Inputs, 0, pattern.Inputs)) return false;
+                if (opposite != value.Inverted) inverted?.Add(site);
+                return true;
+            }
+            return MatchesValue(value, pattern);
+        }
+
+        public TypeReference Result(Instruction site) => _values[site].Type;
+
+        private bool MatchesInputs(Value[] inputs, int skip, Term[] terms)
+        {
+            if (inputs.Length != terms.Length + skip) return false;
+            for (int i = 0; i < terms.Length; i++)
+                if (!MatchesValue(inputs[i + skip], terms[i])) return false;
+            return true;
+        }
+
+        private bool MatchesValue(Value value, Term term)
+        {
+            if (term.Kind == Form.Number && value.Op == "convert" && value.Type.MetadataType == MetadataType.Int64 &&
+                term.Token[^1] is 'l' or 'L')
+                return Literal(value.Inputs[0], term.Token[..^1]);
+            while (value.Op == "convert") value = value.Inputs[0];
+            var site = value.Site;
+            if (term.Kind == Form.Number) return Literal(value, term.Token);
+            if (term.Kind == Form.Name)
+            {
+                if (term.Token == "null") return site.OpCode.Code == Code.Ldnull;
+                if (term.Token is "false" or "true") return Literal(value, term.Token == "true" ? "1" : "0");
+                if (term.Token[0] == '#') return LocalSlot(site, LocalAccess.Load) == Index(term.Token);
+                int arg = Argument(site);
+                if (term.Token == "this") return arg == -1;
+                if (arg < 0) return false;
+                return term.Token[0] == '$' ? arg == Index(term.Token) : Method.Parameters[arg].Name == term.Token;
+            }
+            if (term.Kind is Form.Unary or Form.Binary)
+                return !value.Inverted && value.Op == term.Token && MatchesInputs(value.Inputs, 0, term.Inputs);
+            if (site.Operand is not MemberReference member) return false;
+            bool instance;
+            if (member is FieldReference field)
+            {
+                if (term.Kind != Form.Member || field.Name != term.Token) return false;
+                instance = site.OpCode.Code == Code.Ldfld;
+            }
+            else if (member is MethodReference call)
+            {
+                if (term.Kind == Form.Member)
+                {
+                    if (call.Name != "get_" + term.Token || call.HasParameters || call.Resolve()?.IsGetter != true)
+                        return false;
+                }
+                else if (call.Name != term.Token) return false;
+                instance = call.HasThis;
+            }
+            else return false;
+            if (instance)
+            {
+                if (term.Receiver == null ? Argument(value.Inputs[0].Site) != -1 :
+                    !MatchesValue(value.Inputs[0], term.Receiver)) return false;
+            }
+            else if (term.Receiver == null)
+            {
+                if (!Matches(member.DeclaringType, _info.Receiver)) return false;
+            }
+            else if (term.Receiver.Path is not { } name ||
+                     name != member.DeclaringType.Name && name != member.DeclaringType.FullName.Replace('/', '.'))
+                return false;
+            return MatchesInputs(value.Inputs, instance ? 1 : 0, term.Inputs);
+        }
+
+        private static int Index(string text) => int.Parse(text.AsSpan(1), CultureInfo.InvariantCulture);
+
+        // -1 is the implicit receiver. -2 is not an argument load.
+        private int Argument(Instruction site) => site.OpCode.Code switch
+        {
+            >= Code.Ldarg_0 and <= Code.Ldarg_3 => site.OpCode.Code - Code.Ldarg_0 - (Method.HasThis ? 1 : 0),
+            Code.Ldarg or Code.Ldarg_S => ((ParameterDefinition)site.Operand).Index,
+            _ => -2
+        };
+
+        private static bool Literal(Value value, string token)
+        {
+            var text = token.AsSpan();
+            char suffix = char.ToLowerInvariant(text[^1]);
+            if (suffix is 'f' or 'd' or 'l') text = text[..^1];
+            var culture = CultureInfo.InvariantCulture;
+            var site = value.Site;
+            if (site.OpCode.Code == Code.Ldc_R4 && suffix is not ('d' or 'l'))
+                return float.TryParse(text, NumberStyles.Float, culture, out float f) && float.IsFinite(f) && f == (float)site.Operand;
+            if (site.OpCode.Code == Code.Ldc_R8 && suffix is not ('f' or 'l'))
+                return double.TryParse(text, NumberStyles.Float, culture, out double d) && d == (double)site.Operand;
+            if (suffix is 'f' or 'd' || !long.TryParse(text, NumberStyles.Integer, culture, out long n)) return false;
+            if (site.OpCode.Code == Code.Ldc_I8) return n == (long)site.Operand;
+            return suffix != 'l' && (value.Op == "zero" ? n == 0 : n == Integer(site));
+        }
+
+        private Value? Read(Instruction s, Stack<Value> stack)
+        {
+            int arg = Argument(s);
+            if (arg >= -1)
+            {
+                if (arg >= Method.Parameters.Count) return null;
+                return new(s, arg < 0 ? _info.Receiver : Method.Parameters[arg].ParameterType, null, []);
+            }
+            int slot = LocalSlot(s, LocalAccess.Load);
+            if (slot >= 0 && slot < Method.Body.Variables.Count)
+            {
+                var t = Method.Body.Variables[slot].VariableType;
+                return SafeType(t) ? new(s, t, null, []) : null;
+            }
+            if (Integer(s) != null) return new(s, Types.Int32, null, []);
+            var code = s.OpCode.Code;
+            switch (code)
+            {
+                case Code.Ldc_I8: return new(s, Types.Int64, null, []);
+                case Code.Ldc_R4: return new(s, Types.Single, null, []);
+                case Code.Ldc_R8: return new(s, Types.Double, null, []);
+                case Code.Ldnull: return new(s, Types.Object, null, []);
+                case Code.Ldstr: return new(s, Types.String, null, []);
+                case Code.Ldfld:
+                case Code.Ldsfld:
+                    var field = (FieldReference)s.Operand;
+                    var type = GenericTypes.FieldType(field);
+                    if (!SafeType(type)) return null;
+                    if (code == Code.Ldsfld) return new(s, type, null, []);
+                    if (!stack.TryPop(out var receiver) || field.DeclaringType.IsValueType) return null;
+                    return new(s, type, null, [receiver]);
+                case Code.Call:
+                case Code.Callvirt:
+                    var call = GenericTypes.EffectiveCall((MethodReference)s.Operand);
+                    int count = call.Parameters.Count + (call.HasThis ? 1 : 0);
+                    if (stack.Count < count || count > 64 || call.ReturnType.MetadataType == MetadataType.Void ||
+                        call.Name is ".ctor" or ".cctor" || call.HasGenericParameters || call.DeclaringType.ContainsGenericParameter ||
+                        call.CallingConvention != MethodCallingConvention.Default || call.HasThis && call.DeclaringType.IsValueType ||
+                        !SafeType(call.ReturnType) || call.Parameters.Any(p => !SafeType(p.ParameterType))) return null;
+                    var inputs = new Value[count];
+                    for (int j = count - 1; j >= 0; j--) inputs[j] = stack.Pop();
+                    string? op = call.DeclaringType.FullName == "System.Decimal" && AssemblyGraph.IsFramework(Scope(call.DeclaringType))
+                        ? DecimalOperator(call.Name) : null;
+                    return new(s, call.ReturnType, op, inputs);
+                case Code.Neg:
+                    if (!stack.TryPop(out var x) || Numeric(x.Type) is not { } numeric) return null;
+                    return new(s, numeric, "-", [x]);
+                case Code.Brtrue: case Code.Brtrue_S:
+                case Code.Brfalse: case Code.Brfalse_S:
+                    if (!stack.TryPop(out var test) || test.IsComparison || Floating(test.Type) ||
+                        Numeric(test.Type) == null && test.Type.MetadataType != MetadataType.Boolean) return null;
+                    return new(s, Types.Boolean, code is Code.Brtrue or Code.Brtrue_S ? "!=" : "==",
+                        [test, new(s, Types.Int32, "zero", [])]);
+            }
+            TypeReference? cast = code switch
+            {
+                Code.Conv_I4 => Types.Int32, Code.Conv_U4 => Types.UInt32,
+                Code.Conv_I8 => Types.Int64, Code.Conv_U8 => Types.UInt64,
+                Code.Conv_R4 => Types.Single, Code.Conv_R8 or Code.Conv_R_Un => Types.Double,
+                _ => null
+            };
+            if (cast != null)
+            {
+                if (!stack.TryPop(out var prior) || Numeric(prior.Type) is not { } from) return null;
+                // Do not silently treat a truncating conversion as the original operand.
+                if (Floating(from) && (!Floating(cast) || from.MetadataType == MetadataType.Double &&
+                        cast.MetadataType == MetadataType.Single) ||
+                    from.MetadataType is MetadataType.Int64 or MetadataType.UInt64 &&
+                        cast.MetadataType is MetadataType.Int32 or MetadataType.UInt32) return null;
+                return new(s, cast, "convert", [prior]);
+            }
+            if (!stack.TryPop(out var right) || !stack.TryPop(out var left)) return null;
+            if (code == Code.Ceq && left.IsComparison && Integer(right.Site) == 0)
+            {
+                // e.g. "a >= b" is clt, ldc.i4.0, ceq. Expose the final bool, not both comparisons.
+                _values.Remove(left.Site);
+                return new(s, Types.Boolean, left.Inverted ? left.Op : Opposite(left.Op!), left.Inputs);
+            }
+            if (code == Code.Cgt_Un && Integer(right.Site) == 0 && !Floating(left.Type) && Numeric(left.Type) != null)
+                return new(s, Types.Boolean, "!=", [left, right]);
+            var relation = Relation(code);
+            if (relation != null)
+            {
+                bool fp = Floating(left.Type) || Floating(right.Type);
+                bool unordered = fp && s.OpCode.Name.Contains(".un", StringComparison.Ordinal) && relation is not ("==" or "!=");
+                return new(s, Types.Boolean, unordered ? Opposite(relation) : relation, [left, right], unordered);
+            }
+            string? math = code switch
+            {
+                Code.Add or Code.Add_Ovf or Code.Add_Ovf_Un => "+",
+                Code.Sub or Code.Sub_Ovf or Code.Sub_Ovf_Un => "-",
+                Code.Mul or Code.Mul_Ovf or Code.Mul_Ovf_Un => "*",
+                Code.Div or Code.Div_Un => "/",
+                Code.Rem or Code.Rem_Un => "%",
+                _ => null
+            };
+            if (math == null || Numeric(left.Type) is not { } a || Numeric(right.Type) is not { } b) return null;
+            TypeReference? result = a.MetadataType == b.MetadataType ? a :
+                a.MetadataType == MetadataType.Int32 && b.MetadataType == MetadataType.UInt32 && Integer(left.Site) != null ? b :
+                b.MetadataType == MetadataType.Int32 && a.MetadataType == MetadataType.UInt32 && Integer(right.Site) != null ? a :
+                a.MetadataType == MetadataType.Int64 && b.MetadataType == MetadataType.UInt64 && left.Site.OpCode.Code == Code.Ldc_I8 ? b :
+                b.MetadataType == MetadataType.Int64 && a.MetadataType == MetadataType.UInt64 && right.Site.OpCode.Code == Code.Ldc_I8 ? a : null;
+            return result == null ? null : new(s, result, math, [left, right]);
+        }
+
+        private TypeReference? Numeric(TypeReference type) => type.MetadataType switch
+        {
+            MetadataType.SByte or MetadataType.Byte or MetadataType.Char or MetadataType.Int16 or MetadataType.UInt16 => Types.Int32,
+            MetadataType.Int32 or MetadataType.UInt32 or MetadataType.Int64 or MetadataType.UInt64 or
+                MetadataType.Single or MetadataType.Double => type,
+            _ => null
+        };
+
+        private static bool Floating(TypeReference t) => t.MetadataType is MetadataType.Single or MetadataType.Double;
+        private static string Opposite(string op) => op switch
+        {
+            "==" => "!=", "!=" => "==", ">" => "<=", ">=" => "<", "<" => ">=", "<=" => ">",
+            _ => throw new ArgumentOutOfRangeException(nameof(op))
+        };
+
+        private static string? Relation(Code code) => code switch
+        {
+            Code.Ceq or Code.Beq or Code.Beq_S => "==",
+            Code.Bne_Un or Code.Bne_Un_S => "!=",
+            Code.Cgt or Code.Cgt_Un or Code.Bgt or Code.Bgt_S or Code.Bgt_Un or Code.Bgt_Un_S => ">",
+            Code.Clt or Code.Clt_Un or Code.Blt or Code.Blt_S or Code.Blt_Un or Code.Blt_Un_S => "<",
+            Code.Ble or Code.Ble_S or Code.Ble_Un or Code.Ble_Un_S => "<=",
+            Code.Bge or Code.Bge_S or Code.Bge_Un or Code.Bge_Un_S => ">=",
+            _ => null
+        };
+
+        private static string? DecimalOperator(string name) => name switch
+        {
+            "op_Addition" => "+", "op_Subtraction" => "-", "op_Multiply" => "*", "op_Division" => "/",
+            "op_Modulus" => "%", "op_UnaryNegation" => "-", "op_Equality" => "==", "op_Inequality" => "!=",
+            "op_GreaterThan" => ">", "op_LessThan" => "<", "op_GreaterThanOrEqual" => ">=",
+            "op_LessThanOrEqual" => "<=", _ => null
+        };
+    }
+}

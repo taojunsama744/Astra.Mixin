@@ -10,6 +10,41 @@ from xml.etree import ElementTree
 
 BASELINE = json.loads(Path(__file__).with_name("frozen-1.0.json").read_bytes())
 SCHEMAS = ("profile", "manifest", "mapping", "refmap", "resolve", "plan", "audit")
+CONTRACTS = {"1.0.0": BASELINE["surface"]["contract"], "1.1.0": "1.1.0.0"}
+OPTIONS = {"targets": "--expressions Type::Method", "new": "--expression PATTERN"}
+COMPILER_ADDITIONS = {"ASA045": ["AM340"]}
+WEAVER_ADDITIONS = {"AM340": []}
+
+
+def release_line(version):
+    line = version.split("-")[0]
+    if line not in CONTRACTS or not re.fullmatch(r"\d+\.\d+\.\d+(?:-[\w.-]+)?", version):
+        raise RuntimeError(f"Unreviewed release line: {version}")
+    return line
+
+
+def rc3_api(document, version):
+    """Remove exactly the reviewed extensions. Anything else must match the original RC3 hash."""
+    if release_line(version) == "1.0.0":
+        return document
+    for addition in ("""[AttributeUsage(Method, AllowMultiple=False, Inherited=False)]
+public sealed class Astra.Mixin.ExpressionAttribute : System.Attribute
+    public ExpressionAttribute(string pattern)
+    public string Pattern { get; }
+
+""", "    public ModifyExpressionValueAttribute(string method)\n"):
+        if document.count(addition) != 1:
+            raise RuntimeError(f"Missing or repeated reviewed API: {addition.strip()}")
+        document = document.replace(addition, "")
+    return document
+
+
+def rc3_diagnostics(rows, additions):
+    for code, expected in additions.items():
+        found = [r for r in rows if r["Code"] == code]
+        if len(found) != 1 or found[0]["WeaverCodes"] != expected or found[0]["EditorFix"]:
+            raise RuntimeError(f"Changed additional diagnostic: {code}")
+    return [r for r in rows if r["Code"] not in additions]
 
 
 def fingerprint(value):
@@ -30,7 +65,7 @@ def diagnostics(rows):
     return fingerprint(sorted((r["Code"], sorted(r["WeaverCodes"]), bool(r["EditorFix"])) for r in rows))
 
 
-def command_surface(call):
+def command_surface(call, additions=None):
     names = re.findall(r"^  astra-mixin (\S+)", call("--help"), flags=re.MULTILINE)
     result = {}
     for name in names:
@@ -38,6 +73,11 @@ def command_surface(call):
         usage = [line for line in help_text.splitlines() if line.startswith("astra-mixin ")]
         # Option labels use a single space before a value and padding before the description.
         options = re.findall(r"^  (--[\w-]+(?: \S+)?)", help_text, flags=re.MULTILINE)
+        if additions and name in additions:
+            extra = additions[name]
+            if options.count(extra) != 1:
+                raise RuntimeError(f"Missing or repeated option: {name} {extra}")
+            options.remove(extra)
         result[name] = fingerprint([usage, sorted(options)])
     return result
 
@@ -48,9 +88,10 @@ def measure(root, cli, env=None):
 
     info = json.loads(call("--version", "--json"))
     props = ElementTree.parse(root / "Directory.Build.props")
-    if info["Version"] != props.findtext("PropertyGroup/Version") or not re.fullmatch(r"1\.0\.0(?:-[\w.-]+)?", info["Version"]):
-        raise RuntimeError("CLI version differs from the 1.0 release line or build metadata")
-    if info["ContractVersion"] != props.findtext("PropertyGroup/AstraContractVersion"):
+    line = release_line(info["Version"])
+    if info["Version"] != props.findtext("PropertyGroup/Version"):
+        raise RuntimeError("CLI version differs from build metadata")
+    if info["ContractVersion"] != props.findtext("PropertyGroup/AstraContractVersion") or info["ContractVersion"] != CONTRACTS[line]:
         raise RuntimeError("ContractVersion differs from the selected package")
     schemas = {}
     for name in SCHEMAS:
@@ -58,23 +99,29 @@ def measure(root, cli, env=None):
         if schema != json.loads((root / "docs/schemas" / (name + ".schema.json")).read_bytes()):
             raise RuntimeError(f"CLI and documented {name} schema disagree")
         schemas[name] = fingerprint(schema)
+    compiler = json.loads(call("explain", "--json"))
+    weaver = json.loads(call("explain", "--weaver", "--json"))
+    if line != "1.0.0":
+        compiler = rc3_diagnostics(compiler, COMPILER_ADDITIONS)
+        weaver = rc3_diagnostics(weaver, WEAVER_ADDITIONS)
     return {
         "framework": props.findtext("PropertyGroup/TargetFramework"),
         "contract": info["ContractVersion"],
         "plan": info["PlanSchema"],
-        "publicApi": public_api((root / "docs/PublicAPI.md").read_text(encoding="utf-8-sig")),
+        "publicApi": public_api(rc3_api((root / "docs/PublicAPI.md").read_text(encoding="utf-8-sig"), line)),
         "schemas": schemas,
-        "commands": command_surface(call),
-        "buildDiagnostics": diagnostics(json.loads(call("explain", "--json"))),
-        "weaverDiagnostics": diagnostics(json.loads(call("explain", "--weaver", "--json"))),
+        "commands": command_surface(call, OPTIONS if line != "1.0.0" else None),
+        "buildDiagnostics": diagnostics(compiler),
+        "weaverDiagnostics": diagnostics(weaver),
     }
 
 
 def verify(root, cli, env=None):
-    expected = BASELINE["surface"]
+    line = release_line(ElementTree.parse(root / "Directory.Build.props").findtext("PropertyGroup/Version"))
+    expected = dict(BASELINE["surface"], contract=CONTRACTS[line])
     current = measure(root, cli, env)
     compare(expected, current)
-    print("PASS 1.0 freeze: 3 API snapshots, 7 JSON schemas, CLI commands and diagnostic mappings", flush=True)
+    print(f"PASS 1.0 freeze + reviewed {line} surface: 3 API snapshots, 7 JSON schemas, CLI commands and diagnostic mappings", flush=True)
     return fingerprint(current)
 
 

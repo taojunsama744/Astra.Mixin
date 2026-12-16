@@ -9,7 +9,8 @@ namespace Astra.Mixin.Cli;
 internal sealed record GameTarget(string Selector, string Owner, string Method, string Result,
     string[] Arguments, string[] ParameterNames, string Point, bool UseNameof, bool Static,
     bool Runnable, string Host, string[] References, string[] Libraries, GameCall[] Calls, bool After,
-    string? OptionalAssembly, string MetadataName, bool ById, int? ModifyArgument, string[] Modules);
+    string? OptionalAssembly, string MetadataName, bool ById, int? ModifyArgument, string[] Modules,
+    string? Expression = null);
 
 internal static partial class GameTargets
 {
@@ -152,11 +153,17 @@ internal static partial class GameTargets
             .OrderBy(m => m.Selector, StringComparer.Ordinal).ToArray();
     }
 
-    public static int List(string game, string[] libraries, string? filter, string? calls, bool json, bool showStrings)
+    public static int List(string game, string[] libraries, string? filter, string? calls, bool json, bool showStrings,
+        string? expressions)
     {
         using var graph = new AssemblyGraph();
         var host = Open(graph, game);
         Discover(graph, host, libraries, null);
+        if (expressions != null)
+        {
+            WriteExpressions(graph, Resolve(host, expressions, "targets").Method, json);
+            return 0;
+        }
         if (calls != null)
         {
             var selected = Resolve(host, calls, "targets");
@@ -266,6 +273,7 @@ internal static partial class GameTargets
         }
         var resolved = Resolve(host, picked.Selector, "new");
         string point;
+        string? expression = null;
         string[] choices = [];
         int? modifyArgument = null;
         bool byId = false;
@@ -274,10 +282,26 @@ internal static partial class GameTargets
         {
             var location = Ask((picked.HasReturn ? "1 正常返回时（默认）   2 方法开头   3 最后一处返回" :
                 "2 方法开头（默认）") + (optional ? "" : "   4 调用前   5 调用后   6 修改调用参数（显示固定字符串）") +
-                (value ? "   7 直接修改返回值" : "") + (optional ? "" : "   8 按条件执行 void 调用（显示固定字符串）"));
+                (value ? "   7 直接修改返回值" : "") + (optional ? "" : "   8 按条件执行 void 调用（显示固定字符串）   9 修改表达式结果"));
             if (location == null) return null;
             if (location == "") location = picked.HasReturn ? "1" : "2";
             if (value && location == "7") { point = "value"; break; }
+            if (!optional && location == "9")
+            {
+                var expressions = WriteExpressions(graph, resolved.Method, false);
+                if (expressions.Length == 0) continue;
+                var number = Ask("选择一条表达式，回车返回上一步");
+                if (number == null) return null;
+                if (number == "") continue;
+                if (!int.TryParse(number, out int index) || index < 1 || index > expressions.Length)
+                {
+                    Console.WriteLine("请输入列表中的表达式编号。");
+                    continue;
+                }
+                expression = expressions[index - 1].Pattern;
+                point = "expression";
+                break;
+            }
             if (!optional && location is "6" or "8")
             {
                 bool condition = location == "8";
@@ -354,19 +378,19 @@ internal static partial class GameTargets
                 continue;
             }
             if (PluginProfile.IsValidId(id)) return (id, Select(graph, host, resolved, point, libraries, entry, choices, optional,
-                byId, modifyArgument, extraModules));
+                byId, modifyArgument, extraModules, expression));
             Console.WriteLine("用点号分隔各段，以小写字母开头，可包含小写字母、数字和短横线。");
         }
     }
 
     public static GameTarget Select(string game, string[] libraries, string selector, string point, string? entry, string[] choices,
-        bool optional, bool byId, int? modifyArgument, string[]? extraModules)
+        bool optional, bool byId, int? modifyArgument, string[]? extraModules, string? expression)
     {
         using var graph = new AssemblyGraph();
         var host = Open(graph, game);
         Discover(graph, host, libraries, entry);
-        return Select(graph, host, Resolve(host, selector, "new"), point, libraries, entry, choices, optional, byId,
-            modifyArgument, extraModules);
+        return Select(graph, host, Resolve(host, selector, "new"), expression != null ? "expression" : point,
+            libraries, entry, choices, optional, byId, modifyArgument, extraModules, expression);
     }
 
     private static (MethodDefinition Method, Candidate View) Resolve(AssemblyGraph.Input host, string selector, string command)
@@ -422,7 +446,7 @@ internal static partial class GameTargets
 
     private static GameTarget Select(AssemblyGraph graph, AssemblyGraph.Input host, (MethodDefinition Method, Candidate View) resolved,
         string point, string[] libraries, string? entry, string[] choices, bool optional, bool byId, int? modifyArgument,
-        string[]? extraModules)
+        string[]? extraModules, string? expression)
     {
         var (method, view) = resolved;
         if (!view.HasReturn && point is "return" or "tail" or "value")
@@ -457,7 +481,8 @@ internal static partial class GameTargets
             foreach (var call in calls) scopes.UnionWith(call.Scopes);
         }
         string[] args = method.Parameters.Select(p => TypeName(p.ParameterType, scopes)!).ToArray();
-        string result = TypeName(method.ReturnType, scopes)!;
+        string result = expression == null ? TypeName(method.ReturnType, scopes)! :
+            ExpressionResult(graph, method, expression, scopes);
         string metadataName = method.DeclaringType.FullName.Replace('/', '+');
         if (optional && (calls.Length != 0 || scopes.Any(s => !AssemblyGraph.IsFramework(s)) ||
                          !OptionalTargetName.Valid(host.Name, metadataName)))
@@ -465,7 +490,7 @@ internal static partial class GameTargets
         if (!optional) IncludeHierarchy(method.DeclaringType, scopes);
         var references = graph.Dependencies.Where(d => scopes.Contains(d.Name)).Select(d => d.Image.FilePath);
         var reserved = new HashSet<string>(StringComparer.Ordinal) { "self", "callback" };
-        if (point == "value") reserved.Add("current");
+        if (point is "value" or "expression") reserved.Add("current");
         string ParameterName(ParameterDefinition parameter)
         {
             string name = Identifier(parameter.Name) ? parameter.Name : $"arg{parameter.Index}";
@@ -476,9 +501,10 @@ internal static partial class GameTargets
         return new(view.Selector, TypeName(method.DeclaringType)!, useNameof ? Escape(method.Name) : method.Name, result,
             args, method.Parameters.Select(ParameterName).ToArray(),
             point switch { "head" => "Head", "tail" => "Tail", "before" or "after" => "Invoke",
+                "expression" => "ModifyExpressionValue",
                 "value" => "ModifyReturnValue", "condition" => "WrapWithCondition", _ => "Return" },
             useNameof, method.IsStatic, entry != null || host.Definition.EntryPoint != null,
             entry ?? host.Image.FilePath, optional ? [] : [host.Image.FilePath, .. references], libraries, calls, point == "after",
-            optional ? host.Name : null, metadataName, byId, modifyArgument, modules);
+            optional ? host.Name : null, metadataName, byId, modifyArgument, modules, expression?.Trim());
     }
 }

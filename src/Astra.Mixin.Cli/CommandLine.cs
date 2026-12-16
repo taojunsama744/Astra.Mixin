@@ -40,6 +40,7 @@ internal sealed class CommandLine
         new("targets", "Game.dll", "Find methods in the original managed game DLL without running it. Copy a selector into new --target.",
             "Orchard.dll --find Harvest", [new("--find", "Search by substring, or Type::Prefix for an exact class name.", "TEXT"),
              new("--calls", "List selectable calls inside a method for new --call.", "Type::Method"),
+             new("--expressions", "List proven expressions with result types and original offsets.", "Type::Method"),
              new("--show-strings", "Show proven literal arguments on this local call list."), Library, Json]),
         new("new", "plugin.id", "Generate a mod for an existing game. Omit --game and --target for the standalone tutorial.",
             "team.harvest --game Orchard.dll --target \"Orchard.AppleTree::Harvest()\" --out MyMod",
@@ -49,6 +50,7 @@ internal sealed class CommandLine
              new("--dynamic", "The entry loads --game by filename. List any other file-loaded libraries with --module."),
              Module,
              new("--target", "Choose a method listed by targets. A unique short class name works. Include parameters for overloads.", "Type::Method"),
+             new("--expression", "Generate a value transform for one expression from targets --expressions.", "PATTERN"),
              new("--optional", "Skip a missing class. Generate a named target without a game assembly reference."),
              new("--at", "Choose a callback, transform the return value, or guard a void --call.", "head|return|tail|value|before|after|condition"),
              new("--call", "One-based number from targets --calls. Default before.", "NUMBER", Repeat: true),
@@ -164,7 +166,8 @@ internal sealed class CommandLine
                     (Name == "run" ? " Use -- before host arguments." : ""), Name);
             if (!option.Repeat && Has(token)) throw new UsageException($"Duplicate option '{token}'.", Name);
             if (option.Value == null) _options.Add((token, ""));
-            else if (++i >= args.Length || !IsValue(args[i]))
+            else if (++i >= args.Length || !IsValue(args[i]) &&
+                !(token == "--expression" && args[i].StartsWith('-') && !args[i].StartsWith("--", StringComparison.Ordinal)))
                 throw new UsageException($"Missing value for {token}. Expected {option.Value}.", Name);
             else _options.Add((token, args[i]));
         }
@@ -173,8 +176,11 @@ internal sealed class CommandLine
                 throw new UsageException($"Specify {option.Name} {option.Value}.", Name);
         if (Has("--profile") && (Has("--mod") || Has("--mods")))
             throw new UsageException("--profile cannot be combined with --mod or --mods.", Name);
-        if (Has("--find") && Has("--calls"))
-            throw new UsageException("Use --find to locate a method, then --calls to inspect it.", Name);
+        if (Has("--find") && Has("--calls") || Has("--expressions") && (Has("--find") || Has("--calls")))
+            throw new UsageException("Choose one of --find, --calls or --expressions.", Name);
+        if (Has("--expression") && (!Has("--game") || !Has("--target") || Has("--interactive") || Has("--call") ||
+            Has("--at") || Has("--modify-arg") || Has("--by-id") || Has("--optional")))
+            throw new UsageException("Use --expression with --game and --target, without other patch selectors or --optional.", Name);
         if (Has("--show-strings") && !Has("--calls"))
             throw new UsageException("Use --show-strings with --calls.", Name);
         if (Name == "new" && (Has("--module") && !Has("--dynamic") || Has("--dynamic") && !Has("--entry")))

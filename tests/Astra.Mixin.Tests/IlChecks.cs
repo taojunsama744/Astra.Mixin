@@ -144,6 +144,7 @@ internal static class IlChecks
             CaptureChecks.VerifyWriteBack(f), ShareChecks.ForVerification(f), SurrogateChecks.ForVerification(f), NamedLocalChecks.ForVerification(f),
             DeepChecks.ForVerification(f), InjectionPointChecks.ForVerification(f), AdvancedPointChecks.ForVerification(f),
             TypedOperationChecks.ForVerification(f), RefmapChecks.ForVerification(f), .. SignatureChecks.ForVerification(f),
+            ExpressionChecks.ForVerification(f),
             EnvironmentChecks.ForVerification(f), MultiTargetChecks.ForVerification(f), NamedSliceChecks.ForVerification(f), GenericChecks.ForVerification(f), .. CallbackRefChecks.ForVerification(f)]);
     }
 

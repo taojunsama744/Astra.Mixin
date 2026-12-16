@@ -526,11 +526,22 @@ public sealed class ModifyArrayAttribute(string method, Type arrayType, ArrayAcc
 public sealed class WrapOperationAttribute(string method, Type owner, string callee)
     : CallSiteAttribute(method, owner, callee);
 
-/// <summary>Transform a call result or a field read before the enclosing expression consumes it.</summary>
+/// <summary>Match a value in the original method. Pair with the single-argument ModifyExpressionValue constructor.</summary>
+[AttributeUsage(AttributeTargets.Method, Inherited = false)]
+public sealed class ExpressionAttribute(string pattern) : Attribute
+{
+    /// <summary>Arithmetic, comparison, field or call pattern. Names refer to the deployed method, not the handler.</summary>
+    public string Pattern { get; } = pattern;
+}
+
+/// <summary>Transform an expression, call result or field read before the enclosing expression consumes it.</summary>
 [AttributeUsage(AttributeTargets.Method, Inherited = false)]
 public sealed class ModifyExpressionValueAttribute(string method, Type owner, string member)
     : CallSiteAttribute(method, owner, member)
 {
+    /// <summary>Select the method and supply the expression separately with Expression. Take the current value and optionally all enclosing arguments by value. Owner and Callee are unused.</summary>
+    public ModifyExpressionValueAttribute(string method) : this(method, typeof(void), "") { }
+
     /// <summary>Choose a call, object creation or field read. Defaults to a call.</summary>
     public At Kind { get; init; } = At.Invoke;
 }

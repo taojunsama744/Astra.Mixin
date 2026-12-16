@@ -64,8 +64,12 @@ internal static partial class Planner
             {
                 string offsets = string.Join(", ", candidates.Take(8).Select(i => $"IL_{i.Offset:X4}"));
                 string where = Range == null ? "" : $" in slice IL_{Range.StartOffset:X4}..IL_{Range.EndOffset:X4}";
+                string hint = description.StartsWith(Patterns.ExpressionPattern.Prefix, StringComparison.Ordinal)
+                    ? count > 1 ? " Narrow the expression or Slice. To pick one of these, confirm the count with Require and set Ordinal."
+                        : " Check the deployed names, operand types, slice and original IL. Use $0 for the first argument."
+                    : "";
                 throw fail("AM131", $"{description}{where}: required {policy.Require}..{policy.Allow} instruction(s), " +
-                    $"found {count}, ordinal {policy.Ordinal}." + (offsets == "" ? "" : $" First matches: {offsets}."));
+                    $"found {count}, ordinal {policy.Ordinal}." + (offsets == "" ? "" : $" First matches: {offsets}.") + hint);
             }
             return policy.Ordinal == -1 || count == 0 ? candidates : [candidates[policy.Ordinal]];
         }

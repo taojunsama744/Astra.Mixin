@@ -78,6 +78,7 @@ jobs:
       - run: python eng/check_game_mods.py
       - run: python eng/check_modules.py --verifier ${{ matrix.verifier }}
       - run: python eng/check_item_ids.py --verifier ${{ matrix.verifier }}
+      - run: python eng/check_expressions.py --verifier ${{ matrix.verifier }}
       - run: python -m pip install jsonschema==4.26.0
       - run: python eng/check_contracts.py
       - run: python eng/test_freeze.py

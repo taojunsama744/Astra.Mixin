@@ -4,6 +4,10 @@
 
 The examples below use the included Orchard game. Start with the [build commands](../README.md#try-it-from-a-clone). The CLI reads the original IL, validates selectors, emits a copy of each affected assembly and loads the result in a new session. You can preview the plan before executing game code.
 
+## Select a subexpression
+
+Use `targets --expressions` and `new --expression` to modify a calculation inside a method. [Discount a subtotal](Expressions.md) without changing delivery, inspect a comparison and learn how to handle multiple matches.
+
 ## Choose a target
 
 ```sh
@@ -87,7 +91,7 @@ On `Inject`, write back with `[LocalCapture("price", Writable = true)] ref int p
 
 ## Handle updates and conflicts
 
-Save a known-good plan with `plan --out approved.json`, then pass `--baseline approved.json` to `audit`, `run` or `weave` with the same inputs. Inspect the actual target, original offsets, order and input hashes. Keep the previous game, plugins, tools and plan together so you can roll back. The RC3 writer emits schema 18 and reads compatible schema 17 plans.
+Save a known-good plan with `plan --out approved.json`, then pass `--baseline approved.json` to `audit`, `run` or `weave` with the same inputs. Inspect the actual target, original offsets, order and input hashes. Keep the previous game, plugins, tools and plan together so you can roll back. The current writer emits schema 18 and reads compatible schema 17 plans.
 
 | Finding | How to respond |
 |---|---|

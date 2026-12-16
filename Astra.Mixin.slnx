@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="samples/Orchard/Orchard.csproj" />
+  <Project Path="samples/FarmStand/FarmStand.csproj" />
   <Project Path="samples/Bakery/Bakery.csproj" />
   <Project Path="samples/BakeryPromo/BakeryPromo.csproj" />
   <Project Path="samples/Climb/App/Climb.App.csproj" />

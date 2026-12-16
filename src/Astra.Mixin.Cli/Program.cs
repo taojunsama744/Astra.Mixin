@@ -20,7 +20,8 @@ internal static class Program
             string? output = cli["--out"];
             var libraries = cli.Values("--lib");
             if (command == "targets")
-                return GameTargets.List(cli.Operands[0], libraries, cli["--find"], cli["--calls"], json, cli.Has("--show-strings"));
+                return GameTargets.List(cli.Operands[0], libraries, cli["--find"], cli["--calls"], json,
+                    cli.Has("--show-strings"), cli["--expressions"]);
             if (command == "new")
             {
                 string[]? extraModules = cli.Has("--dynamic") ? cli.Values("--module") : null;
@@ -44,7 +45,7 @@ internal static class Program
                 {
                     var target = GameTargets.Select(game, libraries, cli["--target"]!,
                         cli["--at"] ?? (cli.Has("--call") ? "before" : "return"), cli["--entry"], cli.Values("--call"), cli.Has("--optional"),
-                        cli.Has("--by-id"), cli["--modify-arg"] is { } arg ? int.Parse(arg) : null, extraModules);
+                        cli.Has("--by-id"), cli["--modify-arg"] is { } arg ? int.Parse(arg) : null, extraModules, cli["--expression"]);
                     NewDirectory(output!, folder => GameTemplate.Write(folder, id, target));
                     Console.WriteLine($"Created '{id}' for {target.Selector} in {Path.GetFullPath(output!)}");
                     Console.WriteLine($"Edit Mixin.cs and preview with Check.cmd. Use 'dotnet run -c Release' to {(target.Runnable ? "play" : "check the plan")}.");

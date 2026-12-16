@@ -4,7 +4,7 @@
 
 ## 当前对照
 
-核对日期 2026-12-15。Astra 对照版本为 `1.0.0-rc.3`。这里按模组作者要完成的任务比较。Astra 按 CLR 的 IL、类型和首次加载规则工作，不能直接运行 Java 插件或读取 Java 配置。下面的编号对应[路线图](Roadmap.md)，状态以该页的验收记录为准。
+核对日期 2026-12-16。Astra 对照版本为 `1.1.0-preview.1`。这里按模组作者要完成的任务比较。Astra 按 CLR 的 IL、类型和首次加载规则工作，不能直接运行 Java 插件或读取 Java 配置。下面的编号对应[路线图](Roadmap.md)，状态以该页的验收记录为准。
 
 | Java 组件 | 核对版本 | 责任范围 |
 |---|---|---|
@@ -51,17 +51,17 @@
 
 ### MixinExtras 常用扩展
 
-| Java 扩展 | Astra RC3 与差异 |
+| Java 扩展 | Astra 1.1 与差异 |
 |---|---|
 | [ModifyReturnValue](https://github.com/LlamaLad7/MixinExtras/wiki/ModifyReturnValue) | 接收当前结果，可追加全部目标参数的入口浅快照。返回新值，默认继续传给其他 Mod。[OpenRA 半价](../samples/OpenRA/PowerPlant/Mixin.cs) |
-| [ModifyExpressionValue](https://github.com/LlamaLad7/MixinExtras/wiki/ModifyExpressionValue) | 支持调用结果、对象创建和字段读取，更复杂的表达式见 P2.1。 |
+| [ModifyExpressionValue](https://github.com/LlamaLad7/MixinExtras/wiki/ModifyExpressionValue) | 支持调用结果、对象创建、字段读取和[算术与比较表达式](Expressions.zh-CN.md)。 |
 | [WrapOperation](https://github.com/LlamaLad7/MixinExtras/wiki/WrapOperation)、[WrapMethod](https://github.com/LlamaLad7/MixinExtras/wiki/WrapMethod) | 支持用强类型委托包装普通调用、对象创建或整个方法。受 CLR 签名、闭合泛型和构造器边界限制。 |
 | [WrapWithCondition](https://github.com/LlamaLad7/MixinExtras/wiki/WrapWithCondition) | 支持 void 调用与字段写入。多个条件短路，跳过内层操作，保留后续逻辑。见[组合用例](../tests/Astra.Mixin.Tests/OperationGuards.cs)。 |
 | [Share](https://github.com/LlamaLad7/MixinExtras/wiki/Share) | 在普通 Inject 与 ModifyReturnValue 末尾回调之前传 `ref T`。同一次目标调用共享，跨 Mod 需双方显式约定命名空间。使用栈帧局部变量。 |
 | [Local 与 LocalRef](https://github.com/LlamaLad7/MixinExtras/wiki/Local) | `LocalCapture` 默认按值读取，Inject 可用 `Writable = true` 和 `ref T` 显式写回原槽。固定槽、歧义或无法证明已赋值时拒绝。 |
 | [Sugar](https://github.com/LlamaLad7/MixinExtras/wiki/Sugar) | Astra 的扩展参数有固定顺序和适用范围。没有将共享和局部捕获组合到每一种注入器上。 |
 | [ModifyReceiver](https://github.com/LlamaLad7/MixinExtras/wiki/ModifyReceiver) | 支持实例 callvirt 及字段读写，要求原接收者类型一致。直接基类调用、值类型和不安全的受保护访问受限。 |
-| [Expression 与 Definition](https://github.com/LlamaLad7/MixinExtras/wiki/Expressions) | 只完成[实验](Research.md)。可用自定义点区分同一方法中的重复常量。尚无表达式语言、符号绑定或一般控制流匹配。 |
+| [Expression 与 Definition](https://github.com/LlamaLad7/MixinExtras/wiki/Expressions) | 支持算术、比较、字段及调用组合，按原始 IL 证明操作数。未实现 Java 的 Definition 全套符号绑定或任意控制流匹配。 |
 
 ### 顺序、冲突与工具链
 

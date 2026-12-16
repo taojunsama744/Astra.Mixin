@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Astra.Mixin.Patterns;
 
 namespace Astra.Mixin.Weaver;
 
@@ -373,12 +374,27 @@ public sealed partial record PlanSnapshot(string Host, string OriginalSha256, st
                 HookKind.Redirect => h.Operation is At.Invoke or At.NewObject or At.Field or At.ArrayRead or At.ArrayWrite,
                 HookKind.ModifyArg or HookKind.ModifyArgs or HookKind.WrapOperation =>
                     h.Operation is At.Invoke or At.NewObject,
-                HookKind.ModifyExpressionValue => h.Operation is At.Invoke or At.NewObject or At.Field,
+                HookKind.ModifyExpressionValue => h.Operation is At.Invoke or At.NewObject or At.Field || h.Operation == null &&
+                    SchemaVersion >= 18 && h.Members.Length == 0 && h.Shift == null && h.ArgumentIndex == null &&
+                    !h.CaptureReceiver && h.CapturedLocals.Length == 0,
                 HookKind.WrapWithCondition => h.Operation == At.Invoke || h.Operation == At.Field && h.Access == FieldAccess.Write,
                 HookKind.ModifyReceiver => h.Operation is At.Invoke or At.Field,
                 _ => h.Operation == null
             };
             Require(compatible, "hook and operation disagree");
+            ExpressionPattern? expression = null;
+            if (h.Point == HookKind.ModifyExpressionValue && h.Operation == null)
+            {
+                var text = literals.GetValueOrDefault((h.Mod, h.Id, h.Handler, h.TargetAssembly, h.Target));
+                string result = h.Handler.Split(' ', 2)[0];
+                int start = h.Target.LastIndexOf('(');
+                bool withArgs = start > 0 && start < h.Target.Length - 2 && h.Target.EndsWith(')') &&
+                    h.Handler.EndsWith($"({result},{h.Target[(start + 1)..]}", StringComparison.Ordinal);
+                Require(text != null && text.StartsWith(ExpressionPattern.Prefix, StringComparison.Ordinal) &&
+                    ExpressionPattern.TryParse(text[ExpressionPattern.Prefix.Length..], out expression, out _) &&
+                    result != "System.Void" && (withArgs || h.Handler.EndsWith("(" + result + ")", StringComparison.Ordinal)) &&
+                    (!expression.Root.Comparison || result == "System.Boolean"), "invalid expression binding");
+            }
             Require(h.Operation == At.Field ? h.Access is FieldAccess.Read or FieldAccess.Write &&
                 h.Members.Length == h.Sites && (h.Point != HookKind.ModifyExpressionValue || h.Access == FieldAccess.Read)
                 : h.Access == null, "invalid field access");
@@ -439,6 +455,8 @@ public sealed partial record PlanSnapshot(string Host, string OriginalSha256, st
                 if (h.Point is HookKind.Return or HookKind.Tail)
                     Require(instruction == "ret", "return binding requires an original ret");
                 string opcode = instruction.Split(' ', 2)[0];
+                if (expression != null)
+                    Require(ExpressionOpcode(expression.Root, opcode), "expression and original instruction disagree");
                 if (h.Point == HookKind.ModifyReceiver)
                     Require(opcode is "callvirt" or "ldfld" or "stfld", "invalid receiver operation");
                 if (invokeCallback) Require(opcode is "call" or "callvirt", "cancellable Invoke needs a call");
@@ -649,6 +667,27 @@ public sealed partial record PlanSnapshot(string Host, string OriginalSha256, st
             (a.Through == null || a.Through.Count(c => c == ' ') + 2 <= p.Window));
     }
 
+    private static bool ExpressionOpcode(ExpressionPattern.Term root, string op)
+    {
+        if (op == "call") return true; // Includes decimal operators and property getters.
+        if (root.Kind == ExpressionPattern.Form.Member) return op is "ldsfld" or "ldfld" or "callvirt";
+        if (root.Kind == ExpressionPattern.Form.Call) return op == "callvirt";
+        if (root.Kind == ExpressionPattern.Form.Unary) return op == "neg";
+        if (root.Comparison)
+            return (op.EndsWith(".s", StringComparison.Ordinal) ? op[..^2] : op) is
+                "ceq" or "clt" or "clt.un" or "cgt" or "cgt.un" or "brtrue" or "brfalse" or "beq" or "bne.un" or
+                "blt" or "blt.un" or "bgt" or "bgt.un" or "bge" or "bge.un" or "ble" or "ble.un";
+        return root.Token switch
+        {
+            "+" => op is "add" or "add.ovf" or "add.ovf.un",
+            "-" => op is "sub" or "sub.ovf" or "sub.ovf.un",
+            "*" => op is "mul" or "mul.ovf" or "mul.ovf.un",
+            "/" => op is "div" or "div.un",
+            "%" => op is "rem" or "rem.un",
+            _ => false
+        };
+    }
+
     private bool ValidPointSpec(SelectionReport selection, HookReport hook)
     {
         string? spec = selection.PointSpec;
@@ -660,6 +699,8 @@ public sealed partial record PlanSnapshot(string Host, string OriginalSha256, st
                 (text[start.Length..end] == "*" || int.TryParse(text.AsSpan(start.Length, end - start.Length),
                     System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out _));
         }
+        if (hook.Point == HookKind.ModifyExpressionValue && hook.Operation == null)
+            return spec?.StartsWith(ExpressionPattern.Prefix, StringComparison.Ordinal) == true;
         if (hook.Point == HookKind.InvokeAssign) return ValidAssignmentSpec(spec, hook.Assignments);
         if (spec != null && hook.Operation == At.Invoke &&
             hook.Point is HookKind.ModifyArg or HookKind.ModifyArgs or HookKind.ModifyExpressionValue or
@@ -809,6 +850,9 @@ public sealed partial record PlanSnapshot(string Host, string OriginalSha256, st
                 (row.Signature == null || row.Signature.StartsWith('(') && row.Signature.EndsWith(')')) &&
                 selectors.Add((row.Mod, row.Id, row.TargetAssembly, row.TargetType, row.PrimaryHandler ?? row.Handler, row.Method, row.Signature)), "invalid or duplicate selector");
             var s = row!;
+            if (s.PointSpec?.StartsWith(ExpressionPattern.Prefix, StringComparison.Ordinal) == true)
+                Require(SchemaVersion >= 18 && ExpressionPattern.TryParse(s.PointSpec[ExpressionPattern.Prefix.Length..],
+                    out _, out _), "invalid expression selector");
             var key = (s.Mod, s.Id, s.TargetAssembly, s.TargetType, s.PrimaryHandler ?? s.Handler);
             if (s.PrimaryHandler is { } primary)
             {

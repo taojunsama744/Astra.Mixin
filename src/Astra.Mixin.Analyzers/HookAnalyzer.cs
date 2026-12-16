@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using Astra.Mixin.Compiler;
+using Astra.Mixin.Patterns;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
@@ -23,6 +24,8 @@ public sealed partial class HookAnalyzer : DiagnosticAnalyzer
 
     private static readonly DiagnosticDescriptor Selector = Rule("ASA005",
         "Invalid instruction selector on '{0}'. Check the point, member, slice, StringArg and its zero-based index, shift and counts");
+    private static readonly DiagnosticDescriptor ExpressionRule = Rule("ASA045",
+        "Invalid expression on '{0}'. {1} (AM340)");
     private static readonly DiagnosticDescriptor Observer = Rule("ASA006",
         "Observer '{0}' takes an optional receiver and all or no by-value arguments. Only cancellable Invoke requires a final callback matching the enclosing method");
 
@@ -155,7 +158,7 @@ public sealed partial class HookAnalyzer : DiagnosticAnalyzer
         [Shape, Result, Ambiguous, Arguments, Selector, Observer, Wrapper, Transform, Member, Receiver, Contract, Replacement,
             Constructor, TemplateConstructor, Counts, Group, Target, Capture, Batch, Whole, Vector, Creation, PointRule,
             ShadowRule, UniqueRule, SoftContract, LiteralTransform, AccessRedirect, SliceRule, MultiTargetRule, CallbackRule, SideRule, GenericRule,
-            MissingTarget, Constraint, Closed, ArgumentCall, RedirectCall, Unsupported, UnboundMember, ConditionCall, ReceiverCall, Share, Surrogate];
+            MissingTarget, Constraint, Closed, ArgumentCall, RedirectCall, Unsupported, UnboundMember, ConditionCall, ReceiverCall, Share, Surrogate, ExpressionRule];
 
     public override void Initialize(AnalysisContext context)
     {
@@ -186,6 +189,7 @@ public sealed partial class HookAnalyzer : DiagnosticAnalyzer
             var modifyArray = start.Compilation.GetTypeByMetadataName("Astra.Mixin.ModifyArrayAttribute");
             var wrap = start.Compilation.GetTypeByMetadataName("Astra.Mixin.WrapOperationAttribute");
             var expression = start.Compilation.GetTypeByMetadataName("Astra.Mixin.ModifyExpressionValueAttribute");
+            var pattern = start.Compilation.GetTypeByMetadataName("Astra.Mixin.ExpressionAttribute");
             var literal = start.Compilation.GetTypeByMetadataName("Astra.Mixin.ModifyConstantAttribute");
             var redirect = start.Compilation.GetTypeByMetadataName("Astra.Mixin.RedirectAttribute");
             var condition = start.Compilation.GetTypeByMetadataName("Astra.Mixin.WrapWithConditionAttribute");
@@ -293,6 +297,25 @@ public sealed partial class HookAnalyzer : DiagnosticAnalyzer
                 void Flag(DiagnosticDescriptor rule, params object[] args) =>
                     ctx.ReportDiagnostic(Diagnostic.Create(rule, handler.Locations.FirstOrDefault(), args));
                 var patches = handler.GetAttributes().Where(IsPatch).ToArray();
+                var markers = handler.GetAttributes().Where(a => pattern != null && Equal(a.AttributeClass, pattern)).ToArray();
+                bool byPattern = patches is [var transform] && Equal(transform.AttributeClass, expression) &&
+                    transform.ConstructorArguments.Length == 1;
+                if (byPattern || markers.Length != 0)
+                {
+                    string error = "Pair one [Expression(\"price * rate\")] with [ModifyExpressionValue(\"Quote\")] and omit member filters.";
+                    if (!byPattern || markers.Length != 1 || patches[0].NamedArguments.Any(p => ExpressionPattern.ConflictingOption(p.Key)) ||
+                        !ExpressionPattern.TryParse(markers[0].ConstructorArguments.FirstOrDefault().Value as string, out var parsed, out error))
+                    {
+                        ctx.ReportDiagnostic(Diagnostic.Create(ExpressionRule,
+                            AtAttribute(markers.FirstOrDefault() ?? patches[0], ctx.CancellationToken), handler.Name, error));
+                        return;
+                    }
+                    if (parsed.Root.Comparison && handler.ReturnType.SpecialType != SpecialType.System_Boolean)
+                    {
+                        Flag(Transform, handler.Name);
+                        return;
+                    }
+                }
                 var slices = handler.GetAttributes().Where(a => sliceType != null && Equal(a.AttributeClass, sliceType)).ToArray();
                 var alternatives = handler.GetAttributes().Where(a => alsoAt != null && Equal(a.AttributeClass, alsoAt)).ToArray();
                 var extras = handler.GetAttributes().Where(a => also != null && Equal(a.AttributeClass, also)).ToArray();
@@ -605,11 +628,11 @@ public sealed partial class HookAnalyzer : DiagnosticAnalyzer
                 else if (instruction)
                 {
                     bool wrapper = Equal(origin.AttributeClass, wrap);
-                    if (!ValidOperationSelector(origin, Equal(origin.AttributeClass, variable)) ||
+                    if (!byPattern && !ValidOperationSelector(origin, Equal(origin.AttributeClass, variable)) ||
                         Equal(origin.AttributeClass, variable) && origin.ConstructorArguments is [_, { Value: ITypeSymbol selected }, _] &&
                         !Equal(selected, handler.ReturnType))
                         Reject(Selector);
-                    else if (badShape || !ValidOperationSignature(ctx.Compilation, handler, wrapper))
+                    else if (badShape || !ValidOperationSignature(ctx.Compilation, handler, wrapper, byPattern))
                         Reject(wrapper ? Wrapper : Transform);
                 }
                 else if (owner == null || badShape || (!resultTransform && !handler.ReturnsVoid)) Reject(Shape);
@@ -708,7 +731,13 @@ public sealed partial class HookAnalyzer : DiagnosticAnalyzer
                         ctx.ReportDiagnostic(Diagnostic.Create(Unsupported, location, method.ToDisplayString(), unsupported));
                         return;
                     }
-                    if (instruction) return;
+                    if (instruction)
+                    {
+                        if (byPattern && parameters.Length > 1 && (parameters.Length != method.Parameters.Length + 1 ||
+                            !parameters.Skip(1).Zip(method.Parameters).All(p => Equal(p.First.Type, p.Second.Type))))
+                            Flag(Arguments, handler.Name, name);
+                        return;
+                    }
                     if (overloads.Length != 0)
                     {
                         bool Fits(IMethodSymbol candidate)
@@ -986,12 +1015,12 @@ public sealed partial class HookAnalyzer : DiagnosticAnalyzer
     }
 
     // Validate the declaration alone. Resolving an instruction requires the full host IL.
-    private static bool ValidOperationSignature(Compilation compilation, IMethodSymbol handler, bool wrapper)
+    private static bool ValidOperationSignature(Compilation compilation, IMethodSymbol handler, bool wrapper, bool byPattern = false)
     {
         var args = handler.Parameters;
         if (args.IsEmpty || handler.ReturnsByRef || handler.ReturnsByRefReadonly ||
             args.Any(p => p.RefKind != RefKind.None || p.Type.IsRefLikeType)) return false;
-        if (!wrapper) return args.Length == 1 && !handler.ReturnsVoid && Equal(args[0].Type, handler.ReturnType);
+        if (!wrapper) return (byPattern || args.Length == 1) && !handler.ReturnsVoid && Equal(args[0].Type, handler.ReturnType);
         int inputs = args.Length - 1;
         if (inputs > 16 || args[^1].Type is not INamedTypeSymbol next) return false;
         int arity = inputs + (handler.ReturnsVoid ? 0 : 1);

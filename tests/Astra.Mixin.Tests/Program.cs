@@ -328,6 +328,7 @@ GenericChecks.Register(f, Test);
 ScaleChecks.Register(f, Test);
 ReadinessChecks.Register(f, Test);
 SignatureChecks.Register(f, Test);
+ExpressionChecks.Register(f, Test);
 ContractChecks.Register(f, Test);
 StressChecks.Register(f, Test);
 Console.WriteLine($"{passed} passed, {failed} failed.");

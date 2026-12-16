@@ -1,6 +1,6 @@
 # Astra Mixin 公开 API 清单
 
-本清单记录 1.0.0-rc.3 构建出的契约、织入器和运行时程序集。按程序集、类型和签名排序。回归测试会比较公开签名、特性适用范围、枚举值和参数默认值。不包含隐式构造器、记录类型的编译器辅助方法、命令行选项和方法实现。
+本清单记录 1.1.0-preview.1 构建出的契约、织入器和运行时程序集。按程序集、类型和签名排序。回归测试会比较公开签名、特性适用范围、枚举值和参数默认值。不包含隐式构造器、记录类型的编译器辅助方法、命令行选项和方法实现。
 
 用 `dotnet run --project tests/Astra.Mixin.Tests -c Release --no-build -- --public-api` 查看当前构建结果。更新清单前请先核对差异并记录插件的迁移方式。[离线包检查](../eng/check_public_api.py)还会从新建的 NuGet 使用方重读签名，逐字节核对便携 CLI、工具包和三个库的副本。候选版验收完成后再冻结 1.0 接口。
 
@@ -111,6 +111,11 @@ public readonly ref struct Astra.Mixin.CallbackRef<T>
 public static class Astra.Mixin.Constructors
     public const string Instance = ".ctor"
     public const string Static = ".cctor"
+
+[AttributeUsage(Method, AllowMultiple=False, Inherited=False)]
+public sealed class Astra.Mixin.ExpressionAttribute : System.Attribute
+    public ExpressionAttribute(string pattern)
+    public string Pattern { get; }
 
 public enum Astra.Mixin.FieldAccess : int
     Read = 0
@@ -329,6 +334,7 @@ public sealed class Astra.Mixin.ModifyConstantAttribute : Astra.Mixin.SiteAttrib
 [AttributeUsage(Method, AllowMultiple=False, Inherited=False)]
 public sealed class Astra.Mixin.ModifyExpressionValueAttribute : Astra.Mixin.CallSiteAttribute
     public Astra.Mixin.At Kind { get; init; }
+    public ModifyExpressionValueAttribute(string method)
     public ModifyExpressionValueAttribute(string method, System.Type owner, string member)
 
 [AttributeUsage(Method, AllowMultiple=False, Inherited=False)]

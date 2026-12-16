@@ -1,5 +1,6 @@
 using Mono.Cecil;
 using Mono.Cecil.Cil;
+using Astra.Mixin.Patterns;
 
 namespace Astra.Mixin.Weaver;
 
@@ -7,7 +8,7 @@ internal static partial class Planner
 {
     private static Hook PlanSite(string id, int priority, TargetInfo info, MethodDefinition handler,
         CustomAttribute patch, At? point, int captureCount, MatchPolicy policy, PointBinding? custom, Observer? observer,
-        StringFilter? stringFilter, SliceWindows slices, Func<string, string, MixinException> fail)
+        StringFilter? stringFilter, ExpressionPattern? expression, SliceWindows slices, Func<string, string, MixinException> fail)
     {
         var method = info.Method;
         if (!handler.IsPublic || !handler.IsStatic || handler.HasGenericParameters ||
@@ -54,7 +55,17 @@ internal static partial class Planner
         Func<Instruction, bool> matches;
         string description;
 
-        if (kind == HookKind.ModifyConstant)
+        HashSet<Instruction>? inverted = null;
+        if (expression != null)
+        {
+            arguments = handler.Parameters.Count > 1;
+            if (arguments && !ParametersMatch(handler, 1, method.Parameters))
+                throw fail("AM139", "After the expression value, supply all or none of the enclosing method arguments by value.");
+            inverted = [];
+            matches = i => info.Expressions.Match(i, expression.Root, window.Range, inverted);
+            description = ExpressionPattern.Prefix + expression.Text;
+        }
+        else if (kind == HookKind.ModifyConstant)
         {
             (description, matches) = TransformLiteral(patch, handler, fail);
         }
@@ -112,6 +123,13 @@ internal static partial class Planner
 
         foreach (var site in sites)
         {
+            if (expression != null)
+            {
+                var resultType = info.Expressions.Result(site);
+                if (!Matches(handler.ReturnType, resultType))
+                    throw fail("AM139", $"Expression '{expression.Text}' at IL_{site.Offset:X4} needs {resultType.FullName} as its first input and result.");
+                continue;
+            }
             if (cancellable && !CanLeave(method, site))
                 throw fail("AM136", $"Cannot return from a filter, fault or finally at IL_{site.Offset:X4}. Select another call.");
             if (kind == HookKind.ModifyVariable && localRank != null && operation == LocalAccess.Load &&
@@ -200,6 +218,7 @@ internal static partial class Planner
             instance, arguments, sites, index)
         {
             UsesCallbackRef = stackCallback,
+            InvertedBranches = inverted,
             CallbackId = cancellable ? Option<string>(patch, "Id") ?? method.Name : null,
             CancelOnSet = cancellable && method.ReturnType.MetadataType != MetadataType.Void,
             Candidates = candidates.Length,

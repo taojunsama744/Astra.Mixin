@@ -39,6 +39,8 @@ internal static class SiteEmitter
 
         void Dispatch(Hook hook)
         {
+            if (hook.Point == HookKind.ModifyExpressionValue && hook.Arguments)
+                foreach (var arg in method.Parameters) Emit(il.Create(OpCodes.Ldarg, arg));
             Emitter.ExtraInputs(il, hook, callbacks, Emit);
             Emit(il.Create(OpCodes.Call, hook.Callee));
         }
@@ -46,7 +48,41 @@ internal static class SiteEmitter
         if (operand is Instruction target)
         {
             Observe(Shift.Before);
-            Emit(il.Create(opcode, target));
+            if (!hooks.Any(h => h.Point == HookKind.ModifyExpressionValue))
+            {
+                Emit(il.Create(opcode, target));
+                return;
+            }
+            // Keep the original conditional branch, including its unsigned/unordered semantics.
+            // Materialize its decision exactly once without reloading either operand.
+            var taken = il.Create(OpCodes.Ldc_I4_1);
+            var join = il.Create(OpCodes.Nop);
+            Emit(il.Create(opcode, taken));
+            Emit(il.Create(OpCodes.Ldc_I4_0));
+            Emit(il.Create(OpCodes.Br, join));
+            Emit(taken);
+            Emit(join);
+            void Negate()
+            {
+                Emit(il.Create(OpCodes.Ldc_I4_0));
+                Emit(il.Create(OpCodes.Ceq));
+            }
+            foreach (var hook in hooks.Where(h => h.Point == HookKind.ModifyExpressionValue))
+            {
+                bool flip = hook.InvertedBranches!.Contains(site);
+                if (flip) Negate();
+                Dispatch(hook);
+                if (flip) Negate();
+            }
+            Emit(il.Create(OpCodes.Brtrue, target));
+            return;
+        }
+
+        // A matched arithmetic instruction or materialized comparison has no metadata operand.
+        if (opcode.OperandType == OperandType.InlineNone && hooks.All(h => h.Point == HookKind.ModifyExpressionValue))
+        {
+            Emit(il.Create(opcode));
+            foreach (var hook in hooks) Dispatch(hook);
             return;
         }
 

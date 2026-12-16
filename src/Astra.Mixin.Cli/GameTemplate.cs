@@ -91,14 +91,15 @@ internal static class GameTemplate
             : target.Runnable
             ? "启动游戏并加载这个 Mod。游戏参数可以写在命令末尾的 -- 之后。"
             : "检查这个类库的织入计划。要运行游戏，请在创建工程时用 --entry 指定引用此类库的游戏入口，或使用已接入 Astra 的游戏加载器。";
-        string selection = target.Calls.Length == 0 ? "" :
+        string selection = target.Expression != null ? $"修改表达式 `{target.Expression}` 的结果。返回 current 可保留此前的计算和其他模组的修改。" :
+            target.Calls.Length == 0 ? "" :
             (target.ById ? "按固定字符串定位，更新游戏后请核对 ID。" : "按同一重载的出现顺序定位，更新游戏后请核对位置。") +
             "\n\n" + string.Join("\n", target.Calls.Select(c => $"- {c.Number}. `{c.Owner.Replace("global::", "")}::{c.Member}` 第 {c.AtOrdinal + 1} 次")) +
             (target.ModifyArgument is int index ? $"\n\n修改参数下标 {index}，从 0 开始。返回原值会保留原来的玩法。" :
              target.Point == "WrapWithCondition" ? "\n\n返回 false 只跳过此调用，外层方法仍会继续。调用参数已经求值。" :
              $"\n\n在{(target.After ? "调用完成后" : "调用前")}触发。此处 callback.ReturnValue 代表外层返回值，赋值即取消。");
         string patch = target.ModifyArgument != null ? "ModifyArg" :
-            target.Point is "ModifyReturnValue" or "WrapWithCondition" ? target.Point : "At." + target.Point;
+            target.Point is "ModifyReturnValue" or "ModifyExpressionValue" or "WrapWithCondition" ? target.Point : "At." + target.Point;
         string launchNote = target.Modules.Length > 0
             ? "The game runs in a separate .NET 11 process using a temporary copy. Configure a separate save directory and the asset paths first."
             : target.Runnable
@@ -110,6 +111,7 @@ internal static class GameTemplate
             {
                 "WrapWithCondition" => "Return false to skip this call. Inputs have already been evaluated and the enclosing method continues.",
                 "ModifyReturnValue" => "Use current as the starting value. It includes changes from earlier mods.",
+                "ModifyExpressionValue" => $"Change the result of `{target.Expression}`. Return current to preserve earlier edits.",
                 "Invoke" => $"The callback runs {(target.After ? "after" : "before")} the selected call. Cancelling exits the enclosing method.",
                 "Head" => "Edit ref parameters to change inputs. Cancel only when you want the method to return early.",
                 "Tail" => "This callback runs only at the last return instruction. Earlier exits can bypass it.",
@@ -180,6 +182,27 @@ internal static class GameTemplate
         string declaration = t.OptionalAssembly == null
             ? $"using GameType = {t.Owner};\n\n[Mixin(typeof(GameType), Id = \"{id}\")]"
             : $"\n[OptionalMixin(\"{t.OptionalAssembly}\", \"{t.MetadataName}\", Id = \"{id}\")]";
+        if (t.Expression != null)
+        {
+            // Preserve readable C# operators such as >= and + while still escaping the string literal.
+            var pattern = System.Text.Json.JsonEncodedText.Encode(t.Expression,
+                System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping);
+            var args = t.Arguments.Select((type, i) => $"{type} {t.ParameterNames[i]}").Prepend($"{t.Result} current");
+            return $$"""
+                using Astra.Mixin;
+                {{declaration}}
+                public static class GameMixin
+                {
+                    [ModifyExpressionValue({{method}}, ParameterTypes = {{Types(t.Arguments)}})]
+                    [Expression("{{pattern}}")]
+                    public static {{t.Result}} ChangeExpression({{string.Join(", ", args)}})
+                    {
+                        // Change this result, not the enclosing method. 仅修改此处结果，后续运算照常执行。
+                        return current;
+                    }
+                }
+                """;
+        }
         if (t.Point == "ModifyReturnValue")
         {
             var args = t.Arguments.Select((type, i) => $"{type} {t.ParameterNames[i]}").Prepend($"{t.Result} current");

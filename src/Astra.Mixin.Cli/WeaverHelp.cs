@@ -147,5 +147,6 @@ internal static class WeaverHelp
         { "AM333", "On a closed generic target use supported hooks and directly declared shadows. Avoid layout changes, constructors and method wrappers." },
         { "AM334", "Use CallGenericArguments only for method call selectors. Use GenericArguments to select the host method." },
         { "AM335", "Compare the original definitions, closed class and method arguments and generated methods in both plans." },
+        { "AM340", "Use [ModifyExpressionValue(\"Quote\")] with one [Expression(\"price * rate\")]. Omit member and call filters. Check parentheses, operands and the reported column." },
     };
 }

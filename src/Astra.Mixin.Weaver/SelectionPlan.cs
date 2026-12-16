@@ -188,6 +188,14 @@ internal static partial class Planner
                 throw fail("AM128", "Expected the current result followed by all or none of the selected target arguments.");
             return;
         }
+        if (Is<ModifyExpressionValueAttribute>(patch) && patch.ConstructorArguments.Count == 1)
+        {
+            if (handler.Parameters.Count > 1 && signature != null &&
+                (signature.Length != handler.Parameters.Count - 1 || !signature.Zip(handler.Parameters.Skip(1))
+                    .All(pair => Matches((TypeReference)pair.First.Value, pair.Second.ParameterType))))
+                throw fail("AM139", "Supply the expression value followed by all or none of the selected method arguments.");
+            return;
+        }
         if (Is<ModifyExpressionValueAttribute>(patch) || Is<ModifyVariableAttribute>(patch))
             CheckTransform(handler, handler.ReturnType, fail);
         if (Is<ModifyConstantAttribute>(patch))

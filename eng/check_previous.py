@@ -165,7 +165,7 @@ public sealed class Astra.Mixin.OptionalMixinAttribute : System.Attribute
             pos = expected.index("    public string Callee" if attr == "CallSite" else "    public object? Constant", start)
             expected = (expected[:pos] + "    public int StringArgIndex { get; init; }\n" +
                         expected[pos:end] + "\n    public string? StringArg { get; init; }" + expected[end:])
-    check_rc3_api(expected, api(ROOT))
+    check_rc3_api(expected, check_freeze.rc3_api(api(ROOT), VERSION))
     def catalogue(cli):
         rows = json.loads(command(cli, "explain", "--json"))
         for row in rows:
@@ -173,7 +173,8 @@ public sealed class Astra.Mixin.OptionalMixinAttribute : System.Attribute
                 require(row.pop("Advice").strip(), "Missing compiler advice")
         return {r["Code"]: r for r in rows}
     before, after = catalogue(previous), catalogue(current)
-    require(after.keys() - before.keys() == {"ASA041", "ASA042", "ASA043", "ASA044", "ASG008", "ASB001"},
+    require(after.keys() - before.keys() == {"ASA041", "ASA042", "ASA043", "ASA044", "ASG008", "ASB001"} |
+            check_freeze.COMPILER_ADDITIONS.keys(),
             "Unexpected compiler diagnostics")
     before["ASA005"]["WeaverCodes"].append("AM261")
     require(before["ASA018"]["WeaverCodes"] == ["AM210", "AM212"], "Old capture associations")
@@ -188,7 +189,7 @@ public sealed class Astra.Mixin.OptionalMixinAttribute : System.Attribute
             check_schema(name, json.loads(command(previous, "schema", name)), json.loads(command(current, "schema", name)))
         def weaver_codes(cli):
             return sorted(row["Code"] for row in json.loads(command(cli, "explain", "--weaver", "--json")))
-        added = ["AM215", "AM216", "AM217", "AM218", "AM219", "AM283"]
+        added = ["AM215", "AM216", "AM217", "AM218", "AM219", "AM283", *check_freeze.WEAVER_ADDITIONS]
         if version not in ("1.0.0-rc.2.local.3", "1.0.0-rc.2.local.4"):
             added.append("AM187")
         require(sorted(weaver_codes(previous) + added) == weaver_codes(current), "Weaver diagnostic codes changed")

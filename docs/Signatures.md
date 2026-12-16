@@ -2,13 +2,13 @@
 
 [简体中文](Signatures.zh-CN.md) · [First mod](Tutorial.md) · [Author guide](AuthorGuide.md) · [Public API](PublicAPI.md)
 
-For 1.0.0-rc.3, start with the **game method's declaration**. A head handler can take `ref int count` to change the input of `Buy(int count)`. A game method declared as `Buy(ref int count)` is outside the supported set.
+For 1.1.0-preview.1, start with the **game method's declaration**. A head handler can take `ref int count` to change the input of `Buy(int count)`. A game method declared as `Buy(ref int count)` is outside the supported set.
 
 ## 1. Check the game method
 
 These diagnostics assume the selector has found a unique method and the patch is otherwise valid. A missing method, ambiguous overload or mismatched selector can produce `AM120` first. Use `targets` to check the declaring type and overload.
 
-| Game declaration or target | RC3 behavior | What to try |
+| Game declaration or target | Behavior | What to try |
 |---|---|---|
 | Synchronous managed IL method on a class, including a static method | Ordinary by-value arguments and results are supported | Choose a patch below and match the exact game types |
 | `int Run(Quantity n)` with an ordinary `struct Quantity` | Supported by value | Target the class declaring `Run` and use `Quantity` in the handler |
