@@ -40,9 +40,9 @@ internal static class CheckWorkshop
 
         Value catalog = ParseJson(Run(Seq(cli, "explain", "--json")));
         Value entries = FromPairs(catalog.Select(e => Seq(e["Code"], e)));
-        Require((AllEqual(entries.Length, catalog.Length, 56) && catalog.All(e => e["Advice"].HasValue)), "missing diagnostic");
+        Require((AllEqual(entries.Length, catalog.Length, 59) && catalog.All(e => e["Advice"].HasValue)), "missing diagnostic");
         Require(
-            Distinct(entries) == ((Distinct(Range(1, 48).Select(i => $"ASA{i:D3}")) | Distinct(Range(1, 9).Select(i => $"ASG{i:D3}"))) | Distinct(Seq("ASB001"))),
+            Distinct(entries) == ((Distinct(Range(1, 51).Select(i => $"ASA{i:D3}")) | Distinct(Range(1, 9).Select(i => $"ASG{i:D3}"))) | Distinct(Seq("ASB001"))),
             "incomplete catalog");
         Require(
             Distinct(entries.Items().Where(pair0 => Truthy(pair0[1]["EditorFix"])).Select(pair0 => pair0[0])) == Distinct(Seq("ASA002", "ASA003", "ASA018", "ASA043")),

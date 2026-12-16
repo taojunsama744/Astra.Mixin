@@ -19,20 +19,30 @@ internal static partial class Planner
         }
 
         var hooked = hooks.ToLookup(h => h.Target);
+        foreach (var slots in merges.SelectMany(plan => plan.Overrides.Select(pair =>
+                     (Plan: plan, Method: pair.Key, Slot: pair.Value))).GroupBy(x => (x.Plan.Target, x.Slot)))
+        {
+            if (slots.Count() < 2) continue;
+            var providers = slots.Select(x => new ConflictParticipant(Scope(x.Plan.Source), x.Plan.Id,
+                "VirtualOverride", x.Method.FullName, x.Plan.Priority)).ToArray();
+            Conflict("AM344", $"Competing providers of {slots.Key.Slot.FullName}: {string.Join(", ", providers.Select(p => p.Id))}.",
+                slots.First().Plan, slots.Key.Slot.FullName, providers, "Keep one override for this inherited slot.");
+        }
         foreach (var group in merges.SelectMany(m => m.Replacements.Select(p =>
                      (Plan: m, Method: p.Value, Source: p.Key))).GroupBy(p => p.Method))
         {
             if (group.Count() == 1 && !hooked.Contains(group.Key)) continue;
             var participants = group.Select(p => new ConflictParticipant(Scope(p.Plan.Source), p.Plan.Id,
-                    "Overwrite", p.Source.FullName, p.Plan.Priority))
+                    p.Plan.Displaces(p.Source) ? "Intrinsic.Displace" : "Overwrite", p.Source.FullName, p.Plan.Priority))
                 .Concat(hooked[group.Key].Select(ConflictParticipant.FromHook)).ToArray();
             var owners = participants.Select(p => $"{p.Id} [{p.Role}] {p.Assembly}.dll / {p.Member}");
-            Conflict("AM184", $"Overwrite is exclusive. Participants: {string.Join(", ", owners)}. " +
+            string kind = group.Any(p => p.Plan.Displaces(p.Source)) ? "Intrinsic.Displace" : "Overwrite";
+            Conflict("AM184", $"{kind} is exclusive. Participants: {string.Join(", ", owners)}. " +
                 "Overwrite 独占整个方法，调整优先级无法解决。请只保留该替换，或改用 Return / WrapMethod 并保留原调用。" +
                 sources.Describe(group.Select(p => (p.Plan.Id, p.Source))
                     .Concat(hooked[group.Key].Select(h => (h.Id, h.Handler)))),
                 group.First().Plan, group.Key.FullName, participants,
-                "Keep one Overwrite alone or replace it with WrapMethod and delegate to next so other hooks run.");
+                "Keep one exclusive replacement or use WrapMethod and delegate to next so other hooks run.");
         }
 
         var claims = merges.SelectMany(m => m.Contracts.Select(c => (Plan: m, Contract: ContractKey(c))))

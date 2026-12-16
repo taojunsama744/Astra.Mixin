@@ -105,7 +105,7 @@ internal static partial class Planner
         }
 
         // Only operations with a known effect on the isolated value expression.
-        private static (int Pop, int Push) StackEffect(Instruction i)
+        private (int Pop, int Push) StackEffect(Instruction i)
         {
             if (i.OpCode.Code is Code.Call or Code.Callvirt or Code.Newobj &&
                 i.Operand is MethodReference call && call.CallingConvention != MethodCallingConvention.VarArg)
@@ -124,6 +124,9 @@ internal static partial class Planner
                 Code.Nop or Code.Br or Code.Br_S => (0, 0),
                 Code.Ldloca or Code.Ldloca_S => (0, 1),
                 Code.Initobj => (1, 0),
+                Code.Ldftn when DelegateTarget(i) => (0, 1),
+                Code.Stsfld when i.Operand is FieldDefinition cache && Nested(cache.DeclaringType) &&
+                    Generated(cache.DeclaringType) && !cache.IsInitOnly => (1, 0),
                 Code.Stfld when i.Operand is FieldReference f && f.Resolve() is { IsPublic: true, IsInitOnly: false } => (2, 0),
                 Code.Ldnull or Code.Ldstr or Code.Ldsfld or Code.Ldtoken or
                 Code.Ldc_I4_M1 or Code.Ldc_I4_0 or Code.Ldc_I4_1 or Code.Ldc_I4_2 or Code.Ldc_I4_3 or

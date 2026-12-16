@@ -123,6 +123,10 @@ internal static partial class Planner
             return _strings[(site, index)] = proven ? literal : null;
         }
 
+        public bool ReceiverFrom(Instruction site, TypeDefinition template) =>
+            site.Operand is MethodReference { HasThis: true } call &&
+            Trace(site, call.Parameters.Count, p => Producer(p) == template);
+
         private bool Trace(Instruction site, int initialDepth, Func<Instruction, bool> accepts)
         {
             var queue = new Stack<(Instruction At, int Depth)>();

@@ -474,7 +474,7 @@
     },
     "SchemaVersion": {
       "type": "integer",
-      "const": 20
+      "const": 21
     },
     "Targets": {
       "type": "array",
@@ -575,7 +575,11 @@
               "InterfaceMethod",
               "Overwrite",
               "UniqueProperty",
-              "UniqueEvent"
+              "UniqueEvent",
+              "NestedType",
+              "VirtualOverride",
+              "Intrinsic",
+              "IntrinsicDisplace"
             ]
           },
           "Source": {

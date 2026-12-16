@@ -4,7 +4,7 @@
 
 ## 当前对照
 
-核对日期 2026-12-16。Astra 对照版本为 `1.6.0-preview.1`。这里按模组作者要完成的任务比较。Astra 按 CLR 的 IL、类型和首次加载规则工作，不能直接运行 Java 插件或读取 Java 配置。下面的编号对应[路线图](Roadmap.md)，状态以该页的验收记录为准。
+核对日期 2026-12-16。Astra 对照版本为 `1.7.0-preview.1`。这里按模组作者要完成的任务比较。Astra 按 CLR 的 IL、类型和首次加载规则工作，不能直接运行 Java 插件或读取 Java 配置。下面的编号对应[路线图](Roadmap.md)，状态以该页的验收记录为准。
 
 | Java 组件 | 核对版本 | 责任范围 |
 |---|---|---|
@@ -41,8 +41,9 @@
 | [@ModifyVariable](https://github.com/SpongePowered/Mixin/blob/0.8.7/src/main/java/org/spongepowered/asm/mixin/injection/ModifyVariable.java)、`LocalCapture` | 槽号、类型与序号、已赋值及活性检查 | 不依赖 PDB 的分析与基于调试符号的源码定位分开处理。 |
 | `@ModifyConstant` | 五种强类型常量修改 | `null` 可以观察，任意表达式见 P2.1。 |
 | [@Redirect](https://github.com/SpongePowered/Mixin/blob/0.8.7/src/main/java/org/spongepowered/asm/mixin/injection/Redirect.java) | 调用、构造、字段、一维向量元素 | 同址独占 AM134。数组长度及 instanceof 等模式未完全覆盖。 |
-| `@Overwrite`、`@Intrinsic` | `Overwrite` | 整方法独占 AM184。没有直接对应的 Intrinsic 合并语义。 |
-| `@Shadow`、`@Unique`、`@Implements` | 别名、前缀、受限基类查找、[属性、事件和泛型辅助方法](Members.zh-CN.md)、`MixinInterface` | 明确处理保名冲突。接口槽有两个候选时给出 `AM181`。 |
+| `@Overwrite`、[`@Intrinsic`](https://github.com/SpongePowered/Mixin/blob/0.8.7/src/main/java/org/spongepowered/asm/mixin/Intrinsic.java) | `Overwrite`、`Intrinsic` | `MixinInterface` 的普通方法可转发给已有实现，缺失时回退。`Displace = true` 保留私有原实现，与同一宿主方法的其他替换及钩子互斥。 |
+| 继承方法与内部辅助类 | [`VirtualOverride`、`AutoMerge`](Members.zh-CN.md) | 只覆盖可访问、已有实现且未密封的继承虚方法。自动合并限私有成员、单层私有辅助类及受支持的闭包。 |
+| `@Shadow`、`@Unique`、`@Implements` | 别名、前缀、受限基类查找、[属性、事件和泛型辅助方法](Members.zh-CN.md)、闭合泛型接口 | 明确处理保名冲突。接口槽有两个候选时给出 `AM181`。 |
 | `@Final`、`@Mutable` | 保留 CLR 只读与可访问性限制 | 不以去除 readonly 作为默认方案。 |
 | `@Accessor`、[@Invoker](https://github.com/SpongePowered/Mixin/blob/0.8.7/src/main/java/org/spongepowered/asm/mixin/gen/Invoker.java) | 生成静态 partial 访问桥 | 支持 Get、Set、Is、Invoke、Call 推导。实例构造工厂显式写 `Constructors.Instance`。[桥接示例](API.md#名称推导和构造器工厂) |
 | `@Group`、`require/expect/allow` | 组按成功绑定的处理器和目标对计数 | Astra 默认 Require=1，Expect 提示偏差。原始候选数与实际选中数分开，不能把 Java 的检查计数直接搬过来。 |
@@ -51,17 +52,17 @@
 
 ### MixinExtras 常用扩展
 
-| Java 扩展 | Astra 1.2 与差异 |
+| Java 扩展 | Astra 1.7 与差异 |
 |---|---|
 | [ModifyReturnValue](https://github.com/LlamaLad7/MixinExtras/wiki/ModifyReturnValue) | 接收当前结果，可追加全部目标参数的入口浅快照。返回新值，默认继续传给其他 Mod。[OpenRA 半价](../samples/OpenRA/PowerPlant/Mixin.cs) |
-| [ModifyExpressionValue](https://github.com/LlamaLad7/MixinExtras/wiki/ModifyExpressionValue) | 支持调用结果、对象创建、字段读取和[算术与比较表达式](Expressions.zh-CN.md)。 |
-| [WrapOperation](https://github.com/LlamaLad7/MixinExtras/wiki/WrapOperation)、[WrapMethod](https://github.com/LlamaLad7/MixinExtras/wiki/WrapMethod) | 支持用强类型委托包装普通调用、对象创建或整个方法。受 CLR 签名、闭合泛型和构造器边界限制。 |
+| [ModifyExpressionValue](https://github.com/LlamaLad7/MixinExtras/wiki/ModifyExpressionValue) | 支持调用结果、对象创建、字段读取和[算术、比较、位运算、移位、类型测试、转换及数组表达式](Expressions.zh-CN.md)。 |
+| [WrapOperation](https://github.com/LlamaLad7/MixinExtras/wiki/WrapOperation)、[WrapMethod](https://github.com/LlamaLad7/MixinExtras/wiki/WrapMethod) | 支持用强类型委托包装普通调用、对象创建、字段、数组、选定表达式或整个方法。受 CLR 签名、闭合泛型和构造器边界限制。 |
 | [WrapWithCondition](https://github.com/LlamaLad7/MixinExtras/wiki/WrapWithCondition) | 支持 void 调用与字段写入。多个条件短路，跳过内层操作，保留后续逻辑。见[组合用例](../tests/Astra.Mixin.Tests/OperationGuards.cs)。 |
 | [Share](https://github.com/LlamaLad7/MixinExtras/wiki/Share) | 在普通 Inject 与 ModifyReturnValue 末尾回调之前传 `ref T`。同一次目标调用共享，跨 Mod 需双方显式约定命名空间。使用栈帧局部变量。 |
 | [Local 与 LocalRef](https://github.com/LlamaLad7/MixinExtras/wiki/Local) | `LocalCapture` 默认按值读取，Inject 可用 `Writable = true` 和 `ref T` 显式写回原槽。固定槽、歧义或无法证明已赋值时拒绝。 |
 | [Sugar](https://github.com/LlamaLad7/MixinExtras/wiki/Sugar) | Astra 的扩展参数有固定顺序和适用范围。没有将共享和局部捕获组合到每一种注入器上。 |
 | [ModifyReceiver](https://github.com/LlamaLad7/MixinExtras/wiki/ModifyReceiver) | 支持实例 callvirt 及字段读写，要求原接收者类型一致。直接基类调用、值类型和不安全的受保护访问受限。 |
-| [Expression 与 Definition](https://github.com/LlamaLad7/MixinExtras/wiki/Expressions) | 支持算术、比较、字段及调用组合，按原始 IL 证明操作数。未实现 Java 的 Definition 全套符号绑定或任意控制流匹配。 |
+| [Expression 与 Definition](https://github.com/LlamaLad7/MixinExtras/wiki/Expressions) | 支持 `?`、单处 `@(...)` 捕获、参数、局部槽、类型和精确成员别名。按原始 IL 验证操作数，不能跨任意控制流汇合点。多模组修改同一表达式会提示 `AM188`。 |
 
 ### 顺序、冲突与工具链
 
@@ -75,7 +76,7 @@ Java 0.8.7 的注入器有应用次序，同一次序再看 Mixin 优先级。As
 | 调试导出、计数检查、局部变量打印 | `targets`、`locals`、`plan`、`audit`、`weave --verify-il` | 检查原始 IL 与输出副本。装好第三方游戏所需资源和运行时后再实测。 |
 | IDE 处理器补全与定位 | `new --interactive`、模板的 `nameof`、Roslyn 分析器和代码修复 | 仅对可确定的重载、回调、共享槽及可写槽提供修复。没有通用的跨语言 IDE 插件。 |
 | 加载期间变换、代理热替换 | 首次加载前织入、独立会话或文件模块进程 | 可切换到新会话，不能让已运行游戏中的旧实例直接采用新定义。 |
-| Java 专属语义 | 类初始化保护、受限成员合并、精确 CLR 签名 | `@Intrinsic` 的位移规则、`@Dynamic` 抑制、令牌约束、任意选择器和 JVM 代理没有逐一移植。 |
+| Java 专属语义 | 类初始化保护、受限成员合并、精确 CLR 签名 | `@Dynamic` 抑制、令牌约束、任意选择器和 JVM 代理没有逐一移植。 |
 
 Java 生态有注解处理器、[Loom](https://docs.fabricmc.net/develop/loom/)、[加载器清单](https://docs.fabricmc.net/develop/loader/fabric-mod-json)、IDE 辅助及[字节码导出和调试选项](https://github.com/SpongePowered/Mixin/wiki/Mixin-Java-System-Properties)。Astra 有 Roslyn 分析器、生成器、代码修复、`targets`、`locals`、交互向导、`plan/audit`、基线保护、Refmap、独立加载及模块子进程。它们服务于能控制首次加载的托管游戏，不等于兼容所有 CLR 宿主。见 P0.6、P1.6、P1.7、P2.2–P2.4。
 

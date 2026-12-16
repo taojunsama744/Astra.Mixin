@@ -14,14 +14,20 @@ internal static class CheckFreeze
     }
     internal static readonly Value SCHEMAS = Seq("profile", "manifest", "mapping", "refmap", "resolve", "plan", "audit");
     internal static readonly Value CONTRACTS = Map(("1.0.0", BASELINE["surface"]["contract"]),
-        ("1.1.0", "1.1.0.0"), ("1.2.0", "1.2.0.0"), ("1.3.0", "1.3.0.0"), ("1.4.0", "1.4.0.0"), ("1.5.0", "1.5.0.0"), ("1.6.0", "1.6.0.0"));
-    internal static readonly Value PlanSchema = 20;
-    private static Value SchemaFor(Value line) => line >= "1.5.0" ? PlanSchema : line >= "1.2.0" ? 19 : 18;
+        ("1.1.0", "1.1.0.0"), ("1.2.0", "1.2.0.0"), ("1.3.0", "1.3.0.0"), ("1.4.0", "1.4.0.0"), ("1.5.0", "1.5.0.0"), ("1.6.0", "1.6.0.0"), ("1.7.0", "1.7.0.0"));
+    internal static readonly Value PlanSchema = 21;
+    private static Value SchemaFor(Value line) => line >= "1.7.0" ? PlanSchema : line >= "1.5.0" ? 20 : line >= "1.2.0" ? 19 : 18;
     internal static readonly Value OPTIONS = Map(("targets", "--expressions Type::Method"), ("new", "--expression PATTERN"));
     internal static readonly Value EXPRESSION_DIAGNOSTICS = Map(("ASA045", Seq("AM340")));
-    internal static readonly Value COMPILER_ADDITIONS = Merge(EXPRESSION_DIAGNOSTICS, Map(("ASA046", Seq("AM341")), ("ASA047", Seq("AM342"))));
-    private static readonly Value MemberDiagnostics = FromPairs(COMPILER_ADDITIONS.Values().SelectMany(codes => codes.Select(code => Seq(code, Seq()))));
-    internal static readonly Value WEAVER_ADDITIONS = Merge(MemberDiagnostics, Map(("AM188", Seq())));
+    private static readonly Value MemberDiagnostics = Merge(EXPRESSION_DIAGNOSTICS, Map(("ASA046", Seq("AM341")), ("ASA047", Seq("AM342"))));
+    internal static readonly Value COMPILER_ADDITIONS = Merge(MemberDiagnostics,
+        Map(("ASA048", Seq("AM343")), ("ASA049", Seq("AM344")), ("ASA050", Seq("AM345"))));
+    private static Value WeaverCodes(Value compiler, Value line)
+    {
+        var codes = FromPairs(compiler.Values().SelectMany(row => row.Select(code => Seq(code, Seq()))));
+        return line >= "1.5.0" ? Merge(codes, Map(("AM188", Seq()))) : codes;
+    }
+    internal static readonly Value WEAVER_ADDITIONS = WeaverCodes(COMPILER_ADDITIONS, "1.7.0");
 
     internal static Value ReleaseLine(Value version)
     {
@@ -39,6 +45,31 @@ internal static class CheckFreeze
         if (line == "1.0.0")
         {
             return document;
+        }
+        if (line >= "1.7.0")
+        {
+            document = Reviewed(document, "    public const int CurrentSchema = 21\n", "    public const int CurrentSchema = 20\n");
+            foreach (var addition in Seq(
+                """
+                [AttributeUsage(Method, AllowMultiple=False, Inherited=False)]
+                public sealed class Astra.Mixin.IntrinsicAttribute : System.Attribute
+                    public IntrinsicAttribute(string? name = null)
+                    public bool Displace { get; init; }
+                    public string? Name { get; }
+
+
+                """,
+                """
+                [AttributeUsage(Method, AllowMultiple=False, Inherited=False)]
+                public sealed class Astra.Mixin.VirtualOverrideAttribute : System.Attribute
+                    public VirtualOverrideAttribute(string? name = null)
+                    public string? Name { get; }
+
+
+                """,
+                "    NestedType = 9\n", "    VirtualOverride = 10\n",
+                "    Intrinsic = 11\n", "    IntrinsicDisplace = 12\n"))
+                document = Reviewed(document, addition);
         }
         if (line >= "1.6.0")
         {
@@ -131,6 +162,12 @@ internal static class CheckFreeze
         Value original = Clone(schema);
         Value properties = original["properties"];
         Value kinds = properties["Members"]["items"]["properties"]["Kind"]["enum"];
+        if (ReleaseLine(version) >= "1.7.0")
+        {
+            if (kinds.Slice(-4, Nil) != Seq("NestedType", "VirtualOverride", "Intrinsic", "IntrinsicDisplace"))
+                throw Failure("Expected the reviewed nested and virtual member kinds");
+            kinds.RemoveLast(4);
+        }
         if (kinds.Slice(-2, Nil) != Seq("UniqueProperty", "UniqueEvent"))
         {
             throw Failure("Expected the reviewed property and event kinds");
@@ -242,9 +279,9 @@ internal static class CheckFreeze
         Value weaver = ParseJson(Call(Seq("explain", "--weaver", "--json")));
         if (line != "1.0.0")
         {
-            compiler = Rc3Diagnostics(compiler, (line == "1.1.0" ? EXPRESSION_DIAGNOSTICS : COMPILER_ADDITIONS));
-            weaver = Rc3Diagnostics(weaver, line == "1.1.0" ? Map(("AM340", Seq())) :
-                line >= "1.5.0" ? WEAVER_ADDITIONS : MemberDiagnostics);
+            var additions = line == "1.1.0" ? EXPRESSION_DIAGNOSTICS : line < "1.7.0" ? MemberDiagnostics : COMPILER_ADDITIONS;
+            compiler = Rc3Diagnostics(compiler, additions);
+            weaver = Rc3Diagnostics(weaver, WeaverCodes(additions, line));
         }
         Value options = line == "1.0.0" ? Nil : OPTIONS;
         if (line >= "1.5.0")

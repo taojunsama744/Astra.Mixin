@@ -303,6 +303,14 @@ internal static class RefmapChecks
             Equal(false, original.SequenceEqual(mapped.Mods[0].Bytes.ToArray()));
         });
         test("Mapped field, instance call, static call and method parameter", () => Equal(21, Run(w.Apply(Calls))));
+        test("Expression definitions remap exact members while the captured pattern keeps its aliases", () =>
+            Equal(6, Run(w.Apply("""
+                [Definition("rate", Type=typeof(Meter), Field=nameof(Meter.Value))]
+                [Definition("multiply", Type=typeof(Meter), Method=nameof(Meter.Scale), ParameterTypes=new[] { typeof(int) })]
+                [ModifyExpressionValue(nameof(Meter.Quote), ParameterTypes=new[] { typeof(int) })]
+                [Expression("@(this.multiply(?)) + this.rate")]
+                public static int Half(int n) => n / 2;
+                """))));
         test("Mapped method shadows and private fields retain host context", () => Equal(32, Run(w.Apply(Stub))));
         test("Mapped Shadow aliases fall back to the actual private field", () =>
             Equal(32, Run(w.Apply(Stub.Replace("Shadow(\"Secret\")", "Shadow(\"Old\", Aliases=new[]{\"Secret\"})")))));

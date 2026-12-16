@@ -151,5 +151,8 @@ internal static class WeaverHelp
         { "AM340", "Use ModifyExpressionValue(method) or WrapOperation(method) with one Expression. Omit member and call filters. Check parentheses, definitions and the reported column." },
         { "AM341", "Use Unique on a non-indexed property or delegate event, or implement an interface. Keep accessors ordinary and do not claim the backing field twice." },
         { "AM342", "Use a non-virtual generic Unique helper on an ordinary class. Use by-value parameters and visible constraints without byref-like type arguments." },
+        { "AM343", "Use AutoMerge with a private, non-generic helper class directly inside the template. Use managed fields and synchronous by-value methods." },
+        { "AM344", "Target one accessible, non-final inherited virtual method with the exact signature. Only one provider can override each slot on a target." },
+        { "AM345", "Bind Intrinsic to a MixinInterface method. Check the host signature. A fallback without an original must not call itself." },
     };
 }

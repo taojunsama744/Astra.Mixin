@@ -30,6 +30,12 @@ public sealed partial class HookAnalyzer : DiagnosticAnalyzer
         "'{0}' needs an ordinary property or event with by-value accessors. Use Unique once or implement a MixinInterface slot (AM341)");
     private static readonly DiagnosticDescriptor GenericHelper = Rule("ASA047",
         "'{0}' needs a synchronous non-virtual Unique method with ordinary by-value type parameters (AM342)");
+    private static readonly DiagnosticDescriptor NestedHelper = Rule("ASA048",
+        "'{0}' must be a private, single-level, non-generic helper class derived from object (AM343)");
+    private static readonly DiagnosticDescriptor OverrideRule = Rule("ASA049",
+        "'{0}' needs an inherited, non-final virtual method with the same signature and a body (AM344)");
+    private static readonly DiagnosticDescriptor IntrinsicRule = Rule("ASA050",
+        "'{0}' must be a concrete instance method implementing a MixinInterface slot (AM345)");
     private static readonly DiagnosticDescriptor Observer = Rule("ASA006",
         "Observer '{0}' takes an optional receiver and all or no by-value arguments. Only cancellable Invoke requires a final callback matching the enclosing method");
 
@@ -163,7 +169,7 @@ public sealed partial class HookAnalyzer : DiagnosticAnalyzer
             Constructor, TemplateConstructor, Counts, Group, Target, Capture, Batch, Whole, Vector, Creation, PointRule,
             ShadowRule, UniqueRule, SoftContract, LiteralTransform, AccessRedirect, SliceRule, MultiTargetRule, CallbackRule, SideRule, GenericRule,
             MissingTarget, Constraint, Closed, ArgumentCall, RedirectCall, Unsupported, UnboundMember, ConditionCall, ReceiverCall, Share, Surrogate,
-            ExpressionRule, Associated, GenericHelper];
+            ExpressionRule, Associated, GenericHelper, NestedHelper, OverrideRule, IntrinsicRule];
 
     public override void Initialize(AnalysisContext context)
     {
@@ -187,6 +193,8 @@ public sealed partial class HookAnalyzer : DiagnosticAnalyzer
             var shadow = start.Compilation.GetTypeByMetadataName("Astra.Mixin.ShadowAttribute");
             var unique = start.Compilation.GetTypeByMetadataName("Astra.Mixin.UniqueAttribute");
             var overwrite = start.Compilation.GetTypeByMetadataName("Astra.Mixin.OverwriteAttribute");
+            var virtualOverride = start.Compilation.GetTypeByMetadataName("Astra.Mixin.VirtualOverrideAttribute");
+            var intrinsic = start.Compilation.GetTypeByMetadataName("Astra.Mixin.IntrinsicAttribute");
             var expose = start.Compilation.GetTypeByMetadataName("Astra.Mixin.MixinInterfaceAttribute");
             var direct = start.Compilation.GetTypeByMetadataName("Astra.Mixin.ModifyReturnValueAttribute");
             var patch = start.Compilation.GetTypeByMetadataName("Astra.Mixin.MethodPatchAttribute");
@@ -209,7 +217,8 @@ public sealed partial class HookAnalyzer : DiagnosticAnalyzer
             bool IsMixin(AttributeData a) => Equal(a.AttributeClass, mixin) ||
                 optionalMixin != null && Equal(a.AttributeClass, optionalMixin);
             bool Declaration(AttributeData a) => a.AttributeClass is { } attr &&
-                (Equal(attr, shadow) || Equal(attr, unique) || Equal(attr, overwrite));
+                (Equal(attr, shadow) || Equal(attr, unique) || Equal(attr, overwrite) ||
+                 Equal(attr, virtualOverride) || Equal(attr, intrinsic));
             bool Exposes(INamedTypeSymbol type) => type.GetAttributes().Any(a => a.AttributeClass != null && Equal(a.AttributeClass, expose));
             bool Automatic(INamedTypeSymbol type) => type.GetAttributes().Any(a => IsMixin(a) && HasFlag(a, "AutoMerge"));
             bool Merging(INamedTypeSymbol type) => Automatic(type) || Exposes(type) ||
@@ -238,6 +247,11 @@ public sealed partial class HookAnalyzer : DiagnosticAnalyzer
                     bool automatic = Automatic(type);
                     foreach (var member in type.GetMembers())
                     {
+                        if (automatic && member is INamedTypeSymbol nested &&
+                            (nested.DeclaredAccessibility != Accessibility.Private || nested.TypeKind != TypeKind.Class ||
+                             nested.IsGenericType || !nested.Interfaces.IsEmpty || !nested.GetTypeMembers().IsEmpty ||
+                             nested.BaseType?.SpecialType != SpecialType.System_Object))
+                            ctx.ReportDiagnostic(Diagnostic.Create(NestedHelper, nested.Locations.FirstOrDefault(), nested.Name));
                         if (member is IFieldSymbol { AssociatedSymbol: { } property } &&
                             member.GetAttributes().Any(Declaration) && property.GetAttributes().Any(Declaration))
                             ctx.ReportDiagnostic(Diagnostic.Create(Associated, property.Locations.FirstOrDefault(), property.Name));
@@ -294,6 +308,20 @@ public sealed partial class HookAnalyzer : DiagnosticAnalyzer
                 bool valid = ValidOwner(owner) && (auto ? symbol.DeclaredAccessibility == Accessibility.Private :
                     roles.Length == 1 && !attrs.Any(IsPatch) &&
                     !(roles[0].ConstructorArguments is [{ Value: string name }] && string.IsNullOrWhiteSpace(name)));
+                if (!auto && symbol is IMethodSymbol method &&
+                    (Equal(roles[0].AttributeClass, intrinsic) || Equal(roles[0].AttributeClass, virtualOverride)))
+                {
+                    bool bridge = Equal(roles[0].AttributeClass, intrinsic);
+                    valid = valid && !method.IsStatic && !method.IsGenericMethod && !method.IsVirtual && !method.IsOverride &&
+                        UnsupportedReason(method) == null && (bridge
+                            ? Exposes(owner) && ValidImplementations(owner,
+                                owner.GetAttributes().Where(a => Equal(a.AttributeClass, expose)).ToArray(), method)
+                            : method.MethodKind == MethodKind.Ordinary && HasInheritedSlot(ctx, lookup,
+                                owner.GetAttributes().First(IsMixin), roles[0], method));
+                    if (!valid) ctx.ReportDiagnostic(Diagnostic.Create(bridge ? IntrinsicRule : OverrideRule,
+                        AtAttribute(roles[0], ctx.CancellationToken), method.Name));
+                    return;
+                }
                 valid &= symbol switch
                 {
                     IFieldSymbol f => !f.IsConst && !f.IsVolatile && (isUnique ||
@@ -924,11 +952,13 @@ public sealed partial class HookAnalyzer : DiagnosticAnalyzer
             aliases.Value.Values.All(a => a.Value is string alias && !string.IsNullOrWhiteSpace(alias) && seen.Add(alias));
     }
 
-    private static bool ValidImplementations(INamedTypeSymbol type, AttributeData[] markers)
+    private static bool ValidImplementations(INamedTypeSymbol type, AttributeData[] markers, IMethodSymbol? required = null)
     {
         if (markers.Count(a => a.ConstructorArguments.IsEmpty) != (type.Interfaces.IsEmpty ? 0 : 1)) return false;
         var roots = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
         var mapped = new Dictionary<ISymbol, string?>(SymbolEqualityComparer.Default);
+        bool implemented = required == null || type.AllInterfaces.Any(i => i.GetMembers().OfType<IMethodSymbol>()
+            .Any(m => m.MethodKind == MethodKind.Ordinary && Equal(type.FindImplementationForInterfaceMember(m), required)));
         foreach (var contract in type.AllInterfaces) mapped.Add(contract, null);
         foreach (var marker in markers)
         {
@@ -956,10 +986,11 @@ public sealed partial class HookAnalyzer : DiagnosticAnalyzer
                         m.Parameters.Length == slot.Parameters.Length && m.Parameters.Zip(slot.Parameters)
                             .All(pair => pair.First.RefKind == RefKind.None && Equal(pair.First.Type, pair.Second.Type));
                     if (type.GetMembers().OfType<IMethodSymbol>().Count(Compatible) != 1) return false;
+                    if (required != null && required.MethodKind == MethodKind.Ordinary && Compatible(required)) implemented = true;
                 }
             }
         }
-        return true;
+        return implemented;
     }
 
     private static bool ValidContract(INamedTypeSymbol contract)

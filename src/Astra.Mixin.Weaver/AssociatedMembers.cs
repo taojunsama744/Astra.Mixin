@@ -108,27 +108,24 @@ internal static partial class Planner
             return new(member, roles.SingleOrDefault(), methods[0].IsStatic);
         }
 
-        private void EmitAssociatedMembers()
+        private void CopyAssociated(TypeDefinition owner, MemberReference member, string name)
         {
             MethodDefinition? Map(MethodDefinition? m) => m == null ? null : _methods[m];
-            foreach (var (member, name) in _newAssociated)
+            if (member is PropertyDefinition property)
             {
-                if (member is PropertyDefinition property)
+                owner.Properties.Add(new PropertyDefinition(name, PropertyAttributes.None, Import(property.PropertyType))
                 {
-                    _target.Properties.Add(new PropertyDefinition(FinalName(name), PropertyAttributes.None, Import(property.PropertyType))
-                    {
-                        HasThis = !((property.GetMethod ?? property.SetMethod).IsStatic),
-                        GetMethod = Map(property.GetMethod), SetMethod = Map(property.SetMethod)
-                    });
-                }
-                else
+                    HasThis = !(property.GetMethod ?? property.SetMethod).IsStatic,
+                    GetMethod = Map(property.GetMethod), SetMethod = Map(property.SetMethod)
+                });
+            }
+            else
+            {
+                var ev = (EventDefinition)member;
+                owner.Events.Add(new EventDefinition(name, EventAttributes.None, Import(ev.EventType))
                 {
-                    var ev = (EventDefinition)member;
-                    _target.Events.Add(new EventDefinition(FinalName(name), EventAttributes.None, Import(ev.EventType))
-                    {
-                        AddMethod = Map(ev.AddMethod), RemoveMethod = Map(ev.RemoveMethod)
-                    });
-                }
+                    AddMethod = Map(ev.AddMethod), RemoveMethod = Map(ev.RemoveMethod)
+                });
             }
         }
     }

@@ -205,7 +205,7 @@ internal static partial class Planner
                         {
                             var members = merge ? new MemberPlan(id, priority, type, application, reserved, graph) : null;
                             if (handlers.Length == 0 && members != null && members.Interfaces.Count == 0 &&
-                                !members.Reports.Any(r => r.Unique != null || r.Kind == MemberKind.Overwrite))
+                                !members.Reports.Any(r => r.Unique != null || r.Kind is MemberKind.Overwrite or MemberKind.VirtualOverride))
                                 throw new MixinException("AM110", $"{owner}: a Shadow alone does not modify the target.");
                             int first = hooks.Count;
                             foreach (var handler in handlers)
@@ -217,7 +217,8 @@ internal static partial class Planner
                                     audit.Error(e, mod.Name.Name, id, handler.FullName, Scope(target), application.Name);
                                 }
                             }
-                            if (members != null && (handlers.Length == 0 || hooks.Count > first || members.Overwrites.Any() || members.Interfaces.Count != 0))
+                            if (members != null && (handlers.Length == 0 || hooks.Count > first || members.Overwrites.Any() ||
+                                members.Overrides.Any() || members.Interfaces.Count != 0))
                             {
                                 members.RemoveInactiveHandlers(hooks.Skip(first).Select(h => h.Handler).ToHashSet());
                                 merges.Add(members);

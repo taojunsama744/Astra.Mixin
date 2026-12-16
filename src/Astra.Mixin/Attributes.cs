@@ -98,6 +98,24 @@ public sealed class OverwriteAttribute(string? name = null) : Attribute
     public string? Name { get; } = name;
 }
 
+/// <summary>Override an accessible inherited virtual slot on the selected host. A shadow of that slot calls its base implementation.</summary>
+[AttributeUsage(AttributeTargets.Method, Inherited = false)]
+public sealed class VirtualOverrideAttribute(string? name = null) : Attribute
+{
+    /// <summary>Inherited method name, or the template method's name by default.</summary>
+    public string? Name { get; } = name;
+}
+
+/// <summary>Use the existing host method for an interface slot, or provide its implementation if absent.</summary>
+[AttributeUsage(AttributeTargets.Method, Inherited = false)]
+public sealed class IntrinsicAttribute(string? name = null) : Attribute
+{
+    /// <summary>Host name. The default is the interface method name without any soft prefix.</summary>
+    public string? Name { get; } = name;
+    /// <summary>Install the implementation in place of the original and route its direct self or shadow calls to the saved body.</summary>
+    public bool Displace { get; init; }
+}
+
 /// <summary>Where a callback runs in the original IL.</summary>
 public enum At
 {

@@ -9,7 +9,7 @@ namespace Astra.Mixin.Weaver;
 public enum MemberKind
 {
     ShadowField, ShadowMethod, UniqueField, UniqueMethod, Handler, InterfaceMethod, Overwrite,
-    UniqueProperty, UniqueEvent
+    UniqueProperty, UniqueEvent, NestedType, VirtualOverride, Intrinsic, IntrinsicDisplace
 }
 
 /// <summary>A declaration and its final binding in the host. Method shadows include the original body hash.</summary>
@@ -36,7 +36,8 @@ internal static partial class Planner
     }
 
     private static bool Declaration(CustomAttribute a) =>
-        Is<ShadowAttribute>(a) || Is<UniqueAttribute>(a) || Is<OverwriteAttribute>(a);
+        Is<ShadowAttribute>(a) || Is<UniqueAttribute>(a) || Is<OverwriteAttribute>(a) ||
+        Is<VirtualOverrideAttribute>(a) || Is<IntrinsicAttribute>(a);
     private static bool Automatic(TypeDefinition type) =>
         type.CustomAttributes.Any(a => IsMixin(a) && Option<bool>(a, "AutoMerge"));
 
@@ -64,10 +65,11 @@ internal static partial class Planner
         public TypeDefinition Target => _target;
         public string Id => _id;
         public int Priority { get; }
-        public IEnumerable<MethodDefinition> EntryPoints => _replacements.Keys.Concat(_slots.Keys)
+        public IEnumerable<MethodDefinition> EntryPoints => _replacements.Keys.Concat(_slots.Keys).Concat(_overrides.Keys)
             .Concat(Initializers.Select(i => i.Constructor));
         public IEnumerable<MethodDefinition> Overwrites => _replacements.Values;
-        public IEnumerable<KeyValuePair<MethodDefinition, MethodDefinition>> Replacements => _replacements;
+        public IEnumerable<KeyValuePair<MethodDefinition, MethodDefinition>> Replacements => _replacements.Concat(
+            _intrinsics.Where(p => p.Value.Backup != null).Select(p => KeyValuePair.Create(p.Key, p.Value.Original!)));
         public MethodReference Callee(MethodDefinition handler) => _application.Closed is { } closed
             ? GenericTypes.On(_methods[handler], closed) : _methods[handler];
 
@@ -83,12 +85,13 @@ internal static partial class Planner
             if (application.Closed != null && (source.CustomAttributes.Any(Is<MixinInterfaceAttribute>) ||
                 source.HasProperties || source.HasEvents ||
                 source.Fields.Any(f => !f.CustomAttributes.Any(Is<ShadowAttribute>)) ||
-                source.Methods.Any(m => m.CustomAttributes.Any(Is<OverwriteAttribute>))))
+                source.Methods.Any(m => m.CustomAttributes.Any(a => Is<OverwriteAttribute>(a) || Is<VirtualOverrideAttribute>(a)))))
                 throw Error("AM333", source, "Closed targets support declared shadows, handlers and unique methods only.");
             bool expose = source.CustomAttributes.Any(Is<MixinInterfaceAttribute>);
-            if (source.BaseType?.FullName != "System.Object" || !expose && source.HasInterfaces || source.HasNestedTypes)
-                throw Error("AM170", source, "Use a plain class without a custom base class, nested types or closures. " +
+            if (source.BaseType?.FullName != "System.Object" || !expose && source.HasInterfaces || source.HasNestedTypes && !_automatic)
+                throw Error("AM170", source, "Use a plain class without a custom base. Nested helpers and closures require AutoMerge. " +
                     "Interfaces require MixinInterface.");
+            if (source.HasNestedTypes) PlanNested(reserved);
             if (expose) BindInterfaces();
 
             (string Name, UniqueBinding? Binding) Reserve(MemberReference member, CustomAttribute? role, bool isolate = false)
@@ -153,9 +156,12 @@ internal static partial class Planner
                 bool handler = method.CustomAttributes.Any(IsHandler);
                 bool implementation = _slots.ContainsKey(method);
                 bool accessor = _accessors.Contains(method);
+                bool intrinsic = method.CustomAttributes.Any(Is<IntrinsicAttribute>);
+                if (intrinsic && (!implementation || accessor || handler || method.IsSpecialName))
+                    throw Error("AM345", method, "Intrinsic requires one ordinary MixinInterface method.");
                 if (handler && (implementation || accessor))
                     throw Error("AM181", method, "An interface implementation or accessor cannot also be a hook.");
-                var role = Role(method, method.CustomAttributes, handler || implementation || accessor);
+                var role = Role(method, method.CustomAttributes, handler || implementation && !intrinsic || accessor);
                 bool helper = method.HasGenericParameters && !handler && !implementation && !accessor &&
                     (role == null || Is<UniqueAttribute>(role));
                 if (helper) CheckHelper(method);
@@ -172,7 +178,23 @@ internal static partial class Planner
                     throw Error("AM170", method, "Use ordinary synchronous managed methods. Only Unique helpers may declare type parameters.");
                 CheckType(method.ReturnType, method);
                 foreach (var p in method.Parameters) CheckType(p.ParameterType, method);
-                if (role != null && (Is<ShadowAttribute>(role) || Is<OverwriteAttribute>(role)))
+                if (role != null && Is<VirtualOverrideAttribute>(role))
+                {
+                    var (parent, binding) = BindOverride(method, role);
+                    _overrides.Add(method, parent);
+                    _newMethods.Add((method, parent.Name));
+                    Report(method, MemberKind.VirtualOverride, parent.Name, false, original: parent, shadow: binding);
+                }
+                else if (intrinsic)
+                {
+                    var (name, _) = Reserve(method, null);
+                    var binding = BindIntrinsic(method, role!, name, reserved);
+                    _intrinsics.Add(method, binding);
+                    _newMethods.Add((method, name));
+                    Report(method, binding.Backup == null ? MemberKind.Intrinsic : MemberKind.IntrinsicDisplace,
+                        name, false, original: binding.Original);
+                }
+                else if (role != null && (Is<ShadowAttribute>(role) || Is<OverwriteAttribute>(role)))
                 {
                     bool replace = Is<OverwriteAttribute>(role);
                     string code = replace ? "AM183" : "AM171";
@@ -212,9 +234,14 @@ internal static partial class Planner
                 }
             }
 
+            ValidateNested();
             foreach (var ctor in source.Methods.Where(m => m.IsConstructor)) ReadInitializer(ctor);
             foreach (var (method, _) in _newMethods) CheckBody(method);
             foreach (var method in _replacements.Keys) CheckBody(method);
+            foreach (var (method, parent) in _overrides) CheckOriginalCalls(method, parent, parent.Name, false);
+            foreach (var (method, binding) in _intrinsics)
+                if (binding.Original == null || binding.Backup != null)
+                    CheckOriginalCalls(method, binding.Original, binding.Name, true);
             if (expose) DescribeInterfaces();
         }
 
@@ -226,7 +253,8 @@ internal static partial class Planner
             _newMethods.RemoveAll(m => inactive.Contains(m.Method));
             var skippedNames = inactive.Select(m => m.FullName).ToHashSet(StringComparer.Ordinal);
             Reports.RemoveAll(m => m.Kind == MemberKind.Handler && skippedNames.Contains(m.Source));
-            foreach (var method in _newMethods.Select(m => m.Method).Concat(EntryPoints).Distinct())
+            foreach (var method in _newMethods.Select(m => m.Method).Concat(EntryPoints)
+                         .Concat(_nested.Keys.SelectMany(t => t.Methods)).Distinct())
                 foreach (var instruction in method.Body.Instructions)
                     if (instruction.Operand is MethodDefinition callee && inactive.Contains(callee))
                         throw Error("AM173", method, $"Cannot call skipped handler '{callee.FullName}'. Extract a Unique helper.");

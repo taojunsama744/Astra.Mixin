@@ -91,8 +91,17 @@ internal sealed partial class ReferenceRemapper
                         (UnsafeAccessorKind)kind is UnsafeAccessorKind.Field or UnsafeAccessorKind.StaticField,
                         method.Parameters.Skip(1).Select(p => Clr(p.ParameterType)).ToArray()));
                 if (marker == null) continue;
-                if (Planner.Is<ShadowAttribute>(attr) || Planner.Is<OverwriteAttribute>(attr))
+                if (Planner.Is<ShadowAttribute>(attr) || Planner.Is<OverwriteAttribute>(attr) ||
+                    Planner.Is<VirtualOverrideAttribute>(attr) || Planner.Is<IntrinsicAttribute>(attr) && args[0].Value is string)
                     RewriteRoot(attr, (a, map) => RewriteStub(method, a, map));
+                if (Planner.Is<DefinitionAttribute>(attr) && Property(attr, "Type") is TypeReference ownerType)
+                {
+                    var source = Lookup(ownerType);
+                    if (Property(attr, "Field") is string fieldName)
+                        Set(attr, "Field", ResolveName(source, fieldName, true));
+                    if (Property(attr, "Method") is string methodName)
+                        Set(attr, "Method", ResolveName(source, methodName, false, Signature(attr, "ParameterTypes")));
+                }
                 if ((Planner.IsPatch(attr) || Planner.Is<AlsoTargetAttribute>(attr)) && args[0].Value is string name)
                     RewriteRoot(attr, (a, map) => Set(a, 0, ResolveName(map, name, false, Signature(a, "ParameterTypes"))));
                 if (Planner.Is<InjectAttribute>(attr) || Planner.Is<AlsoAtAttribute>(attr))

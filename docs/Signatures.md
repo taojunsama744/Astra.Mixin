@@ -2,7 +2,7 @@
 
 [简体中文](Signatures.zh-CN.md) · [First mod](Tutorial.md) · [Author guide](AuthorGuide.md) · [Public API](PublicAPI.md)
 
-For 1.6.0-preview.1, start with the **game method's declaration**. A head handler can take `ref int count` to change the input of `Buy(int count)`. A game method declared as `Buy(ref int count)` is outside the supported set.
+For 1.7.0-preview.1, start with the **game method's declaration**. A head handler can take `ref int count` to change the input of `Buy(int count)`. A game method declared as `Buy(ref int count)` is outside the supported set.
 
 ## 1. Check the game method
 
@@ -59,5 +59,7 @@ public static void Head(ref Quantity n, CallbackRef<int> cb)
 ## Check other mods
 
 CLI `audit` shows the order of potential writers from different assemblies sharing a return instruction. `AM187` is informational by default and permits `Ready`. With `--strict-returns` the same combination is `Blocked` with exit code 2. A direct library call to `MixinWeaver.Audit` does not enable this CLI policy by default. Resolve exclusive conflicts such as `AM134` or `AM184` first. Try the [two-mod tutorial](Tutorial.md).
+
+Check `AM188` for multiple mods changing the same expression. Use `--strict-expressions` to block this independently. See [operation wrappers and dispatch order](Expressions.md).
 
 These results cover the examples above. Actual bindings depend on the compiled instructions, slice and signatures. Save an approved `plan`, then use `audit --baseline` after updates. The [engineering checks](Engineering.md#如何复测) include regression and IL verification commands.

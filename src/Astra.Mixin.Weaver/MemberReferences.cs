@@ -11,6 +11,7 @@ internal static partial class Planner
         // InternalsVisibleTo grants do not automatically follow a copied body.
         private void CheckType(TypeReference type, MemberReference source)
         {
+            if (Nested(type)) return;
             if (type is GenericParameter) return;
             if (type is FunctionPointerType or PointerType or PinnedType or RequiredModifierType or OptionalModifierType)
                 throw Error("AM173", source, $"Unsupported type '{type.FullName}' in a merged body.");
@@ -39,6 +40,7 @@ internal static partial class Planner
             {
                 var code = instruction.OpCode.Code;
                 MixinException Invalid(string why) => Error("AM173", method, $"IL_{instruction.Offset:X4}: {why}");
+                if (code == Code.Ldftn && DelegateTarget(instruction)) continue;
                 if (code is Code.Calli or Code.Jmp or Code.Tail or Code.Localloc or Code.Ldftn or Code.Ldvirtftn)
                     throw Invalid($"Unsupported instruction '{instruction.OpCode}'.");
                 if (instruction.Operand is TypeReference type)
@@ -47,6 +49,12 @@ internal static partial class Planner
                     continue;
                 }
                 if (instruction.Operand is not MemberReference member) continue;
+                if (Nested(member.DeclaringType))
+                {
+                    if (member is not (FieldDefinition or MethodDefinition))
+                        throw Invalid("A nested reference must be a direct member of this template.");
+                    continue;
+                }
                 if (member.DeclaringType == _source)
                 {
                     if (member is GenericInstanceMethod generic && code is Code.Call or Code.Callvirt &&

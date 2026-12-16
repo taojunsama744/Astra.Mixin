@@ -76,6 +76,32 @@ public sealed partial class HookAnalyzer
         }
     }
 
+    private static bool HasInheritedSlot(SymbolAnalysisContext ctx, MemberLookup lookup, AttributeData marker,
+        AttributeData role, IMethodSymbol method)
+    {
+        if (Targets(marker, ctx.Compilation) is not { } targets) return true;
+        string name = role.ConstructorArguments.FirstOrDefault().Value as string ?? method.Name;
+        foreach (var target in targets)
+        {
+            var view = lookup.Inspect(target);
+            if (!view.Complete) continue;
+            var owner = view.Type;
+            for (; owner != null; owner = owner.BaseType)
+            {
+                if (owner.TypeKind == TypeKind.Error) break;
+                if (owner.IsGenericType || owner.SpecialType == SpecialType.System_Object) return false;
+                var match = owner.GetMembers(name).OfType<IMethodSymbol>().FirstOrDefault(m =>
+                    MemberLookup.Signature(m, method.ReturnType, method.Parameters, false));
+                if (match == null) continue;
+                if (Equal(owner, view.Type) || !(match.IsVirtual || match.IsOverride) || match.IsSealed ||
+                    match.IsExtern || match.DeclaredAccessibility == Accessibility.Private) return false;
+                break;
+            }
+            if (owner == null) return false;
+        }
+        return true;
+    }
+
     private static string? UnsupportedReason(IMethodSymbol method)
     {
         if (method.IsAbstract || method.IsExtern || method.IsVararg) return "Abstract, external or vararg method.";

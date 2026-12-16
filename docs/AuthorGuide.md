@@ -6,11 +6,11 @@ The examples below use the included Orchard game. Start with the [build commands
 
 ## Select a subexpression
 
-Use `targets --expressions` and `new --expression` to modify a calculation inside a method. [Discount a subtotal](Expressions.md) without changing delivery, inspect a comparison and learn how to handle multiple matches.
+Use `targets --expressions` and `new --expression` to modify a calculation inside a method. [Discount a subtotal](Expressions.md) without changing delivery, inspect a comparison and learn how to handle multiple matches. Use `@(price * units) + fee` to select the product only when it feeds the addition. Use `WrapOperation` if you need the original inputs and a typed continuation.
 
 ## Add state to the game
 
-[Keep a quote history](Members.md) with a property initializer, a private setter, a generic helper and a C# event. Use `[Unique]` for private state or expose a shared interface with `[MixinInterface]`. Subscribe for one operation and remove the listener in `finally`.
+[Keep a quote history](Members.md) with a property initializer, a private setter, a generic helper and a C# event. Use `[Unique]` for private state or expose a shared interface with `[MixinInterface]`. Subscribe for one operation and remove the listener in `finally`. `AutoMerge = true` isolates private helpers, state and supported closures. Select `VirtualOverride` for an inherited virtual method or `Intrinsic` for an existing interface implementation.
 
 ## Choose a target
 
@@ -95,7 +95,7 @@ On `Inject`, write back with `[LocalCapture("price", Writable = true)] ref int p
 
 ## Handle updates and conflicts
 
-Save a known-good plan with `plan --out approved.json`, then pass `--baseline approved.json` to `audit`, `run` or `weave` with the same inputs. Inspect the actual target, original offsets, order and input hashes. Keep the previous game, plugins, tools and plan together so you can roll back. The current writer emits schema 20 and reads compatible plans from schemas 17 through 19.
+Save a known-good plan with `plan --out approved.json`, then pass `--baseline approved.json` to `audit`, `run` or `weave` with the same inputs. Inspect the actual target, original offsets, order and input hashes. Keep the previous game, plugins, tools and plan together so you can roll back. The current writer emits schema 21 and reads compatible plans from schemas 17 through 20.
 
 | Finding | How to respond |
 |---|---|
@@ -103,6 +103,7 @@ Save a known-good plan with `plan --out approved.json`, then pass `--baseline ap
 | `AM131` | Check actual candidates before setting `Require`, `Allow` or `Ordinal`. A missing required location deserves investigation. |
 | `AM134` / `AM184` | Only one redirect may own an instruction. An overwrite owns the whole method. Prefer composable wrappers or result transforms. |
 | `AM187` | Review the order of possible return writers. Keep a matching Portable PDB next to each mod to locate source lines. |
+| `AM188` | Inspect shared expression edits. Use `--strict-expressions` to block them independently of return writers. |
 | `AM219` | Use one same-named `Surrogate` overload for each otherwise unsupported signature. The primary wins when it matches. |
 | `AM230` | The verifier rejected the staged output. Compare existing game diagnostics and keep the original files. |
 | `AM283` | Check local names, symbol identity and scope. Select by slot if the game shipped without symbols. |

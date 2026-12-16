@@ -53,7 +53,8 @@ internal static partial class Planner
                     if (templates.Count != 0 && instruction.Operand is MethodReference or FieldReference)
                     {
                         var declaring = ((MemberReference)instruction.Operand).DeclaringType;
-                        if (declaring != caller.DeclaringType && templates.Contains((Scope(declaring), declaring.FullName)))
+                        if (declaring != caller.DeclaringType && declaring != caller.DeclaringType.DeclaringType &&
+                            templates.Contains((Scope(declaring), declaring.FullName)))
                             throw new MixinException("AM173", $"{id} / {caller.FullName} IL_{instruction.Offset:X4}: " +
                                 $"direct reference to the unmerged template '{declaring.FullName}'. Use the woven host.");
                     }

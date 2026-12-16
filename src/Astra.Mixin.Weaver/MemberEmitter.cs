@@ -10,14 +10,17 @@ internal static partial class Planner
     {
         private TypeReference Import(TypeReference type)
         {
+            if (type == _source) return _target;
+            if (type is TypeDefinition def && _nested.TryGetValue(def, out var nested)) return nested;
             if (type is GenericParameter parameter && _parameters.TryGetValue(parameter, out var bound)) return bound;
-            if (type is TypeSpecification && type.ContainsGenericParameter) return ImportOpenType(type);
+            if (type is TypeSpecification && (type.ContainsGenericParameter || HasNestedType(type))) return ImportOpenType(type);
             return type is not TypeSpecification && Scope(type) == _target.Module.Assembly.Name.Name
                 ? type.Resolve() : _target.Module.ImportReference(type);
         }
 
         public void Apply()
         {
+            PublishNested();
             foreach (var contract in _contracts)
                 _target.Interfaces.Add(new InterfaceImplementation(Import(contract)));
             // Publish all signatures before copying any method. Forward references
@@ -36,6 +39,12 @@ internal static partial class Planner
                 { IsStatic = method.IsStatic, HasThis = method.HasThis };
                 if (method.HasGenericParameters) CopyParameters(method, copy);
                 copy.ReturnType = Import(method.ReturnType);
+                if (_overrides.TryGetValue(method, out var parent))
+                {
+                    var access = parent.Attributes & MethodAttributes.MemberAccessMask;
+                    if (parent.IsFamilyOrAssembly && parent.Module != _target.Module) access = MethodAttributes.Family;
+                    copy.Attributes = access | MethodAttributes.Virtual | MethodAttributes.HideBySig;
+                }
                 if (_accessors.Contains(method)) copy.IsSpecialName = true;
                 foreach (var p in method.Parameters)
                     copy.Parameters.Add(new ParameterDefinition(p.Name, ParameterAttributes.None, Import(p.ParameterType)));
@@ -51,8 +60,10 @@ internal static partial class Planner
                 _target.Methods.Add(copy);
                 _methods.Add(method, copy);
             }
-            EmitAssociatedMembers();
-            foreach (var (method, _) in _newMethods) CopyBody(method, _methods[method]);
+            foreach (var (member, name) in _newAssociated) CopyAssociated(_target, member, FinalName(name));
+            foreach (var type in _nested.Keys)
+                foreach (var method in type.Methods) CopyBody(method, _methods[method]);
+            foreach (var (method, _) in _newMethods) EmitMergedMethod(method);
             foreach (var (source, original) in _replacements)
             {
                 // Preserve the original declaration, visibility, attributes and virtual dispatch.
@@ -77,14 +88,15 @@ internal static partial class Planner
         private object? ImportOperand(object? operand)
         {
             var module = _target.Module;
+            bool Rebind(TypeReference type) => type.ContainsGenericParameter || HasNestedType(type);
             return operand switch
             {
                 GenericInstanceMethod g when g.DeclaringType == _source ||
-                    g.GenericArguments.Any(a => a.ContainsGenericParameter) ||
-                    g.DeclaringType is GenericInstanceType { ContainsGenericParameter: true } => ImportGenericCall(g),
-                MethodReference m when m.DeclaringType is GenericInstanceType { ContainsGenericParameter: true } =>
+                    g.GenericArguments.Any(Rebind) ||
+                    g.DeclaringType is GenericInstanceType && Rebind(g.DeclaringType) => ImportGenericCall(g),
+                MethodReference m when m.DeclaringType is GenericInstanceType && Rebind(m.DeclaringType) =>
                     GenericTypes.On(module.ImportReference(m.Resolve()), Import(m.DeclaringType)),
-                FieldReference f when f.DeclaringType is GenericInstanceType { ContainsGenericParameter: true } =>
+                FieldReference f when f.DeclaringType is GenericInstanceType && Rebind(f.DeclaringType) =>
                     new FieldReference(f.Name, module.ImportReference(f.Resolve()).FieldType, Import(f.DeclaringType)),
                 FieldDefinition f when _fields.TryGetValue(f, out var field) =>
                     _application.Closed is { } closed ? new FieldReference(field.Name, field.FieldType, closed) :

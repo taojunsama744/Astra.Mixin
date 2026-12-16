@@ -567,7 +567,11 @@
               "InterfaceMethod",
               "Overwrite",
               "UniqueProperty",
-              "UniqueEvent"
+              "UniqueEvent",
+              "NestedType",
+              "VirtualOverride",
+              "Intrinsic",
+              "IntrinsicDisplace"
             ]
           },
           "Source": {

@@ -44,10 +44,11 @@ internal static partial class Planner
                 .GroupBy(x => x.member.Unique!.OriginalName, StringComparer.Ordinal).ToArray();
             if (requests.Length == 0) continue;
             var target = plans.Key;
-            var host = target.Fields.Cast<MemberReference>().Concat(target.Methods).Concat(target.Properties)
+            var host = target.Fields.Cast<MemberReference>().Concat(target.Methods).Concat(target.Properties).Concat(target.NestedTypes)
                 .Concat(target.Events).ToLookup(m => m.Name, StringComparer.Ordinal);
             var reserved = plans.SelectMany(p => p.Reports).Where(m => m.Kind is MemberKind.UniqueField or
-                MemberKind.UniqueMethod or MemberKind.Handler or MemberKind.InterfaceMethod or
+                MemberKind.UniqueMethod or MemberKind.Handler or MemberKind.InterfaceMethod or MemberKind.NestedType or
+                MemberKind.VirtualOverride or MemberKind.Intrinsic or MemberKind.IntrinsicDisplace or
                 MemberKind.UniqueProperty or MemberKind.UniqueEvent)
                 .ToLookup(m => m.Name, StringComparer.Ordinal);
 

@@ -124,7 +124,7 @@ internal static class Program
                 case "weave":
                     Export(result, output!, cli["--verify-il"], request.HostModules);
                     Console.WriteLine($"Wrote {result.Hooks.Count} hooks, {result.Interfaces.Count} interfaces, " +
-                        $"{result.Members.Count(m => m.Kind == MemberKind.Overwrite)} overwrites to {Path.GetFullPath(output!)}");
+                        $"{result.Members.Count(m => m.Kind is MemberKind.Overwrite or MemberKind.IntrinsicDisplace)} overwrites to {Path.GetFullPath(output!)}");
                     if (request.HostModules.Count == 0)
                         ModuleLaunch.ShowRuntimeHint(output!, result.Host.Name);
                     break;

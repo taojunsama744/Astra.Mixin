@@ -2,7 +2,7 @@
 
 [English](Signatures.md) · [第一个模组](Tutorial.zh-CN.md) · [API 手册](API.md) · [公开 API 清单](PublicAPI.md)
 
-适用于 1.6.0-preview.1。先看**游戏方法本身的声明**，再选补丁，最后检查处理器参数。比如要改 `Buy(int count)` 的数量，入口处理器可以写 `ref int count`。如果游戏声明的是 `Buy(ref int count)`，这个目标就超出了当前支持范围。
+适用于 1.7.0-preview.1。先看**游戏方法本身的声明**，再选补丁，最后检查处理器参数。比如要改 `Buy(int count)` 的数量，入口处理器可以写 `ref int count`。如果游戏声明的是 `Buy(ref int count)`，这个目标就超出了当前支持范围。
 
 ## 第一步，核对游戏方法
 
@@ -59,5 +59,7 @@ public static void Head(ref Quantity n, CallbackRef<int> cb)
 ## 和其他模组一起检查
 
 用 CLI 的 `audit` 查看同一返回点的跨程序集改值顺序。`AM187` 默认是提示，允许 `Ready`。加 `--strict-returns` 后会变成 `Blocked`，退出码为 2。直接调用库的 `MixinWeaver.Audit` 默认不启用这项 CLI 策略。遇到 `AM134` 或 `AM184`，应先解决独占冲突。详见[两个模组的例子](Tutorial.zh-CN.md)。
+
+同一表达式有多个模组参与时查看 `AM188`。用 `--strict-expressions` 单独阻止它们。详见[操作包装与组合顺序](Expressions.zh-CN.md)。
 
 表中数字只代表这组示例。最终能否织入还取决于编译后的指令、切片和实际签名。用 `plan` 保存认可的结果，游戏更新后用 `audit --baseline` 核对。要复现实测，按[工程验证步骤](Engineering.md#如何复测)运行常规测试和 ILVerify。

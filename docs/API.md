@@ -1,4 +1,4 @@
-# Astra Mixin 1.6.0-preview.1 · API 手册
+# Astra Mixin 1.7.0-preview.1 · API 手册
 
 [方法签名支持表](Signatures.zh-CN.md) · [English author guide](AuthorGuide.md) · [中文入门](Tutorial.zh-CN.md) · [English tutorial](Tutorial.md)
 
@@ -7,6 +7,10 @@
 ## 按表达式修改值
 
 用 `[ModifyExpressionValue("Quote")]` 和 `[Expression("price * units")]` 选择小计。处理器先接收当前值，可再接收全部外层参数。使用 `targets --expressions` 浏览游戏中可证明的表达式。详见[语法、比较分支与候选消歧](Expressions.zh-CN.md)。
+
+同一方法里有两处相同乘法时，`[Expression("@(price * units) + fee")]` 只修改加上配送费的那一处乘积。`?` 占一个操作数或成员名称。使用 `Definition` 绑定参数、局部槽、类型或指定签名的成员。启用映射时，带 `Type` 的字段和方法定义按映射解析。模式里的普通成员名仍使用部署名称。
+
+需要改输入或选择是否执行原操作时，用 `[WrapOperation("Quote")]` 搭配 `Expression`，最后接收强类型 `Func` 或 `Action`。不同程序集共享表达式修改点时，`AM188` 列出参与方。`--strict-expressions` 和 `WeaveRequest.StrictExpressions` 可以阻止这类组合，与 `--strict-returns` 分开设置。
 
 ## 按固定字符串选择调用
 
@@ -281,7 +285,7 @@ dotnet cli/Astra.Mixin.Cli.dll explain AM120 --weaver
 dotnet cli/Astra.Mixin.Cli.dll explain --weaver --json
 ```
 
-诊断编号不区分大小写。默认的 `explain --json` 列出 53 个构建期条目，其中分析器 44 个、生成器 8 个、MSBuild 1 个。`explain AM120` 反查关联的 `ASA003` 和 `ASA034`。像 `AM134` 这样没有编译期关联的编号会直接显示织入建议。要稳定地按 AM 编号取值，请加 `--weaver`，省略编号可列出全部 143 个 AM 条目。未知编号返回 1。
+诊断编号不区分大小写。默认的 `explain --json` 列出 59 个构建期条目，其中分析器 50 个、生成器 8 个、MSBuild 1 个。`explain AM120` 反查关联的 `ASA003` 和 `ASA034`。像 `AM134` 这样没有编译期关联的编号会直接显示织入建议。要稳定地按 AM 编号取值，请加 `--weaver`，省略编号可列出全部 150 个 AM 条目。未知编号返回 1。
 
 JSON 始终为数组，每项包含 `Code`、`WeaverCodes`、`Advice` 和可空的 `EditorFix`。直接查询 AM 条目时，`WeaverCodes` 为空数组，`EditorFix` 为 `null`。查询完全离线，实际结果仍需用目标程序集验证。
 
@@ -980,7 +984,7 @@ public static int RoundDown(int price) => price / 5 * 5;
 public static int ReadOffer(int price) => Math.Max(0, price);
 ```
 
-对调用结果，处理器收到整条包装链最终返回的值。对字段读取，只改变本次读到的值，字段内容保持原样。多个处理器依次传递结果。`void` 调用、字段写入和字段地址不提供可供变换的值。此特性只选择上述 IL 操作，不按源码语法树选择任意算术子表达式。
+对调用结果，处理器收到整条包装链最终返回的值。对字段读取，只改变本次读到的值，字段内容保持原样。多个处理器依次传递结果。`void` 调用、字段写入和字段地址不提供可供变换的值。以上为显式成员选择器。算术、比较、位运算、数组和类型测试可使用[带上下文的表达式](Expressions.zh-CN.md)。
 
 ## 局部变量捕获
 
@@ -1152,13 +1156,19 @@ private int Base_Fee(int days) => throw new NotSupportedException();
 
 `Members[].Unique` 记录 `OriginalName`、`Conflict`、`HostConflict`、`MixinConflict` 和 `Suffix`。`Isolate` 不申请原名，所以两个冲突标志均为假。以 `Name` 查看最终名称。见 [共存计划](Audit-v1.0.0-preview.1-Library.html) 和 [严格冲突](Audit-v1.0.0-preview.1-LibraryConflict.html)。
 
+### 继承方法与原实现
+
+- `[VirtualOverride("Price")]` 在目标上增加真正的 CLR 覆盖，要求基类已有可访问、未密封、签名一致的虚方法体。可在覆盖方法中直接调用同一槽的 `[Shadow("Price", SearchBaseTypes = true)]` 存根执行基类实现。同一目标上一个槽只能有一个提供方。
+- `[Intrinsic]` 绑定 `MixinInterface` 普通方法。按接口方法名或显式名称查找宿主直接声明的实例方法。匹配时优先使用原实现，不存在时使用模组提供的非递归回退逻辑。
+- `[Intrinsic(Displace = true)]` 保留原入口和虚分派。模组实现内部直接调用自身或对应 `Shadow` 时进入保存的原方法体。不得经共享辅助方法绕回入口。和同址替换或钩子互斥，详见[示例与失败条件](Members.zh-CN.md)。
+
 ### 合并边界
 
 - 字段、辅助方法和处理器应分别声明角色。漏标、混用或引入未标记的编译器生成成员可能导致拒绝。插件中的其他代码应调用宿主公开接口，避免直接实例化或调用模板。
-- 使用直接继承 `object` 的普通类。合并类不支持参数化构造器、自定义构造逻辑、显式静态构造器、嵌套类型、闭包和异步或迭代器状态机。增加实例字段要求非静态、自动布局的宿主类。显式布局、顺序布局与互操作结构不可追加实例字段。
+- 使用直接继承 `object` 的普通类。合并类不支持参数化构造器、自定义构造逻辑、显式静态构造器和异步或迭代器状态机。`AutoMerge = true` 允许普通宿主接收单层私有辅助类和受支持的同步闭包。增加实例字段要求非静态、自动布局的宿主类。显式布局、顺序布局与互操作结构不可追加实例字段。
 - `[Unique]` 可以直接标记属性和事件。普通自动属性的后备字段、事件存储和访问器会独立隔离。不要同时给属性和后备字段标记角色。属性可以只读或带私有写入器。独立属性不接受索引器、`required`、`init`、按引用结果或可重写访问器。事件需要可见的委托类型和成对的 `add`、`remove`。
 - 普通目标类上的 `[Unique]` 辅助方法可声明泛型参数、值参数、常见类型约束和一维数组。对泛型类型的闭合目标，仍只允许非泛型辅助方法。不支持 `allows ref struct`、`unmanaged` 和按引用签名。
-- 对于外部引用，采用可公开访问的类型和成员。插件可以把复杂逻辑留在独立的公开帮助类中。保留被引用的 Mod 和依赖 DLL。合并方法中禁止把模板类型用于字段、形参、返回值、类型令牌或局部变量，不搬移函数指针或委托构造指令。辅助方法不使用 `ref`、`out` 或指针签名。
+- 对于外部引用，采用可公开访问的类型和成员。插件可以把复杂逻辑留在独立的公开帮助类中。保留被引用的 Mod 和依赖 DLL。合并方法中禁止把模板类型用于字段、形参、返回值、类型令牌或局部变量。例外是编译器为闭包生成的 `this` 存储。仅允许直接构造指向同一模板或其嵌套辅助类中匹配方法的委托，禁止裸函数指针。辅助方法不使用 `ref`、`out` 或指针签名。
 - 合并会改变宿主的私有成员集合，可能影响依赖反射布局的序列化和存档工具。使用真实数据验证兼容性。对已织入的宿主不要重复织入。`Shadow` 调用同一个被注入的方法时仍会触发它的回调，需避免意外递归。
 
 ## 字段初始化与构造回调
@@ -1589,7 +1599,7 @@ return await runtime.RunAsync();
 
 ## 计划与升级检查
 
-在已验证的原始宿主上使用 `plan` 的 `--out baseline.json` 选项，或保留 `weave` 导出的 `astra-plan.json`。两者都能用作基线。`--out` 写入全新的 UTF-8 文件，若目标已存在则返回 1。只传 `--json` 输出到标准输出，同时指定 `--out` 时只写文件。`audit --json` 输出的是检查结果，不能直接充当基线。当前输出 `SchemaVersion = 20`，仍可直接读取 17、18 和 19。其他格式、数据不一致或将新版语义伪装成旧格式时返回 `AM160`。请保留旧计划，核对新结果后再单独批准新基线。
+在已验证的原始宿主上使用 `plan` 的 `--out baseline.json` 选项，或保留 `weave` 导出的 `astra-plan.json`。两者都能用作基线。`--out` 写入全新的 UTF-8 文件，若目标已存在则返回 1。只传 `--json` 输出到标准输出，同时指定 `--out` 时只写文件。`audit --json` 输出的是检查结果，不能直接充当基线。当前输出 `SchemaVersion = 21`，仍可直接读取 17 至 20。其他格式、数据不一致或将新版语义伪装成旧格式时返回 `AM160`。请保留旧计划，核对新结果后再单独批准新基线。
 
 下面的代码在应用内保存并检查计划。实际项目中将保存和复核分别放在两个版本上执行。保存前应确认该版本的业务测试已经通过。
 

@@ -14,7 +14,7 @@ public sealed partial record PlanSnapshot(string Host, string OriginalSha256, st
     MemberReport[] Members, InterfaceReport[] Interfaces, ConstructorReport[] Constructors,
     SelectionReport[] Selections, GroupReport[] Groups)
 {
-    public const int CurrentSchema = 20;
+    public const int CurrentSchema = 21;
 
     [JsonRequired] public EnvironmentReport Environment { get; init; } = EnvironmentReport.Empty;
 
@@ -85,7 +85,7 @@ public sealed partial record PlanSnapshot(string Host, string OriginalSha256, st
 
     internal void Validate()
     {
-        Require(SchemaVersion is 17 or 18 or 19 or CurrentSchema, "unsupported schema");
+        Require(SchemaVersion is 17 or 18 or 19 or 20 or CurrentSchema, "unsupported schema");
         Require(!string.IsNullOrWhiteSpace(Host) && Hash(OriginalSha256) && Hash(OutputSha256), "host identity");
         var inputs = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { Host };
         var mods = new HashSet<string>(StringComparer.Ordinal);
@@ -134,6 +134,7 @@ public sealed partial record PlanSnapshot(string Host, string OriginalSha256, st
         var declarations = new HashSet<(string, string, string, string, string)>();
         var names = new HashSet<(string, string, string)>();
         var replacements = new HashSet<(string, string)>();
+        var overrides = new HashSet<(string, string, string)>();
         foreach (var m in Members)
         {
             Require(m != null && Enum.IsDefined(m.Kind) && mods.Contains(m.Mod) && hosts.Contains(m.TargetAssembly) &&
@@ -146,24 +147,45 @@ public sealed partial record PlanSnapshot(string Host, string OriginalSha256, st
                 Require(SchemaVersion >= 19 && m.Source.StartsWith(m.Kind == MemberKind.UniqueProperty ? "property " : "event ",
                     StringComparison.Ordinal), "property or event requires schema 19 and a matching metadata row");
             ValidateMember(m, hosts);
-            if (m!.Kind is MemberKind.ShadowMethod or MemberKind.Overwrite)
+            if (m.Kind >= MemberKind.NestedType) Require(SchemaVersion >= 21, "advanced members require schema 21");
+            if (m.Kind is MemberKind.ShadowMethod or MemberKind.Overwrite or MemberKind.VirtualOverride)
             {
                 Require(m.BodySha256 != null && Hash(m.BodySha256) && m.TargetMethod != null &&
                     m.TargetMethod.Contains($" {m.Shadow?.DeclaringType ?? m.TargetType}::{m.Name}(", StringComparison.Ordinal), "method binding");
                 if (m.Kind == MemberKind.Overwrite)
                     Require(replacements.Add((m.TargetAssembly, m.TargetMethod!)) &&
                         !expected.ContainsKey((m.TargetAssembly, m.TargetMethod!)), "conflicting overwrite");
+                if (m.Kind == MemberKind.VirtualOverride)
+                    Require(m.Shadow is { Depth: > 0, IsVirtual: true, Search: ShadowSearch.Hierarchy } &&
+                        overrides.Add((m.TargetAssembly, m.TargetType, m.TargetMethod!)), "invalid virtual override");
             }
             else
             {
-                Require(m.BodySha256 == null && m.TargetMethod == null, "unexpected target method");
+                if (m.Kind == MemberKind.NestedType)
+                {
+                    int slash = m.Source.LastIndexOf('/');
+                    Require(m.Source.StartsWith("type ", StringComparison.Ordinal) && slash > 5 && slash < m.Source.Length - 1 &&
+                        m.TargetMethod == null && m.BodySha256 != null && Hash(m.BodySha256) &&
+                        m.Name == Planner.GeneratedName(m.Id, m.Source, m.Source[(slash + 1)..]), "invalid nested helper");
+                }
+                else if (m.Kind is MemberKind.Intrinsic or MemberKind.IntrinsicDisplace)
+                {
+                    Require(!m.IsStatic && (m.TargetMethod == null ?
+                        m.Kind == MemberKind.Intrinsic && m.BodySha256 == null :
+                        m.BodySha256 != null && Hash(m.BodySha256) &&
+                        m.TargetMethod.Contains($" {m.TargetType}::", StringComparison.Ordinal)), "invalid intrinsic binding");
+                    if (m.Kind == MemberKind.IntrinsicDisplace)
+                        Require(replacements.Add((m.TargetAssembly, m.TargetMethod!)) &&
+                            !expected.ContainsKey((m.TargetAssembly, m.TargetMethod!)), "conflicting displacement");
+                }
+                else Require(m.BodySha256 == null && m.TargetMethod == null, "unexpected target method");
                 if (m.Kind != MemberKind.ShadowField)
                     Require(names.Add((m.TargetAssembly, m.TargetType, m.Name)), "duplicate generated member");
             }
         }
 
         var contracts = new HashSet<(string, string, string, string)>();
-        var implementations = Members.Where(m => m.Kind == MemberKind.InterfaceMethod && !m.IsStatic)
+        var implementations = Members.Where(m => m.Kind is MemberKind.InterfaceMethod or MemberKind.Intrinsic or MemberKind.IntrinsicDisplace && !m.IsStatic)
             .Select(m => (m.Mod, m.Id, m.TargetAssembly, m.TargetType, m.Name)).ToHashSet();
         var used = new HashSet<(string, string, string, string, string)>();
         foreach (var c in Interfaces)
@@ -237,7 +259,7 @@ public sealed partial record PlanSnapshot(string Host, string OriginalSha256, st
 
     private void ValidateMember(MemberReport member, HashSet<string> hosts)
     {
-        Require((member.Kind is MemberKind.ShadowField or MemberKind.ShadowMethod) == (member.Shadow != null) &&
+        Require((member.Kind is MemberKind.ShadowField or MemberKind.ShadowMethod or MemberKind.VirtualOverride) == (member.Shadow != null) &&
             (member.Kind is MemberKind.UniqueField or MemberKind.UniqueMethod or MemberKind.UniqueProperty or MemberKind.UniqueEvent) == (member.Unique != null),
             "unexpected member policy");
         if (member.Shadow is { } shadow)
@@ -253,7 +275,7 @@ public sealed partial record PlanSnapshot(string Host, string OriginalSha256, st
                 shadow.Depth >= 0 && (shadow.Depth == 0) == (same && member.TargetType == shadow.DeclaringType) &&
                 (shadow.Search != ShadowSearch.Declared || shadow.Depth == 0) && Enum.IsDefined(shadow.Search) &&
                 Planner.CanAccess(shadow.Visibility, same, shadow.Depth) &&
-                (!shadow.IsVirtual || member.Kind == MemberKind.ShadowMethod && !member.IsStatic),
+                (!shadow.IsVirtual || member.Kind is MemberKind.ShadowMethod or MemberKind.VirtualOverride && !member.IsStatic),
                 "invalid shadow owner or visibility");
         }
         if (member.Unique is { } unique)
@@ -900,7 +922,7 @@ public sealed partial record PlanSnapshot(string Host, string OriginalSha256, st
                 .SetEquals(methods.Where(m => m.Kind == MemberKind.Handler).Select(m => m.Source)),
                 "missing or unexpected merged handler");
             if (mappings.Contains(key) || exposed.Contains(key))
-                Require((exposed.Contains(key) || methods.Any(m => m.Kind == MemberKind.Overwrite) ||
+                Require((exposed.Contains(key) || methods.Any(m => m.Kind is MemberKind.Overwrite or MemberKind.VirtualOverride) ||
                     SchemaVersion >= 19 && !selectors.Contains(key) && methods.Any(m => m.Unique != null) ||
                     callbacks.Contains(key) && (SchemaVersion >= 20 || methods.Any(m => m.Kind != MemberKind.Handler))) &&
                     handlers.All(h => h.Merged), "inconsistent member bindings");

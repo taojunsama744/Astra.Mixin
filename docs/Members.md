@@ -86,7 +86,66 @@ For two consumers of different types you can implement `IHistory<int>` and `IHis
 | An existing interface | Implement it directly, explicitly, or use `[MixinInterface(typeof(IHistory), Prefix = "Farm_")]`. A property `Farm_Total` and a method `Farm_get_Total()` both match the getter of `Total`. Choose one. Extra accessors must be private. |
 | Generic helper | An ordinary host may receive a synchronous, non-virtual `[Unique]` method with its own type parameters, constraints such as `IComparable<T>`, vectors and `List<T>`. Closed generic hosts still require non-generic helpers. |
 
-The template must derive directly from `object`. Instance storage requires an auto-layout class. Keep closures, delegate creation and complex logic in a separate regular class. Avoid `required` and `init`, stand-alone indexers, by-reference or ref-like signatures, `unmanaged` constraints and open interfaces. Existing interface indexers with hand-written accessors keep their method bindings.
+The template must derive directly from `object`. Instance storage requires an auto-layout class. Avoid `required` and `init`, stand-alone indexers, by-reference or ref-like signatures, `unmanaged` constraints and open interfaces. Existing interface indexers with hand-written accessors keep their method bindings.
+
+## Move a small helper with a mod
+
+For a game with `int Model.Sell(int n)`, this mod adds a bonus that increases with each visit. Import `System` and `Astra.Mixin`. The closure captures the visit number and the current shop. Use a direct calculation for hot paths that do not need a delegate.
+
+```csharp
+[Mixin(typeof(Model), AutoMerge = true)]
+public sealed class Bonus
+{
+    private sealed class Counter { public int Visits { get; set; } }
+    private readonly Counter count = new();
+    private int bonus = 3;
+
+    [ModifyReturnValue("Sell")]
+    private int Reward(int current)
+    {
+        int visit = ++count.Visits;
+        Func<int, int> apply = price => price + bonus + visit;
+        return apply(current);
+    }
+}
+```
+
+With `AutoMerge = true` an ordinary host can receive a single level of private helper classes, including compiler-generated closure storage and delegate caches. Each mod owns its copies. Use non-generic classes derived from `object` with synchronous, non-virtual methods. State machines, custom base classes, additional interfaces and raw function pointers are excluded. A delegate must be constructed directly from a matching method in the template or one of its helpers.
+
+## Override a method inherited from the game
+
+Suppose `Model` inherits `public virtual int Price(int n) => n * 2;` from `Parent` without declaring its own implementation. A call through a `Parent` reference to a `Model` now returns 14 for 5. Other subclasses of `Parent` keep their own behavior.
+
+```csharp
+[Mixin(typeof(Model))]
+public abstract class PriceRule
+{
+    [Shadow("Price", SearchBaseTypes = true)]
+    protected abstract int Original(int n);
+
+    [VirtualOverride("Price")]
+    private int Adjust(int n) => Original(n) + 4;
+}
+```
+
+The shadow call goes straight to the base body. A sealed, inaccessible or abstract method, a declaration on `Model` or a second override of this slot blocks the plan with `AM344`.
+
+## Keep an existing interface method
+
+Suppose `IQuote` declares `int Quote(int n)` and `Model` has a matching public method but does not implement the interface. `[Intrinsic]` forwards the new interface slot to that method. If the host has no matching declaration, Astra uses the supplied implementation as a fallback. A fallback must work without the original.
+
+```csharp
+[Mixin(typeof(Model)), MixinInterface(typeof(IQuote), Prefix = "Shop_")]
+public sealed class Quotes
+{
+    [Intrinsic(Displace = true)]
+    private int Shop_Quote(int n) => Shop_Quote(n) + 5;
+}
+```
+
+Here `Displace = true` keeps the existing entry point and installs the mod there. Inside this implementation the direct call to `Shop_Quote` reaches a saved private copy of the original. A direct call through a matching `Shadow` works too. For a game method returning `n * 3`, both `Model.Quote(5)` and the interface call return 20. The recursive-looking example requires the original. If it disappears, planning fails with `AM345`. To bind a different deployed name use `[Intrinsic("GetQuote", Displace = true)]`.
+
+Displacement is exclusive. If the method has another replacement or hook you get `AM184`. For several cooperating mods prefer `WrapMethod`. See [the executable examples](../tests/Astra.Mixin.Tests/AdvancedMemberChecks.cs) for dispatch, exception handling and isolation.
 
 ## Check the plan before upgrading
 
@@ -98,8 +157,11 @@ Use the same arguments with `plan` instead of `run` and append `--out approved.j
 | `AM273` | Inspect the host and mod IDs in `audit`. With `UniqueConflict.Error` an occupied name blocks the batch. Use the default `Isolate` for private state, or `Rename` to keep a free name. Neither setting makes a member public. |
 | `ASA046` / `AM341` | Check the property or event shape. Avoid assigning a second role to the compiler-generated backing field or accessor. |
 | `ASA047` / `AM342` | Use by-value helper parameters and an ordinary host. Move unsupported generic code to a public utility class. |
+| `ASA048` / `AM343` | Check helper visibility, nesting depth, interfaces, base class and type parameters. |
+| `ASA049` / `AM344` | Check the inherited signature and any other providers of that slot. |
+| `ASA050` / `AM345` | Check the interface slot, host name and any fallback path that re-enters the method. |
 | `AM176` / `AM193` | Review changed bindings or initialization order before accepting a new baseline. |
 
-The current writer uses schema 20 and reads schemas 17 through 19. Keep the old tool, mod binaries, original game and approved plan as one rollback set. Older loaders reject the new contract with `AM151`. Run `dotnet run --project eng -c Release -- check-expressions` after packing, or add `--bundle` in the portable kit. The check rebuilds the author code from the local NuGet package, swaps the mod order and tests a standalone export.
+The current writer uses schema 21 and reads schemas 17 through 20. Keep the old tool, mod binaries, original game and approved plan as one rollback set. Older loaders reject the new contract with `AM151`. Run `dotnet run --project eng -c Release -- check-expressions` after packing, or add `--bundle` in the portable kit. The check rebuilds the author code from the local NuGet package, swaps the mod order and tests a standalone export.
 
 For a real game, compare [OpenRA's capacity expressions](../samples/OpenRA/Capacity/Mixin.cs) and [the per-player peak tracker](../samples/OpenRA/CapacityLog/Mixin.cs). Game files are supplied separately.

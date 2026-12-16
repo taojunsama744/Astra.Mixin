@@ -80,7 +80,7 @@ public static int Half(int subtotal) => subtotal / 2;
 
 单价 100、数量 3、配送费 60 时，折后小计 150，附加费仍为 60，总价 270。即使附加费移到前面计算，选择也不变。实际 FarmStand 多一个开头的 `item` 参数，序号应改为 1、2。每个处理器指定一处捕获，整个上下文都须在切片内。
 
-用 `?` 代替单个操作数或成员名。它不能跨过无法证明来源的指令。`Definition` 还可以用 `Local = 0` 绑定局部槽，或用 `Type = typeof(Prices)` 指定静态成员所属类型。对 `this.read(?)`，可以写 `[Definition("read", Type = typeof(Shop), Method = nameof(Shop.Lookup), ParameterTypes = new[] { typeof(int) })]` 锁定重载。绑定字段时把方法名和签名换成 `Field = nameof(Shop.Rate)`。别名仅在本处理器内有效，重复、闲置或多重定义会被拒绝。
+用 `?` 代替单个操作数或成员名。它不能跨过无法证明来源的指令。`Definition` 还可以用 `Local = 0` 绑定局部槽，或用 `Type = typeof(Prices)` 指定静态成员所属类型。对 `this.read(?)`，可以写 `[Definition("read", Type = typeof(Shop), Method = nameof(Shop.Lookup), ParameterTypes = new[] { typeof(int) })]` 锁定重载。绑定字段时把方法名和签名换成 `Field = nameof(Shop.Rate)`。别名仅在本处理器内有效，重复、闲置或多重定义会被拒绝。 启用 Refmap 时，定义里的类型和精确成员名按部署映射解析，模式里的普通名称使用部署名。
 
 ## 包装原始操作
 
@@ -101,6 +101,6 @@ public static bool Credit(int coins, int total, Func<int, int, bool> next)
 向导能用周围运算唯一确定所选位置时，可输入 `c` 按上下文选中。使用序号前先看看这种定位能否解决问题。
 
 - `AM131` 给出候选数和原始偏移。先缩小表达式或用 `Slice` 把整段计算圈进来。也可在向导里选择对应的行，核对偏移后输入 `y` 确认。如果选了两处中的第二处，向导会写入 `Require = 2, Ordinal = 1`。以后候选总数改变会停止织入。即使数量没变，升级后也要复核顺序。单独设置 `Require = 2` 会改两处。
-- `ASA045` 或 `AM340` 表示表达式语法或配对错误。检查报错列，使用单参数 `ModifyExpressionValue`，不要再混入成员或字符串过滤器。
+- `ASA045` 或 `AM340` 表示表达式语法或配对错误。检查报错列，使用单参数 `ModifyExpressionValue` 或 `WrapOperation`，不要再混入成员或字符串过滤器。
 - `AM139` 表示结果或参数类型不匹配。以 `targets --expressions` 的结果类型为准。外层方法的返回类型可能不同。
 - 游戏更新时用 `audit --baseline` 对照原计划。位置移动需要复核，默认条件下目标消失或重复会阻止执行。运行 `dotnet run --project eng -c Release -- check-expressions` 可重现这些升级场景。

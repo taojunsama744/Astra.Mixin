@@ -2,6 +2,14 @@
 
 [快速开始](../README.md) · [接口冻结与同包复测](Freeze-v1.0.md) · [当前验收记录](Roadmap.md#验收记录) · [公开签名](PublicAPI.md) · [运行时语义](API.md)
 
+## 1.3 至 1.7 的预览升级
+
+当前版本为 [1.7.0-preview.1](Release-v1.7.0-preview.1.md)，契约程序集为 `1.7.0.0`。1.3 和 1.4 沿用计划格式 19。1.5 和 1.6 写入格式 20。1.7 写入格式 21，允许读取有效的 17 至 20 基线。1.0 冻结基线保持原样。
+
+- 表达式新增 `Definition`、单处 `@(...)` 捕获、通配符、位运算、类型和数组操作。`WrapOperation` 支持强类型表达式包装。`AM188` 默认提示共享表达式修改，可单独启用 `--strict-expressions`。
+- `AutoMerge` 默认关闭。1.7 在 `MemberKind` 末尾增加 `NestedType = 9`、`VirtualOverride = 10`、`Intrinsic = 11` 和 `IntrinsicDisplace = 12`。计划和审计的外部读取器须更新枚举。编译器增加 `ASA048` 至 `ASA050`，织入器增加 `AM343` 至 `AM345`。
+- 配套升级 CLI、运行时和契约包，使用原始宿主和旧模组执行 `audit --baseline`。确认目标方法、接口、初始化顺序和嵌套类指纹，再以新文件名保存计划。回退时一起恢复原工具、原始游戏、对应的模组和基线。旧加载器遇到更高契约会报 `AM151`。
+
 ## 1.2 成员合并预览
 
 `1.2.0-preview.1` 的契约程序集为 `1.2.0.0`。`UniqueAttribute` 扩展到属性和事件。`MemberKind` 在原枚举末尾追加 `UniqueProperty = 7`、`UniqueEvent = 8`。编译诊断增加 `ASA046`、`ASA047`，织入诊断增加 `AM341`、`AM342`。[两模组示例](Members.zh-CN.md)演示如何通过接口共享状态。

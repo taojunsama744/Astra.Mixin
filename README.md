@@ -4,7 +4,9 @@
 
 Astra Mixin lets you change the rules of a managed C# game with a separate mod DLL. Select a class and a method, write a typed handler, then preview exactly where it will run. Astra weaves a copy of the game assemblies before their first load. The original files stay intact.
 
-**1.6.0-preview.1** · .NET 11 · C# 15 · [MIT](LICENSE)
+**1.7.0-preview.1** · .NET 11 · C# 15 · [MIT](LICENSE)
+
+**[What's new in 1.7](docs/Release-v1.7.0-preview.1.md)** · Capture a subexpression, wrap an operation or merge a private helper. Review shared edits with `audit`.
 
 Try the [expression tutorial](docs/Expressions.md). Select `price * units` to discount apples while leaving delivery and the price of pears unchanged. Inspect the original method with `targets --expressions`, then generate a typed handler with `new --expression`.
 
@@ -71,7 +73,8 @@ The repository contains source. To build a portable kit with `cli/`, `demo/`, `p
 | Compose around another mod | `[WrapOperation]` or `[WrapMethod]` | Call the typed continuation to let the next handler run. |
 | Carry a value from entry to exit | `[Share]` | A fresh slot belongs to one invocation. Recursion and other mods stay isolated by default. |
 | Inspect or edit a local | `locals` and `[LocalCapture]` | Check type, assignment and scope. Writing requires `Writable = true` and `ref`. |
-| Edit part of a calculation | `[ModifyExpressionValue]` and `[Expression]` | Inspect original operands and offsets. Select an exact match or explicitly confirm an occurrence in the wizard. |
+| Distinguish two identical calculations | `[Expression("@(price * units) + fee")]` | Match the full context and change only the captured product. |
+| Keep an existing implementation | `[Intrinsic]` or `[VirtualOverride]` | Check whether the game declares the method directly or inherits a virtual method. |
 | Keep per-instance state | `[Unique]` and `[MixinInterface]` | Store properties or events privately and expose only the shared contract. |
 | Support a changed signature | `[Surrogate]` | The primary wins if compatible. Otherwise exactly one alternate must match. |
 
