@@ -24,10 +24,12 @@ def exercise(game, bundle):
     def assembly(name):
         return sample / name / binary / (name + ".dll")
 
-    def dotnet(*args):
+    def dotnet(*args, events=None):
         result = subprocess.run(["dotnet", *args], cwd=sample, env=dict(os.environ, OPENRA_DIR=str(game)),
                                 capture_output=True, timeout=180, encoding="utf-8", errors="replace")
         require(result.returncode == 0, f"{args} failed\n{result.stdout[-1500:]}\n{result.stderr[-1500:]}")
+        if events is not None:
+            events.extend(line for line in result.stderr.splitlines() if line.startswith("capacity="))
         return result.stdout
 
     before = hashes()
@@ -57,15 +59,51 @@ def exercise(game, bundle):
         print(f"PASS {name} {actual}", flush=True)
     require(scenarios["control"] == scenarios["restored"] and scenarios["combined"] == scenarios["reversed"],
             "Order or rollback mismatch")
+    capacity, history = ["--mod", assembly("Capacity")], ["--mod", assembly("CapacityLog")]
+    expressions = []
+    for op, sign in (("Add", "+"), ("Remove", "-")):
+        method = "PlayerResources::" + op + "StorageCapacity"
+        sites = json.loads(dotnet(cli, "targets", common, "--expressions", method, "--json"))
+        match = [s for s in sites if s["Pattern"] == f"this.ResourceCapacity {sign} capacity"]
+        require(len(match) == 1 and match[0]["Result"] == "int", sites)
+        expressions.append({"method": method, **match[0]})
+    logs = {}
+    stack = capacity + history + ore
+    for name, mods, control in (
+        ("historyOnly", history, "control"),
+        ("expressionOnly", capacity, "storage"),
+        ("stack", stack, "combined"),
+        ("stackReversed", ore + history + capacity, "combined"),
+        ("unloaded", [], "control"),
+    ):
+        events = []
+        result = json.loads(dotnet(cli, "run", *host, *mods, "--", "--json", events=events))
+        require(result == scenarios[control], f"{name} changed the economy: {result}")
+        size = result["size"]
+        expected = [f"capacity={size} peak={size}", f"capacity=0 peak={size}"] if assembly("CapacityLog") in mods else []
+        require(events == expected, f"{name} missing, duplicate or leaked notifications: {events}")
+        logs[name] = events
+        print(f"PASS {name} {size} {events}", flush=True)
     with tempfile.TemporaryDirectory(prefix="astra OpenRA ") as folder:
         output = Path(folder).resolve() / "staged"
         dotnet(cli, "weave", *host, *ore, *storage, "--out", output)
         audit = json.loads(dotnet(cli, "audit", *host, *ore, *storage, "--baseline", output / "astra-plan.json", "--json"))
         require(audit["Status"] == "Ready" and audit["ComparedToBaseline"] and audit["HookCount"] == 6, audit)
         require(json.loads(dotnet(output / "Offline.dll", "--json")) == scenarios["combined"], "Export mismatch")
+        merged = output.with_name("merged")
+        dotnet(cli, "weave", *host, *stack, "--out", merged)
+        baseline = merged / "astra-plan.json"
+        plan = json.loads(baseline.read_bytes())
+        require({"UniqueProperty", "UniqueEvent"} <= {m["Kind"] for m in plan["Members"]}, "Missing history")
+        check = json.loads(dotnet(cli, "audit", *host, *ore, *history, *capacity, "--baseline", baseline, "--json"))
+        require(check["Status"] == "Ready" and check["ComparedToBaseline"], check)
+        events = []
+        require(json.loads(dotnet(merged / "Offline.dll", "--json", events=events)) == scenarios["combined"]
+                and events == logs["stack"], "Standalone event history did not match")
     require(hashes() == before, "Changed an OpenRA input")
     print("PASS baseline audit, standalone run and original files")
-    return dict(version=VERSION, inputs=before, audit=audit["Status"], standalone=True, scenarios=scenarios)
+    return dict(version=VERSION, inputs=before, audit=audit["Status"], standalone=True, scenarios=scenarios,
+                expressions=expressions, events=logs, historyAudit=check["Status"], inputsUnchanged=True)
 
 
 if __name__ == "__main__":

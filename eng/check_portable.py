@@ -12,14 +12,13 @@ import tempfile
 from xml.sax.saxutils import escape
 from zipfile import ZipFile
 
+from check_freeze import BASELINE, PLAN
 from check_platforms import RIDS
 from check_pulse import ROOT, VERSION, require
-from check_freeze import BASELINE
 
 CHECKS = ["manifest", "identity", "plan", "audit", "callbacks", "export", "localTool", "onboarding",
-          "conflictRecovery", "publicApi"]
+          "conflictRecovery", "publicApi", "expressions", "members"]
 PREFIX = f"Astra.Mixin-{VERSION}"
-PLAN = 18
 
 
 def digest(data):
@@ -106,6 +105,7 @@ def inspect(path, work, rid, checksum):
     print(run(sys.executable, root / "eng/check_onboarding.py", "--bundle", timeout=420), flush=True)
     print(run(sys.executable, root / "eng/check_conflicts.py", "--bundle", timeout=300), flush=True)
     print(run(sys.executable, root / "eng/check_public_api.py", "--bundle", timeout=300), flush=True)
+    print(run(sys.executable, root / "eng/check_expressions.py", "--bundle", timeout=420), flush=True)
     if rid == "win-x64":
         # Exercise the same entry point as a double-click, with a disposable temp directory.
         smoke = subprocess.run([os.environ["COMSPEC"], "/d", "/c", "Check-Windows.cmd", "--no-pause"],
@@ -115,6 +115,10 @@ def inspect(path, work, rid, checksum):
                 f"Windows starter failed: {smoke.stdout[-1000:]!r} {smoke.stderr[-1000:]!r}")
     # Compare user-visible binding decisions, independent of output-file layout and console newlines.
     bindings = {key: plan[key] for key in ("Host", "OriginalSha256", "Mods", "Hooks", "Targets", "Selections")}
+    stand = root / "demo/farmstand"
+    merged = json.loads(tool("plan", stand / "FarmStand.dll", "--mods", stand / "mods", "--json"))
+    bindings["FarmStand"] = {key: merged[key] for key in ("Members", "Interfaces", "Constructors")}
+    bindings["Expressions"] = json.loads(tool("targets", stand / "FarmStand.dll", "--expressions", "Stand::Quote", "--json"))
     return {"version": VERSION, "archiveSha256": checksum, "rid": rid, "runtime": identity["Runtime"],
             "schema": PLAN, "checks": CHECKS, "bindingsSha256": digest(json.dumps(bindings, sort_keys=True).encode())}
 

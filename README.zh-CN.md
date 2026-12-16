@@ -2,11 +2,13 @@
 
 [English](README.md) · **简体中文** · [从源码写第一个 Mod](docs/Tutorial.zh-CN.md) · [English tutorial](docs/Tutorial.md) · [Java Mixin 对照](docs/MixinParity.md)
 
-> 当前为 1.1 表达式预览版。GitHub 提供源码，NuGet 包可在本地生成。历史验收记录只对应各自的归档。
+> 当前为 1.2 成员合并预览版，包含 1.1 的表达式功能。GitHub 提供源码，NuGet 包可在本地生成。历史验收记录只对应各自的归档。
 
-**1.1.0-preview.1 · C# 15 · .NET 11 · 为托管游戏编写 Mixin 模组**
+**1.2.0-preview.1 · C# 15 · .NET 11 · 为托管游戏编写 Mixin 模组**
 
 试试[表达式入门](docs/Expressions.zh-CN.md)。选中 `price * units`，只给苹果打折，配送费和梨价保持不变。使用 `targets --expressions` 查看候选，用 `new --expression` 或交互向导第 9 项生成处理器。
+
+接着[给每个摊位加一本账](docs/Members.zh-CN.md)。记账模组用属性和事件保存报价，收据模组通过 C# 接口读取。关掉记账，收据模组仍能让游戏正常结算。
 
 给已经编译好的 .NET 应用添加规则。插件独立编译成 DLL，Astra 在宿主首次加载前检查目标、确定调用顺序，生成可执行的程序集副本。原始宿主文件保持不变。
 
@@ -555,7 +557,7 @@ dotnet cli/Astra.Mixin.Cli.dll run MyFirst/Host/bin/Release/net11.0/Pulse.App.dl
 
 ```sh
 dotnet new classlib --framework net11.0 --name MyMod --no-restore
-dotnet add MyMod/MyMod.csproj package Astra.Mixin --version 1.1.0-preview.1 --source ./packages
+dotnet add MyMod/MyMod.csproj package Astra.Mixin --version 1.2.0-preview.1 --source ./packages
 dotnet add MyMod/MyMod.csproj reference samples/Shop/Shop.csproj
 ```
 
@@ -575,7 +577,7 @@ dotnet cli/Astra.Mixin.Cli.dll run demo/Shop.dll --mod MyMod/bin/Release/net11.0
 | `Astra.Mixin.Runtime` | 宿主开发者使用的可卸载加载上下文，依赖 Weaver |
 | `Astra.Mixin.Cli` | 面向用户的 .NET 本地工具，命令名 `astra-mixin` |
 
-所有 Astra 包均为本地交付，未上传 NuGet.org。需要安装工具时可在发行包根目录执行 `dotnet tool install Astra.Mixin.Cli --version 1.1.0-preview.1 --tool-path ./tools --source ./packages`。也可以直接用上面的 `dotnet cli/Astra.Mixin.Cli.dll`。
+所有 Astra 包均为本地交付，未上传 NuGet.org。需要安装工具时可在发行包根目录执行 `dotnet tool install Astra.Mixin.Cli --version 1.2.0-preview.1 --tool-path ./tools --source ./packages`。也可以直接用上面的 `dotnet cli/Astra.Mixin.Cli.dll`。
 
 ## 3. 选择扩展方式
 
@@ -608,6 +610,7 @@ dotnet cli/Astra.Mixin.Cli.dll run demo/Shop.dll --mod MyMod/bin/Release/net11.0
 | 替换字段或数组读写 | `[Redirect]` 与 `FieldAccess`、`ArrayAccess` | 每处只允许一个替代实现，原操作数只求值一次 |
 | 多插件嵌套包装同一次调用 | `[WrapOperation]` | 通过强类型 `Func` 或 `Action` 调用下一层 |
 | 调整调用结果或字段读取值 | `[ModifyExpressionValue]` | 操作得到结果后、后续表达式使用前 |
+| 只改计算中的某一步 | `[ModifyExpressionValue]` 配合 `[Expression]` | 按原始 IL 选择算术、比较、字段、属性或调用。多处命中时在向导中确认具体位置 |
 | 在调用方修改对象的创建过程 | `At.NewObject`、`Constructors.Instance` | 选择 `newobj`，支持改实参、包装、重定向和变换新对象 |
 | 观察或修改数组元素 | `At.ArrayRead`、`At.ArrayWrite`、`[ModifyArray]` | 匹配具体的 `T[]`，可选数组和下标上下文 |
 | 包装完整方法 | `[WrapMethod]` | 显式传递实例、参数和下一层委托，可以短路或重复执行 |
@@ -619,7 +622,7 @@ dotnet cli/Astra.Mixin.Cli.dll run demo/Shop.dll --mod MyMod/bin/Release/net11.0
 | 通过接口向其他插件提供能力 | `[MixinInterface]` 配合 C# 接口声明，或指定接口和 `Prefix` | 通过接口调用方法、属性和索引器 |
 | 完整替换方法体 | `[Overwrite]` | 按签名选择一个方法，禁止同一方法上的并发声明 |
 | 绑定已有字段和方法 | `[Shadow]` | 默认匹配直接声明，可按顺序尝试别名、查找基类或限定声明类型 |
-| 添加私有状态和辅助方法 | `[Unique]` | 默认隔离，可选择重名时改名或拒绝织入 |
+| 添加字段、属性、事件和辅助方法 | `[Unique]` | 默认隔离，可选择重名时改名或拒绝织入 |
 | 创建对象私有状态或静态状态 | 带初始值的 `[Unique]` 字段，支持 `readonly` | 实例按构造链写入一次，静态按已加载类型写入一次 |
 | 观察构造器正常返回 | `[Inject(Constructors.Instance, At.Return)]` 或 `Constructors.Static` | 指定重载正常结束后执行，不允许取消 |
 | 复用源代码中的成员 | `[GenerateMixin]` 和 `[AddMixin]` | 同一编译中生成 `partial` 实现 |
@@ -696,7 +699,7 @@ dotnet src/Astra.Mixin.Cli/bin/Release/net11.0/Astra.Mixin.Cli.dll run samples/S
 
 ## 5. 设计边界
 
-这是 1.1 表达式预览版。请配套使用同一版本的 CLI 与契约包。新计划使用 `SchemaVersion = 18`，仍可读取格式 17 的基线。升级前请保留原始输入和已批准的计划，用 `audit --baseline` 检查新部署的变化。只有复核过差异才更新基线。
+这是 1.2 成员合并预览版。请配套使用同一版本的 CLI 与契约包。新计划使用 `SchemaVersion = 19`，仍可读取格式 17 和 18 的基线。升级前请保留原始输入和已批准的计划，用 `audit --baseline` 检查新部署的变化。只有复核过差异才更新基线。
 
 本版面向 .NET 11 的普通托管 IL，要求能控制首次加载时机。没有针对已运行进程的补丁功能。强名称签名、ReadyToRun、NativeAOT、移动平台、带引用参数的宿主方法、开放泛型目标和异步状态机均不在当前织入范围。运行时使用常规 JIT。不同平台请分别验证。
 

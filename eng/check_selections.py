@@ -7,6 +7,8 @@ import subprocess
 import tempfile
 from xml.etree import ElementTree
 
+from check_freeze import PLAN
+
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = ElementTree.parse(ROOT / "Directory.Build.props").findtext("PropertyGroup/Version")
 
@@ -59,7 +61,7 @@ def check(opt, work):
         path.write_text(source, encoding="utf-8")
         baseline = ("--baseline", path)
         plan = json.loads(source)
-        require(plan["SchemaVersion"] == 18 and len(plan["Hooks"]) == 2 and len(plan["Selections"]) == 3,
+        require(plan["SchemaVersion"] == PLAN and len(plan["Hooks"]) == 2 and len(plan["Selections"]) == 3,
                 "grouped plan")
         group, = plan["Groups"]
         require(group["Min"] == group["Max"] == group["Matched"] == 1 and group["Total"] == 2, "group bounds")

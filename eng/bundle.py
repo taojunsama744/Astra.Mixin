@@ -72,6 +72,9 @@ for filename in ("Orchard.dll", "Orchard.deps.json", "Orchard.runtimeconfig.json
     collect("demo/orchard", root / "samples/Orchard" / output / filename)
 for filename in ("FarmStand.dll", "FarmStand.deps.json", "FarmStand.runtimeconfig.json"):
     collect("demo/farmstand", root / "samples/FarmStand" / output / filename)
+for mod in ("Contracts", "Ledger", "Receipt"):
+    folder = "demo/farmstand" if mod == "Contracts" else "demo/farmstand/mods"
+    collect(folder, root / "samples/FarmStandMods" / mod / output / f"FarmStand.{mod}.dll")
 for filename in ("Shop.dll", "Shop.deps.json", "Shop.runtimeconfig.json"):
     collect("demo", root / "samples/Shop" / output / filename)
 for mod in ("Shipping", "Discount"):

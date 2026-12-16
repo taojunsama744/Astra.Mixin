@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+from check_freeze import PLAN
 from check_pulse import ROOT, VERSION, require
 
 
@@ -43,7 +44,7 @@ def check(opt, work):
     plan = json.loads(text)
     hooks = plan["Hooks"]
     bindings = [h["GenericBinding"] for h in hooks if h["GenericBinding"]]
-    require(plan["SchemaVersion"] == 18 and len(hooks) == 4 and len(bindings) == 3, "generic bindings")
+    require(plan["SchemaVersion"] == PLAN and len(hooks) == 4 and len(bindings) == 3, "generic bindings")
     require(len({b["Helper"] for b in bindings}) == 3 and
             sorted((len(b["TypeArguments"]), len(b["MethodArguments"])) for b in bindings) ==
             [(0, 1), (1, 0), (1, 1)], "wrong helper identity")

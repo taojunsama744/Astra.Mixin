@@ -4,7 +4,7 @@
 
 ## 当前对照
 
-核对日期 2026-12-16。Astra 对照版本为 `1.1.0-preview.1`。这里按模组作者要完成的任务比较。Astra 按 CLR 的 IL、类型和首次加载规则工作，不能直接运行 Java 插件或读取 Java 配置。下面的编号对应[路线图](Roadmap.md)，状态以该页的验收记录为准。
+核对日期 2026-12-16。Astra 对照版本为 `1.2.0-preview.1`。这里按模组作者要完成的任务比较。Astra 按 CLR 的 IL、类型和首次加载规则工作，不能直接运行 Java 插件或读取 Java 配置。下面的编号对应[路线图](Roadmap.md)，状态以该页的验收记录为准。
 
 | Java 组件 | 核对版本 | 责任范围 |
 |---|---|---|
@@ -42,7 +42,7 @@
 | `@ModifyConstant` | 五种强类型常量修改 | `null` 可以观察，任意表达式见 P2.1。 |
 | [@Redirect](https://github.com/SpongePowered/Mixin/blob/0.8.7/src/main/java/org/spongepowered/asm/mixin/injection/Redirect.java) | 调用、构造、字段、一维向量元素 | 同址独占 AM134。数组长度及 instanceof 等模式未完全覆盖。 |
 | `@Overwrite`、`@Intrinsic` | `Overwrite` | 整方法独占 AM184。没有直接对应的 Intrinsic 合并语义。 |
-| `@Shadow`、`@Unique`、`@Implements` | 别名、前缀、受限基类查找、私有独立状态、`MixinInterface` | 明确处理保名冲突，见下文。 |
+| `@Shadow`、`@Unique`、`@Implements` | 别名、前缀、受限基类查找、[属性、事件和泛型辅助方法](Members.zh-CN.md)、`MixinInterface` | 明确处理保名冲突。接口槽有两个候选时给出 `AM181`。 |
 | `@Final`、`@Mutable` | 保留 CLR 只读与可访问性限制 | 不以去除 readonly 作为默认方案。 |
 | `@Accessor`、[@Invoker](https://github.com/SpongePowered/Mixin/blob/0.8.7/src/main/java/org/spongepowered/asm/mixin/gen/Invoker.java) | 生成静态 partial 访问桥 | 支持 Get、Set、Is、Invoke、Call 推导。实例构造工厂显式写 `Constructors.Instance`。[桥接示例](API.md#名称推导和构造器工厂) |
 | `@Group`、`require/expect/allow` | 组按成功绑定的处理器和目标对计数 | Astra 默认 Require=1，Expect 提示偏差。原始候选数与实际选中数分开，不能把 Java 的检查计数直接搬过来。 |
@@ -51,7 +51,7 @@
 
 ### MixinExtras 常用扩展
 
-| Java 扩展 | Astra 1.1 与差异 |
+| Java 扩展 | Astra 1.2 与差异 |
 |---|---|
 | [ModifyReturnValue](https://github.com/LlamaLad7/MixinExtras/wiki/ModifyReturnValue) | 接收当前结果，可追加全部目标参数的入口浅快照。返回新值，默认继续传给其他 Mod。[OpenRA 半价](../samples/OpenRA/PowerPlant/Mixin.cs) |
 | [ModifyExpressionValue](https://github.com/LlamaLad7/MixinExtras/wiki/ModifyExpressionValue) | 支持调用结果、对象创建、字段读取和[算术与比较表达式](Expressions.zh-CN.md)。 |
@@ -114,7 +114,7 @@ Java 生态有注解处理器、[Loom](https://docs.fabricmc.net/develop/loom/)�
 | 修改调用参数 | `ModifyArg`、`ModifyArgs` | 支持单个参数与整组强类型 `ref` 参数，按原调用签名核对。 |
 | 重定向 | `Redirect` | 支持方法调用、对象创建、字段读写和一维数组元素读写。同址独占。 |
 | 常量变换 | `ModifyConstant` | 支持 `int`、`long`、`float`、`double` 和 `string` 的直接加载。`ldnull` 可以观察。 |
-| 成员合并 | `Shadow`、`Unique`、`MixinInterface`、`Overwrite` | 按签名查找原始声明，分配私有状态，绑定接口。`Overwrite` 仍独占宿主直接声明的方法。 |
+| 成员合并 | `Shadow`、`Unique`、`MixinInterface`、`Overwrite` | 按签名查找原始声明，分配属性和事件的独立存储，绑定普通及带前缀的接口。`Overwrite` 仍独占宿主直接声明的方法。 |
 | 私有成员访问 | `Accessor`、`Invoker` | 按精确名称生成实例与静态字段读写、方法调用。只读字段仅支持读取。 |
 | 选择、计数和分组 | `AlsoTarget`、`Group`、`Require`、`Expect`、`Allow` | 先限制候选数量，再应用单个 `Ordinal`。`Expect` 偏差产生提示，组按成功绑定的处理器和目标方法对计数。 |
 | 配置与扩展 | `MixinEnvironment`、`IMixinConfigPlugin`、`IMixinService` | 在清单筛选后对每个目标独立投票，服务可以提供配置插件和自定义注入点。 |

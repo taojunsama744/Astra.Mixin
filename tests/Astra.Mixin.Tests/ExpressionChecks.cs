@@ -22,6 +22,12 @@ internal static class ExpressionChecks
             public static decimal Money(decimal price, decimal rate, decimal fee) => price * rate + fee;
             public static int Twice(int x, int y) => x * y + x * y;
             public static int Converted(double price, int rate) => (int)price * rate;
+            public static long Promoted(int price, int units, long fee) => price * units + fee;
+            public static double PromotedCall(int n) => Lookup(n);
+            public static bool Negated(float a, float b) => !(a < b);
+            public static bool Positive(uint n) => n > 0;
+            public static long UnsignedBranch(ulong n) { if (n > 0) { Calls++; return 1; } return 2; }
+            public static bool LongNonzero(long n) => n != 0;
             public static int Subtotal(int price, int count, int fee) => price * count + fee;
             public static float Mixed(int price, float rate) => price * rate;
             public static int Changed(int a, int b) => checked(a + b);
@@ -120,10 +126,26 @@ internal static class ExpressionChecks
         [Mixin(typeof(Model), Id="{{id}}")] public static class Rules { {{patch}} }
         """;
 
+    private const string Widen = """
+        [ModifyExpressionValue("Promoted"), Expression("price * units")]
+        public static int Discount(int n) => n / 2;
+        [ModifyExpressionValue("Promoted"), Expression("price * units + fee")]
+        public static long Tax(long n) => n + 1;
+        [ModifyExpressionValue("PromotedCall"), Expression("Model.Lookup(n)")]
+        public static int Adjust(int n) => n * 2;
+        """;
+
+    private const string Zero = """
+        [ModifyExpressionValue("Positive"), AlsoTarget("UnsignedBranch"), Expression("n > 0")]
+        public static bool Edit(bool v) => !v;
+        [ModifyExpressionValue("LongNonzero"), Expression("n != 0")]
+        public static bool Flip(bool v) => !v;
+        """;
+
     public static WeaveResult ForVerification(Fixture f)
     {
         var (host, mod) = Build(f);
-        return MixinWeaver.Weave(host, mod);
+        return MixinWeaver.Weave(host, mod, Mod(f, host, "Widen", Widen), Mod(f, host, "UnsignedZero", Zero));
     }
 
     public static void Register(Fixture f, Action<string, Action> test)
@@ -213,6 +235,13 @@ internal static class ExpressionChecks
                 {
                     Selections = s.Selections.Select(row => row == q ? row with { PointSpec = spec } : row).ToArray()
                 }).ToJson()));
+            foreach (var (method, spec) in new[] { ("Money", "price + rate"), ("Price", "this.Item.Fee"),
+                         ("Field", "this.Item.Other"), ("Indirect", "Model.Find(n)") })
+                Reject("AM160", () => PlanSnapshot.Parse((s with
+                {
+                    Selections = s.Selections.Select(row => row.Method == method ?
+                        row with { PointSpec = "Expression " + spec } : row).ToArray()
+                }).ToJson()));
         });
 
         const string pair = """[ModifyExpressionValue("Pair"), Expression("Model.Lookup(n) * 5")] public static int Change(int v) => v + 1;""";
@@ -245,6 +274,33 @@ internal static class ExpressionChecks
         {
             var patch = pair.Replace("Pair", "Converted").Replace("Model.Lookup(n) * 5", "price * rate");
             Reject("AM131", () => MixinWeaver.Weave(host, Mod(f, host, "Cast", patch)), "found 0");
+        });
+        test("An implicit widening conversion is not a second product or call", () =>
+        {
+            var result = MixinWeaver.Weave(host, Mod(f, host, "Widen", Widen));
+            var saved = PlanSnapshot.Parse(result.Snapshot().ToJson());
+            Equal(true, saved.Selections.All(s => s.Candidates == 1));
+            using var r = new MixinRuntime(result);
+            Equal(211L, Call(r, "Promoted", 100, 3, 60L));
+            Equal(14d, Call(r, "PromotedCall", 5));
+            Equal(1, Call(r, "Done"));
+        });
+        test("A negated floating comparison is not equivalent to >= for NaN", () =>
+        {
+            const string wrong = """[ModifyExpressionValue("Negated"), Expression("a >= b")] public static bool Edit(bool v) => !v;""";
+            Reject("AM131", () => MixinWeaver.Weave(host, Mod(f, host, "NotLess", wrong)), "found 0");
+        });
+        test("Unsigned > zero remains selectable when its IL is also used for != zero", () =>
+        {
+            using var r = MixinRuntime.Load(host, Mod(f, host, "UnsignedZero", Zero));
+            Equal(true, Call(r, "Positive", 0u));
+            Equal(false, Call(r, "Positive", uint.MaxValue));
+            Equal(1L, Call(r, "UnsignedBranch", 0UL));
+            Equal(2L, Call(r, "UnsignedBranch", ulong.MaxValue));
+            Equal(false, Call(r, "LongNonzero", long.MinValue));
+            Equal(true, Call(r, "LongNonzero", 0L));
+            Reject("AM131", () => MixinWeaver.Weave(host, Mod(f, host, "SignedZero",
+                Zero.Replace("n != 0", "n > 0"))), "found 0");
         });
         test("A slice must contain every producer of the selected expression", () =>
         {

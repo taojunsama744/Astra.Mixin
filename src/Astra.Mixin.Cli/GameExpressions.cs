@@ -6,6 +6,8 @@ using Mono.Cecil.Cil;
 
 namespace Astra.Mixin.Cli;
 
+internal sealed record ExpressionChoice(string Pattern, int Count, int Ordinal);
+
 internal static partial class GameTargets
 {
     private sealed record GameExpression(string Pattern, string Result, int Offset, bool Branch);
@@ -31,19 +33,22 @@ internal static partial class GameTargets
         return items;
     }
 
-    private static string ExpressionResult(AssemblyGraph graph, MethodDefinition method, string text, HashSet<string> scopes)
+    private static (TypeReference Type, ExpressionChoice Choice) BindExpression(
+        AssemblyGraph graph, MethodDefinition method, string text, int? offset = null)
     {
         if (!ExpressionPattern.TryParse(text, out var pattern, out var error))
             throw new UsageException("AM340: " + error, "new");
         var sites = new TargetInfo(method, null, graph.Symbols).Expressions;
         var hits = method.Body.Instructions.Where(i => sites.Match(i, pattern.Root, null)).ToArray();
-        if (hits.Length != 1)
+        // Only the interactive list supplies an explicit offset. A typed pattern alone
+        // always requires a single match, including equivalent branch spellings.
+        int ordinal = offset == null ? hits.Length == 1 ? 0 : -1 : Array.FindIndex(hits, i => i.Offset == offset);
+        if (ordinal < 0)
         {
             string offsets = string.Join(", ", hits.Take(8).Select(i => $"IL_{i.Offset:X4}"));
             throw new UsageException($"AM131: '{pattern.Text}' matched {hits.Length} sites in {Name(method)}. {offsets}\n" +
-                "Choose a unique pattern with targets --expressions, or use Slice or Require and Ordinal in a handwritten mod.", "new");
+                "Use a unique pattern, confirm one occurrence in new --interactive, or use Slice or Require and Ordinal.", "new");
         }
-        return TypeName(sites.Result(hits[0]), scopes)
-            ?? throw new UsageException("The expression result type is not accessible from a generated C# mod.", "new");
+        return (sites.Result(hits[ordinal]), new(pattern.Text, hits.Length, ordinal));
     }
 }

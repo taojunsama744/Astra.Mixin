@@ -7,6 +7,8 @@ import subprocess
 import tempfile
 from xml.etree import ElementTree
 
+from check_freeze import PLAN
+
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = ElementTree.parse(ROOT / "Directory.Build.props").findtext("PropertyGroup/Version")
 
@@ -66,7 +68,7 @@ def check(opt, work):
         text = run(cli, "plan", host, *options).stdout
         require("LocalCapture V_0" in text and "ref arg 1" in text, "text bindings")
         plan = json.loads(run(cli, "plan", host, *options, "--json").stdout)
-        require(plan["SchemaVersion"] == 18, "wrong schema")
+        require(plan["SchemaVersion"] == PLAN, "wrong schema")
         batch, end = plan["Hooks"]
         require(batch["Point"] == "ModifyArgs" and batch["Offsets"] == [call["Offset"]] and
                 batch["ModifiedArguments"] == [credit["Type"]] * 2, "batch signature")

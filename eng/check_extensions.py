@@ -10,6 +10,8 @@ import tempfile
 from xml.etree import ElementTree
 from xml.sax.saxutils import quoteattr
 
+from check_freeze import PLAN
+
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = ElementTree.parse(ROOT / "Directory.Build.props").findtext("PropertyGroup/Version")
 
@@ -70,7 +72,7 @@ def check(opt, work):
     require("AM150" in run(cli, "audit", host, "--mods", mods, "--json", code=2), "missing API accepted")
     plan_text = run(cli, "plan", host, *all_mods, "--json")
     plan = json.loads(plan_text)
-    require(plan["SchemaVersion"] == 18 and len(plan["Interfaces"]) == 1 and len(plan["Hooks"]) == 1, "plan counts")
+    require(plan["SchemaVersion"] == PLAN and len(plan["Interfaces"]) == 1 and len(plan["Hooks"]) == 1, "plan counts")
     contract = plan["Interfaces"][0]
     require(contract["ContractAssembly"] == "Ledger.Api" and len(contract["Slots"]) == 2, "wrong dispatch map")
     require([m["Name"] for m in plan["Members"] if m["Kind"] == "Overwrite"] == ["Bonus"], "wrong overwrite")

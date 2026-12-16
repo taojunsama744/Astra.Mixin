@@ -148,5 +148,7 @@ internal static class WeaverHelp
         { "AM334", "Use CallGenericArguments only for method call selectors. Use GenericArguments to select the host method." },
         { "AM335", "Compare the original definitions, closed class and method arguments and generated methods in both plans." },
         { "AM340", "Use [ModifyExpressionValue(\"Quote\")] with one [Expression(\"price * rate\")]. Omit member and call filters. Check parentheses, operands and the reported column." },
+        { "AM341", "Use Unique on a non-indexed property or delegate event, or implement an interface. Keep accessors ordinary and do not claim the backing field twice." },
+        { "AM342", "Use a non-virtual generic Unique helper on an ordinary class. Use by-value parameters and visible constraints without byref-like type arguments." },
     };
 }

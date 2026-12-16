@@ -71,13 +71,17 @@ internal static partial class Planner
 
         public bool Match(Instruction site, Term pattern, SliceRange? range, HashSet<Instruction>? inverted = null)
         {
-            if (!_values.TryGetValue(site, out var value) || range != null && value.Start < range.StartOffset)
+            // A widening conversion is transparent inside a larger expression, but the
+            // original producer is the only injection site for its own value.
+            if (!_values.TryGetValue(site, out var value) || value.Op == "convert" ||
+                range != null && value.Start < range.StartOffset)
                 return false;
             if (site.Operand is Instruction && value.IsComparison)
             {
                 // A compiler may branch to the false arm instead of the true arm.
-                bool opposite = value.Op != pattern.Token;
-                if (!pattern.Comparison || opposite && (Opposite(value.Op!) != pattern.Token ||
+                string token = ComparisonToken(value, pattern.Token);
+                bool opposite = value.Op != token;
+                if (!pattern.Comparison || opposite && (Opposite(value.Op!) != token ||
                         Floating(value.Inputs[0].Type) && value.Op is not ("==" or "!=")) ||
                     !MatchesInputs(value.Inputs, 0, pattern.Inputs)) return false;
                 if (opposite != value.Inverted) inverted?.Add(site);
@@ -87,6 +91,24 @@ internal static partial class Planner
         }
 
         public TypeReference Result(Instruction site) => _values[site].Type;
+
+        private static string ComparisonToken(Value value, string token)
+        {
+            // Unsigned x > 0 and x != 0 share a lowering. Signed x > 0 must never
+            // bind to that same nonzero check for negative values.
+            if (token is ">" or "<=" && value.Op is "==" or "!=" &&
+                value.Inputs[0].Type.MetadataType is MetadataType.Byte or MetadataType.UInt16 or
+                    MetadataType.Char or MetadataType.UInt32 or MetadataType.UInt64 && IsZero(value.Inputs[1]))
+                return token == ">" ? "!=" : "==";
+            return token;
+        }
+
+        private static bool IsZero(Value value)
+        {
+            while (value.Op == "convert") value = value.Inputs[0];
+            return value.Op == "zero" || Integer(value.Site) == 0 ||
+                value.Site.OpCode.Code == Code.Ldc_I8 && (long)value.Site.Operand == 0;
+        }
 
         private bool MatchesInputs(Value[] inputs, int skip, Term[] terms)
         {
@@ -115,7 +137,8 @@ internal static partial class Planner
                 return term.Token[0] == '$' ? arg == Index(term.Token) : Method.Parameters[arg].Name == term.Token;
             }
             if (term.Kind is Form.Unary or Form.Binary)
-                return !value.Inverted && value.Op == term.Token && MatchesInputs(value.Inputs, 0, term.Inputs);
+                return !value.Inverted && value.Op == ComparisonToken(value, term.Token) &&
+                    MatchesInputs(value.Inputs, 0, term.Inputs);
             if (site.Operand is not MemberReference member) return false;
             bool instance;
             if (member is FieldReference field)
@@ -249,11 +272,14 @@ internal static partial class Planner
             if (!stack.TryPop(out var right) || !stack.TryPop(out var left)) return null;
             if (code == Code.Ceq && left.IsComparison && Integer(right.Site) == 0)
             {
+                // !(a < b) includes unordered pairs, unlike a >= b. Keep just the
+                // original inner comparison when the negation has no exact spelling.
+                if (!left.Inverted && left.Op is not ("==" or "!=") && Floating(left.Inputs[0].Type)) return null;
                 // e.g. "a >= b" is clt, ldc.i4.0, ceq. Expose the final bool, not both comparisons.
                 _values.Remove(left.Site);
                 return new(s, Types.Boolean, left.Inverted ? left.Op : Opposite(left.Op!), left.Inputs);
             }
-            if (code == Code.Cgt_Un && Integer(right.Site) == 0 && !Floating(left.Type) && Numeric(left.Type) != null)
+            if (code == Code.Cgt_Un && IsZero(right) && !Floating(left.Type) && Numeric(left.Type) != null)
                 return new(s, Types.Boolean, "!=", [left, right]);
             var relation = Relation(code);
             if (relation != null)
@@ -306,7 +332,7 @@ internal static partial class Planner
             _ => null
         };
 
-        private static string? DecimalOperator(string name) => name switch
+        internal static string? DecimalOperator(string name) => name switch
         {
             "op_Addition" => "+", "op_Subtraction" => "-", "op_Multiply" => "*", "op_Division" => "/",
             "op_Modulus" => "%", "op_UnaryNegation" => "-", "op_Equality" => "==", "op_Inequality" => "!=",

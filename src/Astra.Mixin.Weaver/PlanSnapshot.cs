@@ -14,7 +14,7 @@ public sealed partial record PlanSnapshot(string Host, string OriginalSha256, st
     MemberReport[] Members, InterfaceReport[] Interfaces, ConstructorReport[] Constructors,
     SelectionReport[] Selections, GroupReport[] Groups)
 {
-    public const int CurrentSchema = 18;
+    public const int CurrentSchema = 19;
 
     [JsonRequired] public EnvironmentReport Environment { get; init; } = EnvironmentReport.Empty;
 
@@ -85,7 +85,7 @@ public sealed partial record PlanSnapshot(string Host, string OriginalSha256, st
 
     internal void Validate()
     {
-        Require(SchemaVersion is 17 or CurrentSchema, "unsupported schema");
+        Require(SchemaVersion is 17 or 18 or CurrentSchema, "unsupported schema");
         Require(!string.IsNullOrWhiteSpace(Host) && Hash(OriginalSha256) && Hash(OutputSha256), "host identity");
         var inputs = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { Host };
         var mods = new HashSet<string>(StringComparer.Ordinal);
@@ -142,7 +142,10 @@ public sealed partial record PlanSnapshot(string Host, string OriginalSha256, st
                 declarations.Add((m.Mod, m.Id, m.TargetAssembly, m.TargetType, m.Source)) && (!m.IsReadOnly || m.Kind is MemberKind.ShadowField or MemberKind.UniqueField) &&
                 (!m.HasInitializer || m.Kind == MemberKind.UniqueField),
                 "invalid or duplicate member");
-            ValidateMember(m!, hosts);
+            if (m!.Kind is MemberKind.UniqueProperty or MemberKind.UniqueEvent)
+                Require(SchemaVersion >= 19 && m.Source.StartsWith(m.Kind == MemberKind.UniqueProperty ? "property " : "event ",
+                    StringComparison.Ordinal), "property or event requires schema 19 and a matching metadata row");
+            ValidateMember(m, hosts);
             if (m!.Kind is MemberKind.ShadowMethod or MemberKind.Overwrite)
             {
                 Require(m.BodySha256 != null && Hash(m.BodySha256) && m.TargetMethod != null &&
@@ -232,10 +235,10 @@ public sealed partial record PlanSnapshot(string Host, string OriginalSha256, st
             "profile does not match candidate mixins");
     }
 
-    private static void ValidateMember(MemberReport member, HashSet<string> hosts)
+    private void ValidateMember(MemberReport member, HashSet<string> hosts)
     {
         Require((member.Kind is MemberKind.ShadowField or MemberKind.ShadowMethod) == (member.Shadow != null) &&
-            (member.Kind is MemberKind.UniqueField or MemberKind.UniqueMethod) == (member.Unique != null),
+            (member.Kind is MemberKind.UniqueField or MemberKind.UniqueMethod or MemberKind.UniqueProperty or MemberKind.UniqueEvent) == (member.Unique != null),
             "unexpected member policy");
         if (member.Shadow is { } shadow)
         {
@@ -260,10 +263,37 @@ public sealed partial record PlanSnapshot(string Host, string OriginalSha256, st
             Require(Enum.IsDefined(unique.Conflict) && unique.Suffix >= 0 && (unique.Suffix == 0 || collision) &&
                 (!collision || unique.Conflict == UniqueConflict.Rename) &&
                 !string.IsNullOrWhiteSpace(unique.OriginalName) &&
-                (member.Kind == MemberKind.UniqueField ? member.Source.EndsWith("::" + unique.OriginalName, StringComparison.Ordinal) :
-                    member.Source.Contains("::" + unique.OriginalName + "(", StringComparison.Ordinal)) &&
+                (member.Kind == MemberKind.UniqueMethod ? member.Source.Contains("::" + unique.OriginalName + "(", StringComparison.Ordinal) ||
+                    SchemaVersion >= 19 && member.Source.Contains("::" + unique.OriginalName + "<", StringComparison.Ordinal) &&
+                    member.Source.Contains(">(", StringComparison.Ordinal) :
+                    member.Source.EndsWith("::" + unique.OriginalName, StringComparison.Ordinal)) &&
                 member.Name == (keep ? unique.OriginalName : Planner.GeneratedName(member.Id, Planner.MemberKey(member.Source, member.TargetType), unique.OriginalName, unique.Suffix)),
                 "invalid unique member name or conflict policy");
+        }
+    }
+
+    // A metadata row cannot bind to another mixin's methods or to a static accessor
+    // on an instance property. Check the original signatures before accepting a baseline.
+    private static void ValidateAssociated(IEnumerable<MemberReport> members, string owner)
+    {
+        HashSet<(string Source, bool Static)>? accessors = null;
+        foreach (var m in members)
+        {
+            if (m.Kind is not (MemberKind.UniqueProperty or MemberKind.UniqueEvent)) continue;
+            accessors ??= members.Where(x => x.Kind is MemberKind.UniqueMethod or MemberKind.InterfaceMethod)
+                .Select(x => (x.Source, x.IsStatic)).ToHashSet();
+            string name = m.Unique!.OriginalName;
+            bool property = m.Kind == MemberKind.UniqueProperty;
+            int start = property ? "property ".Length : "event ".Length;
+            string suffix = $" {owner}::{name}";
+            Require(m.Source.Length > start + suffix.Length && m.Source.EndsWith(suffix, StringComparison.Ordinal),
+                "invalid property or event declaration");
+            string type = m.Source[start..^suffix.Length];
+            bool Has(string prefix, string result, string parameter) =>
+                accessors.Contains(($"{result} {owner}::{Planner.AccessorName(name, prefix)}({parameter})", m.IsStatic));
+            Require(property ? Has("get_", type, "") || Has("set_", "System.Void", type) :
+                Has("add_", "System.Void", type) && Has("remove_", "System.Void", type),
+                "missing or mismatched property or event accessors");
         }
     }
 
@@ -456,7 +486,7 @@ public sealed partial record PlanSnapshot(string Host, string OriginalSha256, st
                     Require(instruction == "ret", "return binding requires an original ret");
                 string opcode = instruction.Split(' ', 2)[0];
                 if (expression != null)
-                    Require(ExpressionOpcode(expression.Root, opcode), "expression and original instruction disagree");
+                    Require(ExpressionOpcode(expression.Root, opcode, instruction), "expression and original instruction disagree");
                 if (h.Point == HookKind.ModifyReceiver)
                     Require(opcode is "callvirt" or "ldfld" or "stfld", "invalid receiver operation");
                 if (invokeCallback) Require(opcode is "call" or "callvirt", "cancellable Invoke needs a call");
@@ -667,11 +697,24 @@ public sealed partial record PlanSnapshot(string Host, string OriginalSha256, st
             (a.Through == null || a.Through.Count(c => c == ' ') + 2 <= p.Window));
     }
 
-    private static bool ExpressionOpcode(ExpressionPattern.Term root, string op)
+    private static bool ExpressionOpcode(ExpressionPattern.Term root, string op, string instruction)
     {
-        if (op == "call") return true; // Includes decimal operators and property getters.
-        if (root.Kind == ExpressionPattern.Form.Member) return op is "ldsfld" or "ldfld" or "callvirt";
-        if (root.Kind == ExpressionPattern.Form.Call) return op == "callvirt";
+        if (op is "call" or "callvirt")
+        {
+            if (root.Kind == ExpressionPattern.Form.Member)
+                return instruction.EndsWith($"::get_{root.Token}()", StringComparison.Ordinal);
+            if (root.Kind == ExpressionPattern.Form.Call)
+                return instruction.Contains($"::{root.Token}(", StringComparison.Ordinal) ||
+                    instruction.Contains($"::{root.Token}<", StringComparison.Ordinal);
+            const string owner = " System.Decimal::";
+            int start = instruction.IndexOf(owner, StringComparison.Ordinal);
+            int end = instruction.IndexOf('(');
+            return op == "call" && start >= 0 && end > start + owner.Length &&
+                Planner.ExpressionSites.DecimalOperator(instruction[(start + owner.Length)..end]) == root.Token;
+        }
+        if (root.Kind == ExpressionPattern.Form.Member)
+            return op is "ldsfld" or "ldfld" && instruction.EndsWith("::" + root.Token, StringComparison.Ordinal);
+        if (root.Kind == ExpressionPattern.Form.Call) return false;
         if (root.Kind == ExpressionPattern.Form.Unary) return op == "neg";
         if (root.Comparison)
             return (op.EndsWith(".s", StringComparison.Ordinal) ? op[..^2] : op) is
@@ -813,12 +856,14 @@ public sealed partial record PlanSnapshot(string Host, string OriginalSha256, st
         foreach (var key in declarations)
         {
             var methods = mappings[key];
+            if (SchemaVersion >= 19) ValidateAssociated(methods, owners[key.Id].Item2);
             var handlers = callbacks[key];
             Require(handlers.Where(h => h.Merged).Select(h => h.Handler).ToHashSet()
                 .SetEquals(methods.Where(m => m.Kind == MemberKind.Handler).Select(m => m.Source)),
                 "missing or unexpected merged handler");
             if (mappings.Contains(key) || exposed.Contains(key))
                 Require((exposed.Contains(key) || methods.Any(m => m.Kind == MemberKind.Overwrite) ||
+                    SchemaVersion >= 19 && !selectors.Contains(key) && methods.Any(m => m.Unique != null) ||
                     callbacks.Contains(key) && methods.Any(m => m.Kind != MemberKind.Handler)) &&
                     handlers.All(h => h.Merged), "inconsistent member bindings");
         }

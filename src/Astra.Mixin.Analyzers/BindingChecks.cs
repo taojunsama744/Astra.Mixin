@@ -52,10 +52,11 @@ public sealed partial class HookAnalyzer
             names.AddRange(aliases.Values.Select(a => (string)a.Value!));
         foreach (var target in owners)
         {
-            if (target.IsGenericType && (replace || hierarchy || unique && symbol is IFieldSymbol))
+            if (target.IsGenericType && (replace || hierarchy || unique && symbol is
+                IFieldSymbol or IPropertySymbol or IEventSymbol or IMethodSymbol { IsGenericMethod: true }))
             {
                 ctx.ReportDiagnostic(Diagnostic.Create(Closed, location, target.ToDisplayString(),
-                    replace ? "Overwrite" : hierarchy ? "inherited Shadow" : "Unique fields"));
+                    replace ? "Overwrite" : hierarchy ? "inherited Shadow" : "Unique storage or generic helpers"));
                 continue;
             }
             if (unique || hierarchy) continue;

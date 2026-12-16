@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 from zipfile import ZipFile
 
+from check_freeze import PLAN
 from check_previous import pinned_version, plan_schema
 from check_pulse import ROOT, VERSION, require
 
@@ -65,7 +66,7 @@ def check(work, options):
     saved = work / "approved.json"
     run(first_cli, "plan", hosts["Stable"], "--mod", plugin, "--out", saved)
     inputs = {p: digest(p) for p in [*hosts.values(), plugin, runner, saved]}
-    schema = plan_schema(version) if options.previous else 18
+    schema = plan_schema(version) if options.previous else PLAN
     require(json.loads(saved.read_text(encoding="utf-8"))["SchemaVersion"] == schema, "Unexpected plan format")
 
     def verify_resolution(target):

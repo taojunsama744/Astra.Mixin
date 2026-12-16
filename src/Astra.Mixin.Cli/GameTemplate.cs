@@ -91,7 +91,8 @@ internal static class GameTemplate
             : target.Runnable
             ? "启动游戏并加载这个 Mod。游戏参数可以写在命令末尾的 -- 之后。"
             : "检查这个类库的织入计划。要运行游戏，请在创建工程时用 --entry 指定引用此类库的游戏入口，或使用已接入 Astra 的游戏加载器。";
-        string selection = target.Expression != null ? $"修改表达式 `{target.Expression}` 的结果。返回 current 可保留此前的计算和其他模组的修改。" :
+        string selection = target.Expression != null ? $"修改表达式 `{target.Expression.Pattern}` 的结果。返回 current 可保留此前的计算和其他模组的修改。" +
+            (target.Expression is { Count: > 1 } e ? $" 选中 {e.Count} 处中的第 {e.Ordinal + 1} 处，游戏更新后请复核顺序。" : "") :
             target.Calls.Length == 0 ? "" :
             (target.ById ? "按固定字符串定位，更新游戏后请核对 ID。" : "按同一重载的出现顺序定位，更新游戏后请核对位置。") +
             "\n\n" + string.Join("\n", target.Calls.Select(c => $"- {c.Number}. `{c.Owner.Replace("global::", "")}::{c.Member}` 第 {c.AtOrdinal + 1} 次")) +
@@ -111,7 +112,8 @@ internal static class GameTemplate
             {
                 "WrapWithCondition" => "Return false to skip this call. Inputs have already been evaluated and the enclosing method continues.",
                 "ModifyReturnValue" => "Use current as the starting value. It includes changes from earlier mods.",
-                "ModifyExpressionValue" => $"Change the result of `{target.Expression}`. Return current to preserve earlier edits.",
+                "ModifyExpressionValue" => $"Change the result of `{target.Expression!.Pattern}`. Return current to preserve earlier edits." +
+                    (target.Expression is { Count: > 1 } choice ? $" Selected occurrence {choice.Ordinal + 1} of {choice.Count}. Recheck the order after game updates." : ""),
                 "Invoke" => $"The callback runs {(target.After ? "after" : "before")} the selected call. Cancelling exits the enclosing method.",
                 "Head" => "Edit ref parameters to change inputs. Cancel only when you want the method to return early.",
                 "Tail" => "This callback runs only at the last return instruction. Earlier exits can bypass it.",
@@ -185,19 +187,21 @@ internal static class GameTemplate
         if (t.Expression != null)
         {
             // Preserve readable C# operators such as >= and + while still escaping the string literal.
-            var pattern = System.Text.Json.JsonEncodedText.Encode(t.Expression,
+            var pattern = System.Text.Json.JsonEncodedText.Encode(t.Expression.Pattern,
                 System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping);
+            string occurrence = t.Expression is { Count: > 1 } choice
+                ? $", Require = {choice.Count}, Ordinal = {choice.Ordinal}" : "";
             var args = t.Arguments.Select((type, i) => $"{type} {t.ParameterNames[i]}").Prepend($"{t.Result} current");
             return $$"""
                 using Astra.Mixin;
                 {{declaration}}
                 public static class GameMixin
                 {
-                    [ModifyExpressionValue({{method}}, ParameterTypes = {{Types(t.Arguments)}})]
+                    [ModifyExpressionValue({{method}}, ParameterTypes = {{Types(t.Arguments)}}{{occurrence}})]
                     [Expression("{{pattern}}")]
                     public static {{t.Result}} ChangeExpression({{string.Join(", ", args)}})
                     {
-                        // Change this result, not the enclosing method. 仅修改此处结果，后续运算照常执行。
+                        // Change this result and let the rest of the method run. 仅修改此处结果，后续运算照常执行。
                         return current;
                     }
                 }

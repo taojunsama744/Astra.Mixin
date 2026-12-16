@@ -104,7 +104,8 @@ internal static partial class Planner
                 Code.Isinst or Code.Neg or Code.Not or Code.Conv_I or Code.Conv_U or Code.Conv_I1 or
                 Code.Conv_I2 or Code.Conv_I4 or Code.Conv_I8 or Code.Conv_U1 or Code.Conv_U2 or
                 Code.Conv_U4 or Code.Conv_U8 or Code.Conv_R4 or Code.Conv_R8 or Code.Conv_R_Un => (1, 1),
-                Code.Add or Code.Sub or Code.Mul or Code.Div or Code.Div_Un or Code.Rem or Code.Rem_Un or
+                Code.Add or Code.Add_Ovf or Code.Add_Ovf_Un or Code.Sub or Code.Sub_Ovf or Code.Sub_Ovf_Un or
+                Code.Mul or Code.Mul_Ovf or Code.Mul_Ovf_Un or Code.Div or Code.Div_Un or Code.Rem or Code.Rem_Un or
                 Code.And or Code.Or or Code.Xor or Code.Shl or Code.Shr or Code.Shr_Un or
                 Code.Ceq or Code.Cgt or Code.Cgt_Un or Code.Clt or Code.Clt_Un => (2, 1),
                 Code.Stelem_I or Code.Stelem_I1 or Code.Stelem_I2 or Code.Stelem_I4 or Code.Stelem_I8 or

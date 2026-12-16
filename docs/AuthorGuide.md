@@ -8,6 +8,10 @@ The examples below use the included Orchard game. Start with the [build commands
 
 Use `targets --expressions` and `new --expression` to modify a calculation inside a method. [Discount a subtotal](Expressions.md) without changing delivery, inspect a comparison and learn how to handle multiple matches.
 
+## Add state to the game
+
+[Keep a quote history](Members.md) with a property initializer, a private setter, a generic helper and a C# event. Use `[Unique]` for private state or expose a shared interface with `[MixinInterface]`. Subscribe for one operation and remove the listener in `finally`.
+
 ## Choose a target
 
 ```sh
@@ -91,7 +95,7 @@ On `Inject`, write back with `[LocalCapture("price", Writable = true)] ref int p
 
 ## Handle updates and conflicts
 
-Save a known-good plan with `plan --out approved.json`, then pass `--baseline approved.json` to `audit`, `run` or `weave` with the same inputs. Inspect the actual target, original offsets, order and input hashes. Keep the previous game, plugins, tools and plan together so you can roll back. The current writer emits schema 18 and reads compatible schema 17 plans.
+Save a known-good plan with `plan --out approved.json`, then pass `--baseline approved.json` to `audit`, `run` or `weave` with the same inputs. Inspect the actual target, original offsets, order and input hashes. Keep the previous game, plugins, tools and plan together so you can roll back. The current writer emits schema 19 and reads compatible plans from schemas 17 and 18.
 
 | Finding | How to respond |
 |---|---|

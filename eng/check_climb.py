@@ -7,6 +7,8 @@ import subprocess
 import tempfile
 from xml.etree import ElementTree
 
+from check_freeze import PLAN
+
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = ElementTree.parse(ROOT / "Directory.Build.props").findtext("PropertyGroup/Version")
 
@@ -46,7 +48,7 @@ def check(opt, work):
     require(plan == json.loads(run(cli, "plan", app, *reverse, "--json").stdout), "nondeterministic order")
     # Straight-line sample. Compare sites by original offset, retaining plan order at each site.
     hooks = sorted(plan["Hooks"], key=lambda h: h["Offsets"][0])
-    require(plan["SchemaVersion"] == 18 and [h["Point"] for h in hooks] ==
+    require(plan["SchemaVersion"] == PLAN and [h["Point"] for h in hooks] ==
             ["WrapMethod", "WrapMethod", "ModifyArgs", "ModifyArray", "ModifyArray"], "wrong hook order")
     require([h["Id"] for h in hooks[:2]] == ["climb.event", "climb.bonus"], "wrong nesting")
     require([h["Operation"] for h in hooks[2:]] == ["NewObject", "ArrayWrite", "ArrayRead"], "wrong operation")

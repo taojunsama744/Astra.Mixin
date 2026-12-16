@@ -8,6 +8,8 @@ import subprocess
 import tempfile
 from xml.etree import ElementTree
 
+from check_freeze import PLAN
+
 ROOT = Path(__file__).resolve().parents[1]
 PROPS = ElementTree.parse(ROOT / "Directory.Build.props")
 VERSION = PROPS.findtext("PropertyGroup/Version")
@@ -47,7 +49,7 @@ def check(opt, work):
     baseline = ("--baseline", saved)
     plan = json.loads(initial)
     members = plan["Members"]
-    require(plan["SchemaVersion"] == 18 and len(plan["Hooks"]) == 2 and len(members) == 8, "member plan")
+    require(plan["SchemaVersion"] == PLAN and len(plan["Hooks"]) == 2 and len(members) == 8, "member plan")
     for kind in ("UniqueField", "UniqueMethod"):
         names = [m["Name"] for m in members if m["Kind"] == kind]
         require(len(names) == len(set(names)) == 2, f"{kind} collision")

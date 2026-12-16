@@ -474,7 +474,7 @@
     },
     "SchemaVersion": {
       "type": "integer",
-      "const": 18
+      "const": 19
     },
     "Targets": {
       "type": "array",
@@ -573,7 +573,9 @@
               "UniqueMethod",
               "Handler",
               "InterfaceMethod",
-              "Overwrite"
+              "Overwrite",
+              "UniqueProperty",
+              "UniqueEvent"
             ]
           },
           "Source": {

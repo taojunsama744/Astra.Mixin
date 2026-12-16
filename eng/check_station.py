@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import tempfile
 
+from check_freeze import PLAN
 from check_pulse import ROOT, VERSION, require
 
 
@@ -52,7 +53,7 @@ def check(opt, work):
             method["returns"] == "System.Int32", "inferred CLR shape")
     text = run(cli, "plan", ship, *named, "--json")
     plan = json.loads(text)
-    require(plan["SchemaVersion"] == 18 and len(plan["Hooks"]) == 2 and all(
+    require(plan["SchemaVersion"] == PLAN and len(plan["Hooks"]) == 2 and all(
         "Shipping.K::b(System.Int32)" in h["Target"] for h in plan["Hooks"]), "integer overload")
     report, = plan["Refmaps"]
     require(report["OriginalSha256"] == files[mod] and report["OutputSha256"] != files[mod] and

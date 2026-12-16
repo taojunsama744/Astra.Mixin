@@ -26,6 +26,10 @@ public sealed partial class HookAnalyzer : DiagnosticAnalyzer
         "Invalid instruction selector on '{0}'. Check the point, member, slice, StringArg and its zero-based index, shift and counts");
     private static readonly DiagnosticDescriptor ExpressionRule = Rule("ASA045",
         "Invalid expression on '{0}'. {1} (AM340)");
+    private static readonly DiagnosticDescriptor Associated = Rule("ASA046",
+        "'{0}' needs an ordinary property or event with by-value accessors. Use Unique once or implement a MixinInterface slot (AM341)");
+    private static readonly DiagnosticDescriptor GenericHelper = Rule("ASA047",
+        "'{0}' needs a synchronous non-virtual Unique method with ordinary by-value type parameters (AM342)");
     private static readonly DiagnosticDescriptor Observer = Rule("ASA006",
         "Observer '{0}' takes an optional receiver and all or no by-value arguments. Only cancellable Invoke requires a final callback matching the enclosing method");
 
@@ -38,7 +42,7 @@ public sealed partial class HookAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Receiver = Rule("ASA010",
         "Merged instance handler '{0}' needs an instance Head, Return, Tail or ModifyReturnValue target without CaptureInstance");
     private static readonly DiagnosticDescriptor Contract = Rule("ASA011",
-        "'{0}' needs a public top-level [Mixin] class implementing public non-generic interfaces with abstract instance methods or properties");
+        "'{0}' needs a public top-level [Mixin] class implementing public non-generic interfaces with abstract instance methods, properties or events");
     private static readonly DiagnosticDescriptor Replacement = Rule("ASA012",
         "'{0}' must be an ordinary by-value managed Overwrite method with no other member or patch role");
     private static readonly DiagnosticDescriptor Constructor = Rule("ASA013",
@@ -158,7 +162,8 @@ public sealed partial class HookAnalyzer : DiagnosticAnalyzer
         [Shape, Result, Ambiguous, Arguments, Selector, Observer, Wrapper, Transform, Member, Receiver, Contract, Replacement,
             Constructor, TemplateConstructor, Counts, Group, Target, Capture, Batch, Whole, Vector, Creation, PointRule,
             ShadowRule, UniqueRule, SoftContract, LiteralTransform, AccessRedirect, SliceRule, MultiTargetRule, CallbackRule, SideRule, GenericRule,
-            MissingTarget, Constraint, Closed, ArgumentCall, RedirectCall, Unsupported, UnboundMember, ConditionCall, ReceiverCall, Share, Surrogate, ExpressionRule];
+            MissingTarget, Constraint, Closed, ArgumentCall, RedirectCall, Unsupported, UnboundMember, ConditionCall, ReceiverCall, Share, Surrogate,
+            ExpressionRule, Associated, GenericHelper];
 
     public override void Initialize(AnalysisContext context)
     {
@@ -217,11 +222,24 @@ public sealed partial class HookAnalyzer : DiagnosticAnalyzer
                 if (marker != null && (Targets(marker) == null || type.GetAttributes().Count(IsMixin) != 1))
                     ctx.ReportDiagnostic(Diagnostic.Create(MultiTargetRule, type.Locations.FirstOrDefault(), type.Name));
                 if (ValidOwner(type) && (Exposes(type) || type.GetMembers().Any(m => m.GetAttributes().Any(Declaration))))
+                {
                     foreach (var ctor in type.Constructors.Where(c => !c.IsImplicitlyDeclared))
                         if (ctor.IsStatic || !ctor.Parameters.IsEmpty || ctor.DeclaringSyntaxReferences.Any(r =>
                             r.GetSyntax(ctx.CancellationToken) is ConstructorDeclarationSyntax
                             { ExpressionBody: not null } or ConstructorDeclarationSyntax { Body.Statements.Count: > 0 }))
                             ctx.ReportDiagnostic(Diagnostic.Create(TemplateConstructor, ctor.Locations.FirstOrDefault(), type.Name));
+                    // Inspect backing fields once per template, including implicit fields
+                    // that do not get a separate symbol callback.
+                    bool exposed = Exposes(type);
+                    foreach (var member in type.GetMembers())
+                    {
+                        if (member is IFieldSymbol { AssociatedSymbol: { } property } &&
+                            member.GetAttributes().Any(Declaration) && property.GetAttributes().Any(Declaration))
+                            ctx.ReportDiagnostic(Diagnostic.Create(Associated, property.Locations.FirstOrDefault(), property.Name));
+                        if (!exposed && member is IPropertySymbol or IEventSymbol && !member.GetAttributes().Any(Declaration))
+                            ctx.ReportDiagnostic(Diagnostic.Create(Associated, member.Locations.FirstOrDefault(), member.Name));
+                    }
+                }
                 if (group != null && ValidOwner(type))
                 {
                     var bounds = new Dictionary<string, (int, int)>(StringComparer.Ordinal);
@@ -270,19 +288,25 @@ public sealed partial class HookAnalyzer : DiagnosticAnalyzer
                 {
                     IFieldSymbol f => !f.IsConst && !f.IsVolatile && (isUnique ||
                         !f.DeclaringSyntaxReferences.Any(r => r.GetSyntax(ctx.CancellationToken) is VariableDeclaratorSyntax { Initializer: not null })),
-                    IMethodSymbol m => m.MethodKind == MethodKind.Ordinary && !m.IsGenericMethod && !m.IsAsync &&
+                    IPropertySymbol p => isUnique && !p.IsIndexer && !p.IsRequired && !p.ReturnsByRef && !p.ReturnsByRefReadonly &&
+                        !p.IsVirtual && !p.IsAbstract && !p.IsOverride && !InvalidValue(p.Type) && p.SetMethod?.IsInitOnly != true,
+                    IEventSymbol e => isUnique && !e.IsAbstract && !e.IsVirtual && !e.IsOverride && e.Type.TypeKind == TypeKind.Delegate,
+                    IMethodSymbol m => m.MethodKind == MethodKind.Ordinary && (!m.IsGenericMethod || isUnique &&
+                        !InvalidValue(m.ReturnType) && !m.Parameters.Any(p => InvalidValue(p.Type)) &&
+                        !m.TypeParameters.Any(t => t.AllowsRefLikeType || t.HasUnmanagedTypeConstraint)) && !m.IsAsync &&
                         !m.IsExtern && !m.IsVararg && !((isUnique || replace) && (m.IsVirtual || m.IsAbstract || m.IsOverride)) &&
                         !m.ReturnsByRef && !m.ReturnsByRefReadonly && m.Parameters.All(p => p.RefKind == RefKind.None),
                     _ => false
                 };
-                if (!valid) ctx.ReportDiagnostic(Diagnostic.Create(replace ? Replacement : Member,
+                if (!valid) ctx.ReportDiagnostic(Diagnostic.Create(symbol is IPropertySymbol or IEventSymbol ? Associated :
+                    isUnique && symbol is IMethodSymbol { IsGenericMethod: true } ? GenericHelper : replace ? Replacement : Member,
                     symbol.Locations.FirstOrDefault(), symbol.Name));
                 else if (Equal(roles[0].AttributeClass, shadow) && !ValidShadow(symbol, roles[0]))
                     ctx.ReportDiagnostic(Diagnostic.Create(ShadowRule, symbol.Locations.FirstOrDefault(), symbol.Name));
                 else if (isUnique && Number(roles[0], "Conflict", 0) is < 0 or > 2)
                     ctx.ReportDiagnostic(Diagnostic.Create(UniqueRule, symbol.Locations.FirstOrDefault(), symbol.Name));
                 else CheckMember(ctx, lookup, owner.GetAttributes().First(IsMixin), roles[0], replace, isUnique);
-            }, SymbolKind.Field, SymbolKind.Method);
+            }, SymbolKind.Field, SymbolKind.Method, SymbolKind.Property, SymbolKind.Event);
             start.RegisterSymbolAction(ctx =>
             {
                 var handler = (IMethodSymbol)ctx.Symbol;
@@ -908,12 +932,15 @@ public sealed partial class HookAnalyzer : DiagnosticAnalyzer
                 mapped[contract] = prefix;
                 foreach (var slot in contract.GetMembers().OfType<IMethodSymbol>())
                 {
-                    bool Compatible(IMethodSymbol m) => m.MethodKind == MethodKind.Ordinary && !m.IsStatic &&
+                    string? accessor = slot.AssociatedSymbol == null ? null : slot.Name.Insert(slot.Name.IndexOf('_') + 1, prefix);
+                    bool Compatible(IMethodSymbol m) =>
+                        (m.MethodKind == MethodKind.Ordinary && m.Name == prefix + slot.Name ||
+                         m.MethodKind == slot.MethodKind && m.Name == accessor) && !m.IsStatic &&
                         !m.IsVirtual && !m.IsOverride && !m.IsAbstract && !m.IsExtern && !m.IsAsync && !m.IsGenericMethod &&
                         !m.ReturnsByRef && !m.ReturnsByRefReadonly && Equal(m.ReturnType, slot.ReturnType) &&
                         m.Parameters.Length == slot.Parameters.Length && m.Parameters.Zip(slot.Parameters)
                             .All(pair => pair.First.RefKind == RefKind.None && Equal(pair.First.Type, pair.Second.Type));
-                    if (type.GetMembers(prefix + slot.Name).OfType<IMethodSymbol>().Count(Compatible) != 1) return false;
+                    if (type.GetMembers().OfType<IMethodSymbol>().Count(Compatible) != 1) return false;
                 }
             }
         }
@@ -928,9 +955,10 @@ public sealed partial class HookAnalyzer : DiagnosticAnalyzer
         {
             if (symbol is INamedTypeSymbol) continue;
             if (symbol.IsStatic || !symbol.IsAbstract || symbol.DeclaredAccessibility != Accessibility.Public) return false;
-            if (symbol is IPropertySymbol) continue;
+            if (symbol is IPropertySymbol or IEventSymbol) continue;
             if (symbol is not IMethodSymbol method || method.IsGenericMethod || method.IsInitOnly ||
-                method.MethodKind is not (MethodKind.Ordinary or MethodKind.PropertyGet or MethodKind.PropertySet) ||
+                method.MethodKind is not (MethodKind.Ordinary or MethodKind.PropertyGet or MethodKind.PropertySet or
+                    MethodKind.EventAdd or MethodKind.EventRemove) ||
                 method.ReturnsByRef || method.ReturnsByRefReadonly || method.ReturnType.IsRefLikeType ||
                 method.Parameters.Any(p => p.RefKind != RefKind.None || p.Type.IsRefLikeType)) return false;
         }

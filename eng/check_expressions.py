@@ -1,4 +1,4 @@
-"""Build the FarmStand mod offline, then replay the same DLL against a changed game."""
+"""Build FarmStand mods offline, compose them, then replay the discount DLL against a changed game."""
 import argparse
 from hashlib import sha256
 import json
@@ -8,7 +8,74 @@ import shutil
 import subprocess
 import tempfile
 
+from check_freeze import PLAN
 from check_pulse import ROOT, VERSION, require
+
+
+def check_members(work, run, cli, game, discount, release, bundle, verify):
+    sample = ROOT / "samples/FarmStandMods"
+    demo = ROOT / "demo/farmstand"
+    mods = work / "mods"
+    mods.mkdir()
+    for name in ("Contracts", "Ledger", "Receipt"):
+        folder = demo if name == "Contracts" else demo / "mods"
+        source = folder if bundle else sample / name / release
+        shutil.copy2(source / f"FarmStand.{name}.dll", work if name == "Contracts" else mods)
+    ledger, receipt = (mods / f"FarmStand.{name}.dll" for name in ("Ledger", "Receipt"))
+    solo = "apple=360 pear=360 affordable=False"
+    for plugin in (ledger, receipt):
+        require(run(cli, "run", game, "--mod", plugin) == solo, f"{plugin.name} requires the other mod")
+    both = ("--mods", mods)
+    plain = f"apple=360\nunits=3 highest=360\npear=360\nunits=6 highest=360\n{solo}"
+    require(run(cli, "run", game, *both) == plain, "incorrect state or duplicate event subscription")
+    combined = (*both, "--mod", discount)
+    reverse = ("--mod", discount, "--mod", receipt, "--mod", ledger)
+    saved = work / "members.json"
+    run(cli, "plan", game, *combined, "--out", saved)
+    plan = json.loads(saved.read_bytes())
+    kinds = [m["Kind"] for m in plan["Members"]]
+    require(plan["SchemaVersion"] == PLAN and kinds.count("UniqueProperty") == 2 and
+            kinds.count("UniqueEvent") == 1 and len(plan["Interfaces"][0]["Slots"]) == 4 and
+            sum(m["HasInitializer"] for m in plan["Members"]) == 1, "missing member metadata")
+    require(plan == json.loads(run(cli, "plan", game, *reverse, "--json")), "mod order changed the plan")
+    expected = "apple=210\nunits=3 highest=210\npear=360\nunits=6 highest=360\napple=210 pear=360 affordable=True"
+    require(run(cli, "run", game, *reverse, "--baseline", saved) == expected, "incorrect combined result")
+    run(cli, "weave", game, *combined, "--baseline", saved, *verify, "--out", "combined")
+    require(run("combined/FarmStand.dll") == expected, "standalone game lost a dependency or binding")
+    print("PASS separate mods, two load orders, private setter, event lifetime and generic helper", flush=True)
+
+    # Compile the actual author code against the packaged analyzer in a clean consumer.
+    project = work / "Author"
+    project.mkdir()
+    (project / "Author.csproj").write_text(f"""<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Astra.Mixin" Version="[{VERSION}]" />
+    <Reference Include="FarmStand" HintPath="../FarmStand.dll" Private="false" />
+    <Reference Include="FarmStand.Contracts" HintPath="../FarmStand.Contracts.dll" Private="false" />
+  </ItemGroup>
+</Project>""", encoding="utf8")
+    for name in ("Ledger", "Receipt"):
+        shutil.copy2(sample / name / f"{name}.cs", project)
+    build = ("build", project, "-c", "Release", "--disable-build-servers", "-m:1", "-v:q")
+    run(*build, "--source", work / "packages")
+    require(run(cli, "run", game, "--mod", project / release / "Author.dll", "--mod", discount) == expected,
+            "NuGet consumer differs from the two sample assemblies")
+    (project / "Invalid.cs").write_text("""using Astra.Mixin;
+[Mixin(typeof(FarmStand.Stand), Id="farm.bad")]
+sealed class Invalid {
+    [Unique] int Count { get; init; }
+    [Unique] static T Borrow<T>(ref T value) => value;
+}
+""", encoding="utf8")
+    errors = run(*build, "--no-restore", code=1)
+    require("ASA046" in errors and "ASA047" in errors, errors)
+    print("PASS offline NuGet author build and compiler diagnostics ASA046 / ASA047", flush=True)
 
 
 def check(work, options):
@@ -70,6 +137,7 @@ def check(work, options):
     run(cli, "weave", game, *args, "--baseline", saved, *verify, "--out", "standalone")
     require(run("standalone/FarmStand.dll") == expected, "export")
     print("PASS expression preview, type inference, generated mod and standalone subtotal", flush=True)
+    check_members(work, run, cli, game, mod, release, options.bundle, verify)
 
     run(cli, "new", "--interactive", "--game", game, "--out", "Check", answers="CanBuy\n1\n9\n1\nfarm.check\n")
     generated = work / "Check/Mixin.cs"
@@ -87,8 +155,10 @@ def check(work, options):
         changed = code.replace("price * units + fee", rule)
         require(changed != code, "game fixture changed")
         (folder / "Program.cs").write_text(changed, encoding="utf8")
+        # Preserve the game's assembly identity from Directory.Build.props when
+        # compiling outside the repository. Only the method body should vary.
         run("build", folder, "-c", "Release", "--source", packages, "--disable-build-servers", "-m:1",
-            "-p:Version=" + VERSION)
+            "-p:Version=" + VERSION, "-p:AssemblyVersion=1.0.0.0")
         return folder / release / game.name
 
     moved = variant("Moved", "fee + price * units")
@@ -100,6 +170,26 @@ def check(work, options):
     refused = run(cli, "new", "farm.bad", "--game", duplicate, "--target", "Stand::Quote",
                   "--expression", product["Pattern"], "--out", "invalid", code=1)
     require("AM131" in refused and refused.count("IL_") >= 2, refused)
+    choices = json.loads(run(cli, "targets", duplicate, "--expressions", "Stand::Quote", "--json"))
+    first, second = [i for i, c in enumerate(choices, 1) if c["Pattern"] == product["Pattern"]]
+    wizard = (cli, "new", "--interactive", "--game", duplicate, "--out", "Second")
+    prompt = f"Quote\n1\n9\n{second}\n"
+    declined = run(*wizard, answers=prompt + "\n:q\n")
+    require("AM131" in declined and not (work / "Second").exists(), "ambiguous selection was not confirmed")
+    choice = run(*wizard, answers=prompt + "y\nfarm.second\n")
+    selected = work / "Second/Mixin.cs"
+    code = selected.read_text(encoding="utf8")
+    offset = choices[second - 1]["Offset"]
+    require(first < second and f"IL_{offset:04X}" in choice and "Require = 2, Ordinal = 1" in code, choice)
+    selected.write_text(code.replace("return current;", 'return item == "apple" ? current / 2 : current;'), encoding="utf8")
+    require("apple=510 pear=660 affordable=False" in run("run", "--project", "Second", "-c", "Release"),
+            "selected occurrence changed more than one subtotal")
+    precise = work / "Second" / release / "AstraPlugin.farm.second.dll"
+    chosen = json.loads(run(cli, "plan", duplicate, "--mod", precise, "--json"))
+    require(chosen["Hooks"][0]["Offsets"] == [offset] and chosen["Selections"][0]["Candidates"] == 2, chosen)
+    changed_count = run(cli, "plan", game, "--mod", precise, code=2)
+    require("AM131" in changed_count, changed_count)
+    print("PASS guided disambiguation, cancellation, exact offset and rejection after a count change", flush=True)
     for update in (duplicate, variant("Removed", "price + fee")):
         message = run(cli, "weave", update, *args, "--out", "invalid", code=2)
         require("AM131" in message and not list(work.glob("invalid*")), message)

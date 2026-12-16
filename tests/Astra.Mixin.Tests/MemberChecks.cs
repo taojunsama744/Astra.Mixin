@@ -341,7 +341,7 @@ internal static class MemberChecks
         Invalid("Reject explicit static constructor", "AM170", "[Unique] static int n; static Patch() { n = 7; }" + hook);
         Invalid("Reject constructor actions", "AM170", "[Unique] int n; public Patch() { n++; }" + hook);
         Invalid("Reject unmarked helper", "AM170", "[Unique] int n; int Help() => n;" + hook);
-        Invalid("Reject generic helper", "AM170", "[Unique] T Help<T>(T n) => n;" + hook);
+        Invalid("Reject by-reference generic helper", "AM342", "[Unique] T Help<T>(ref T n) => n;" + hook);
         Invalid("Reject const Unique", "AM170", "[Unique] const int value = 1;" + hook);
         Invalid("Reject unmanaged-only method shadow", "AM171",
             "[Shadow] static int Double(int n) => throw new NotSupportedException();" + hook,

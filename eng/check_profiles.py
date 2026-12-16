@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import tempfile
 
+from check_freeze import PLAN
 from check_pulse import ROOT, VERSION, MODS, expected, require
 
 
@@ -57,7 +58,7 @@ def check(opt, work):
     original = run(cli, "plan", app, *args, "--json").stdout
     baseline.write_text(original, encoding="utf-8")
     plan = read(baseline)
-    require(plan["SchemaVersion"] == 18 and plan["Profile"] == resolved and len(plan["Hooks"]) == 5, "plan")
+    require(plan["SchemaVersion"] == PLAN and plan["Profile"] == resolved and len(plan["Hooks"]) == 5, "plan")
     require(str(work) not in original, "plan includes path")
     report, page = audit("Profile", standard, 0, "--baseline", baseline)
     require(report["Profile"] == resolved and report["Status"] == "Ready" and "插件已禁用" in page, "report")

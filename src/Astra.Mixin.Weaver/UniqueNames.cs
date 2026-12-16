@@ -47,7 +47,8 @@ internal static partial class Planner
             var host = target.Fields.Cast<MemberReference>().Concat(target.Methods).Concat(target.Properties)
                 .Concat(target.Events).ToLookup(m => m.Name, StringComparer.Ordinal);
             var reserved = plans.SelectMany(p => p.Reports).Where(m => m.Kind is MemberKind.UniqueField or
-                MemberKind.UniqueMethod or MemberKind.Handler or MemberKind.InterfaceMethod)
+                MemberKind.UniqueMethod or MemberKind.Handler or MemberKind.InterfaceMethod or
+                MemberKind.UniqueProperty or MemberKind.UniqueEvent)
                 .ToLookup(m => m.Name, StringComparer.Ordinal);
 
             foreach (var request in requests)
@@ -60,12 +61,18 @@ internal static partial class Planner
                 if (!(occupied || competing) || !request.Any(x => x.member.Unique!.Conflict == UniqueConflict.Error))
                     continue;
 
-                var claims = host[name].Select(m => new ConflictParticipant(Scope(target), null, "Host", m.FullName))
+                // A field-like event has two CLR rows. Report it once, as the event
+                // the author can see, without hiding unrelated declarations.
+                var owners = host[name];
+                var claims = owners.Where(m => m is not FieldDefinition f || !GeneratedStorage(f) ||
+                        !owners.OfType<EventDefinition>().Any(e => Matches(e.EventType, f.FieldType)))
+                    .Select(m => new ConflictParticipant(Scope(target), null, "Host", MemberPlan.SourceName(m)))
                     .Concat(reserved[name].Select(m => new ConflictParticipant(m.Mod, m.Id, "Reserved", m.Source)))
                     .Concat(request.Select(x => new ConflictParticipant(x.member.Mod, x.member.Id,
                         $"Unique.{x.member.Unique!.Conflict}", x.member.Source, x.plan.Priority))).ToArray();
+                var details = claims.Select(c => $"{c.Id ?? c.Assembly} ({c.Role}) {c.Member}");
                 var error = new MixinException("AM273", $"[{Scope(target)}]{target.FullName}::{name} is reserved. " +
-                    $"Unique.Error cannot share this name with {string.Join(", ", claims.Select(c => c.Id ?? c.Member))}.");
+                    $"Unique.Error requires an exclusive name. Conflicting declarations: {string.Join(", ", details)}.");
                 if (audit == null) throw error;
                 audit.Conflict(error, claims, "Use UniqueConflict.Isolate or Rename, or choose a different member name.",
                     Scope(target), target.FullName);

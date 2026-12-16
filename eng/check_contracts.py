@@ -10,6 +10,7 @@ from xml.etree import ElementTree
 
 from jsonschema import Draft202012Validator
 
+from check_freeze import PLAN
 from check_pulse import ROOT, VERSION, require
 
 RELEASE = Path("bin/Release/net11.0")
@@ -35,7 +36,7 @@ def check(work, bundle):
     details = json.loads(command("--version", "--json"))
     assembly = ElementTree.parse(ROOT / "Directory.Build.props").findtext("PropertyGroup/AstraContractVersion")
     require(details["ContractVersion"] == assembly and details["Version"] == command("--version") == VERSION and
-            details["PlanSchema"] == 18 and details["Runtime"].startswith("11."), "wrong contract identity")
+            details["PlanSchema"] == PLAN and details["Runtime"].startswith("11."), "wrong contract identity")
     validators = {}
     for name in SCHEMAS:
         expected = read(ROOT / "docs/schemas" / f"{name}.schema.json")
@@ -111,12 +112,15 @@ def check(work, bundle):
         (sample("Pulse/App", "Pulse.App.dll", "pulse"), "--profile", configs / "standard.json"),
         (sample("Generic/App", "Generic.App.dll", "generic/app"), "--mod",
          sample("Generic/Rules", "Generic.Rules.dll", "generic/mods")),
+        (sample("FarmStand", "FarmStand.dll", "farmstand"), "--mod",
+         sample("FarmStandMods/Ledger", "FarmStand.Ledger.dll", "farmstand/mods"), "--mod",
+         sample("FarmStandMods/Receipt", "FarmStand.Receipt.dll", "farmstand/mods")),
         (sample("Beacon/App", "Beacon.App.dll", "beacon"), "--mod", sample("Beacon/Rules", "Beacon.Rules.dll", "beacon/mods"),
          "--side", "client", "--service", str(sample("Beacon/Policy", "Beacon.Policy.dll", "beacon/policy")) + "::Beacon.DisplayService")
     ]:
         for kind in ("plan", "audit"):
             validators[kind].validate(json.loads(command(kind, *scenario, "--json")))
-    print("PASS full profile, closed generics and custom service plans and audits")
+    print("PASS full profile, closed generics, merged properties/events and custom service plans and audits")
 
     shop = sample("Shop", "Shop.dll")
     discount = sample("Discount", "Discount.dll", "mods")

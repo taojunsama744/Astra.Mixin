@@ -6,7 +6,11 @@ using Mono.Cecil.Cil;
 
 namespace Astra.Mixin.Weaver;
 
-public enum MemberKind { ShadowField, ShadowMethod, UniqueField, UniqueMethod, Handler, InterfaceMethod, Overwrite }
+public enum MemberKind
+{
+    ShadowField, ShadowMethod, UniqueField, UniqueMethod, Handler, InterfaceMethod, Overwrite,
+    UniqueProperty, UniqueEvent
+}
 
 /// <summary>A declaration and its final binding in the host. Method shadows include the original body hash.</summary>
 public sealed record MemberReport(string Mod, string Id, MemberKind Kind, string Source,
@@ -35,6 +39,7 @@ internal static partial class Planner
         Is<ShadowAttribute>(a) || Is<UniqueAttribute>(a) || Is<OverwriteAttribute>(a);
     private static bool HasMemberDeclarations(TypeDefinition type) =>
         type.CustomAttributes.Any(Is<MixinInterfaceAttribute>) || type.Fields.Any(f => f.CustomAttributes.Any(Declaration)) ||
+        type.Properties.Any(p => p.CustomAttributes.Any(Declaration)) || type.Events.Any(e => e.CustomAttributes.Any(Declaration)) ||
         type.Methods.Any(m => m.CustomAttributes.Any(Declaration));
 
     // One donor class per plan. Resolve against the original definitions only. A shadow
@@ -71,22 +76,23 @@ internal static partial class Planner
             _application = application;
             var target = _target = application.Definition;
             if (application.Closed != null && (source.CustomAttributes.Any(Is<MixinInterfaceAttribute>) ||
+                source.HasProperties || source.HasEvents ||
                 source.Fields.Any(f => !f.CustomAttributes.Any(Is<ShadowAttribute>)) ||
                 source.Methods.Any(m => m.CustomAttributes.Any(Is<OverwriteAttribute>))))
                 throw Error("AM333", source, "Closed targets support declared shadows, handlers and unique methods only.");
             bool expose = source.CustomAttributes.Any(Is<MixinInterfaceAttribute>);
-            if (source.BaseType?.FullName != "System.Object" || !expose && (source.HasInterfaces || source.HasProperties) ||
-                source.HasEvents || source.HasNestedTypes)
-                throw Error("AM170", source, "Use a plain class without a custom base class, events, " +
-                    "nested types or closures. Interfaces and their accessors require MixinInterface.");
+            if (source.BaseType?.FullName != "System.Object" || !expose && source.HasInterfaces || source.HasNestedTypes)
+                throw Error("AM170", source, "Use a plain class without a custom base class, nested types or closures. " +
+                    "Interfaces require MixinInterface.");
             if (expose) BindInterfaces();
 
-            (string Name, UniqueBinding? Binding) Reserve(MemberReference member, CustomAttribute? role)
+            (string Name, UniqueBinding? Binding) Reserve(MemberReference member, CustomAttribute? role, bool isolate = false)
             {
-                var unique = role == null ? null : ReadUnique(member, role);
+                var unique = role != null ? ReadUnique(member, role) :
+                    isolate ? new UniqueBinding(member.Name, UniqueConflict.Isolate, false, false, 0) : null;
                 for (int suffix = 0; ; suffix++)
                 {
-                    string name = GeneratedName(id, MemberKey(member.FullName, application.Name), member.Name, suffix);
+                    string name = GeneratedName(id, MemberKey(SourceName(member), application.Name), member.Name, suffix);
                     if (!target.Fields.Any(f => f.Name == name) && !target.Methods.Any(m => m.Name == name) &&
                         !target.Properties.Any(p => p.Name == name) && !target.Events.Any(e => e.Name == name) &&
                         reserved.Add((target, name)))
@@ -100,19 +106,28 @@ internal static partial class Planner
 
             void Report(MemberReference member, MemberKind kind, string name, bool isStatic,
                 bool readOnly = false, MethodDefinition? original = null, ShadowBinding? shadow = null, UniqueBinding? unique = null) =>
-                Reports.Add(new(source.Module.Assembly.Name.Name, id, kind, member.FullName,
+                Reports.Add(new(source.Module.Assembly.Name.Name, id, kind, SourceName(member),
                     target.Module.Assembly.Name.Name, application.Name, name, isStatic, readOnly,
                     original == null ? null : TargetFingerprint.Capture(original, []).BodySha256)
                 { TargetMethod = original == null ? null : BoundSignature(original), Shadow = shadow, Unique = unique });
 
+            foreach (var part in BindAssociatedMembers())
+            {
+                var (name, binding) = Reserve(part.Member, part.Marker, isolate: true);
+                _newAssociated.Add((part.Member, name));
+                Report(part.Member, part.Member is PropertyDefinition ? MemberKind.UniqueProperty : MemberKind.UniqueEvent,
+                    name, part.Static, unique: binding);
+            }
+
             foreach (var field in source.Fields)
             {
-                var role = Role(field, field.CustomAttributes, false)!;
+                bool implicitStorage = _storage.Contains(field);
+                var role = Role(field, field.CustomAttributes, implicitStorage);
                 if (field.IsLiteral || field.HasMarshalInfo || !SafeType(field.FieldType) ||
                     field.CustomAttributes.Any(a => a.AttributeType.FullName == "System.ThreadStaticAttribute"))
                     throw Error("AM170", field, "Expected a normal managed field.");
                 CheckType(field.FieldType, field);
-                if (Is<ShadowAttribute>(role))
+                if (role != null && Is<ShadowAttribute>(role))
                 {
                     var (actual, binding) = BindShadowField(field, role);
                     _fields.Add(field, actual);
@@ -122,7 +137,7 @@ internal static partial class Planner
                 {
                     if (!field.IsStatic && (!target.IsAutoLayout || target.IsAbstract && target.IsSealed))
                         throw Error("AM170", field, "Instance fields require a non-static auto-layout host.");
-                    var (name, unique) = Reserve(field, role);
+                    var (name, unique) = Reserve(field, role, implicitStorage);
                     _newFields.Add((field, name));
                     Report(field, MemberKind.UniqueField, name, field.IsStatic, field.IsInitOnly, unique: unique);
                 }
@@ -132,19 +147,23 @@ internal static partial class Planner
             {
                 bool handler = method.CustomAttributes.Any(IsHandler);
                 bool implementation = _slots.ContainsKey(method);
-                if (handler && implementation)
-                    throw Error("AM181", method, "An interface implementation cannot also be a hook.");
-                var role = Role(method, method.CustomAttributes, handler || implementation);
-                if (method.IsSpecialName && !implementation || method.HasGenericParameters || method.IsPInvokeImpl ||
-                    method.CallingConvention != MethodCallingConvention.Default || IsStateMachine(method) ||
-                    method.IsSynchronized || !SafeType(method.ReturnType) ||
-                    method.Parameters.Any(p => !SafeType(handler && p.ParameterType is ByReferenceType byRef
+                bool accessor = _accessors.Contains(method);
+                if (handler && (implementation || accessor))
+                    throw Error("AM181", method, "An interface implementation or accessor cannot also be a hook.");
+                var role = Role(method, method.CustomAttributes, handler || implementation || accessor);
+                bool helper = method.HasGenericParameters && role != null && Is<UniqueAttribute>(role);
+                if (helper) CheckHelper(method);
+                bool SupportedType(TypeReference t) => helper ? HelperType(t, method) : SafeType(t);
+                if (method.IsSpecialName && !implementation && !accessor || method.HasGenericParameters && !helper ||
+                    method.IsPInvokeImpl || method.CallingConvention != (helper ? MethodCallingConvention.Generic : MethodCallingConvention.Default) ||
+                    IsStateMachine(method) || method.IsSynchronized || !SupportedType(method.ReturnType) ||
+                    method.Parameters.Any(p => !SupportedType(handler && p.ParameterType is ByReferenceType byRef
                         ? byRef.ElementType : p.ParameterType) &&
                         !(handler && p == method.Parameters[^1] && method.CustomAttributes.Any(a => Is<InjectAttribute>(a) || Is<SurrogateAttribute>(a)) &&
                           CallbackType(p.ParameterType, out bool stack, out _) && stack)) ||
                     method.CustomAttributes.Any(a => a.AttributeType.FullName ==
                         "System.Runtime.InteropServices.UnmanagedCallersOnlyAttribute"))
-                    throw Error("AM170", method, "Use ordinary, synchronous, non-generic managed methods.");
+                    throw Error("AM170", method, "Use ordinary synchronous managed methods. Only Unique helpers may declare type parameters.");
                 CheckType(method.ReturnType, method);
                 foreach (var p in method.Parameters) CheckType(p.ParameterType, method);
                 if (role != null && (Is<ShadowAttribute>(role) || Is<OverwriteAttribute>(role)))
@@ -179,7 +198,7 @@ internal static partial class Planner
                     if (!method.HasBody || method.IsVirtual && !implementation || method.IsAbstract ||
                         !method.IsStatic && target.IsAbstract && target.IsSealed)
                         throw Error("AM170", method, "Merged methods need non-virtual IL bodies and a compatible host.");
-                    var (name, unique) = Reserve(method, role);
+                    var (name, unique) = Reserve(method, role, accessor && !implementation);
                     _newMethods.Add((method, name));
                     var kind = implementation ? MemberKind.InterfaceMethod :
                         handler ? MemberKind.Handler : MemberKind.UniqueMethod;

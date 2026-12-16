@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import tempfile
 
+from check_freeze import PLAN
 from check_pulse import ROOT, VERSION, require
 
 
@@ -52,7 +53,7 @@ def check(opt, work):
     require(run(cli, "run", app, *mods, *use).stdout.strip() == "total=60 observed=1", "runtime")
     text = run(cli, "plan", app, *mods, *use, "--json").stdout
     plan = json.loads(text)
-    require(plan["SchemaVersion"] == 18 and len(plan["Hooks"]) == 2, "hook count")
+    require(plan["SchemaVersion"] == PLAN and len(plan["Hooks"]) == 2, "hook count")
     require([h["Point"] for h in plan["Hooks"]] == ["ModifyArg", "Custom"], "point order")
     require(plan["Hooks"][0]["Offsets"] == plan["Hooks"][1]["Offsets"], "different site")
     for h in plan["Hooks"] + plan["Selections"]:

@@ -8,9 +8,13 @@ internal static partial class Planner
 {
     internal sealed partial class MemberPlan
     {
-        private TypeReference Import(TypeReference type) =>
-            type is not TypeSpecification && Scope(type) == _target.Module.Assembly.Name.Name
+        private TypeReference Import(TypeReference type)
+        {
+            if (type is GenericParameter parameter && _parameters.TryGetValue(parameter, out var bound)) return bound;
+            if (type is TypeSpecification && type.ContainsGenericParameter) return ImportOpenType(type);
+            return type is not TypeSpecification && Scope(type) == _target.Module.Assembly.Name.Name
                 ? type.Resolve() : _target.Module.ImportReference(type);
+        }
 
         public void Apply()
         {
@@ -28,8 +32,11 @@ internal static partial class Planner
             foreach (var (method, name) in _newMethods)
             {
                 var copy = new MethodDefinition(FinalName(name), MethodAttributes.Private | MethodAttributes.HideBySig,
-                    Import(method.ReturnType))
+                    _target.Module.TypeSystem.Void)
                 { IsStatic = method.IsStatic, HasThis = method.HasThis };
+                if (method.HasGenericParameters) CopyParameters(method, copy);
+                copy.ReturnType = Import(method.ReturnType);
+                if (_accessors.Contains(method)) copy.IsSpecialName = true;
                 foreach (var p in method.Parameters)
                     copy.Parameters.Add(new ParameterDefinition(p.Name, ParameterAttributes.None, Import(p.ParameterType)));
                 if (_slots.TryGetValue(method, out var slots))
@@ -41,6 +48,7 @@ internal static partial class Planner
                 _target.Methods.Add(copy);
                 _methods.Add(method, copy);
             }
+            EmitAssociatedMembers();
             foreach (var (method, _) in _newMethods) CopyBody(method, _methods[method]);
             foreach (var (source, original) in _replacements)
             {
@@ -68,6 +76,13 @@ internal static partial class Planner
             var module = _target.Module;
             return operand switch
             {
+                GenericInstanceMethod g when g.DeclaringType == _source ||
+                    g.GenericArguments.Any(a => a.ContainsGenericParameter) ||
+                    g.DeclaringType is GenericInstanceType { ContainsGenericParameter: true } => ImportGenericCall(g),
+                MethodReference m when m.DeclaringType is GenericInstanceType { ContainsGenericParameter: true } =>
+                    GenericTypes.On(module.ImportReference(m.Resolve()), Import(m.DeclaringType)),
+                FieldReference f when f.DeclaringType is GenericInstanceType { ContainsGenericParameter: true } =>
+                    new FieldReference(f.Name, module.ImportReference(f.Resolve()).FieldType, Import(f.DeclaringType)),
                 FieldDefinition f when _fields.TryGetValue(f, out var field) =>
                     _application.Closed is { } closed ? new FieldReference(field.Name, field.FieldType, closed) :
                     field.Module == module ? field : module.ImportReference(field),

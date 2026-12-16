@@ -1,8 +1,8 @@
 # Astra Mixin 公开 API 清单
 
-本清单记录 1.1.0-preview.1 构建出的契约、织入器和运行时程序集。按程序集、类型和签名排序。回归测试会比较公开签名、特性适用范围、枚举值和参数默认值。不包含隐式构造器、记录类型的编译器辅助方法、命令行选项和方法实现。
+本清单记录 1.2.0-preview.1 构建出的契约、织入器和运行时程序集。按程序集、类型和签名排序。回归测试会比较公开签名、特性适用范围、枚举值和参数默认值。不包含隐式构造器、记录类型的编译器辅助方法、命令行选项和方法实现。
 
-用 `dotnet run --project tests/Astra.Mixin.Tests -c Release --no-build -- --public-api` 查看当前构建结果。更新清单前请先核对差异并记录插件的迁移方式。[离线包检查](../eng/check_public_api.py)还会从新建的 NuGet 使用方重读签名，逐字节核对便携 CLI、工具包和三个库的副本。候选版验收完成后再冻结 1.0 接口。
+用 `dotnet run --project tests/Astra.Mixin.Tests -c Release --no-build -- --public-api` 查看当前构建结果。更新清单前请先核对差异并记录插件的迁移方式。[离线包检查](../eng/check_public_api.py)还会从新建的 NuGet 使用方重读签名，逐字节核对便携 CLI、工具包和三个库的副本。1.0 的[冻结清单](../eng/frozen-1.0.json)保留原貌，1.1 和 1.2 的增量分别核对。
 
 ## Astra.Mixin
 
@@ -433,7 +433,7 @@ public sealed class Astra.Mixin.SliceAttribute : System.Attribute
 public sealed class Astra.Mixin.SurrogateAttribute : System.Attribute
     public SurrogateAttribute()
 
-[AttributeUsage(Method, Field, AllowMultiple=False, Inherited=False)]
+[AttributeUsage(Method, Property, Field, Event, AllowMultiple=False, Inherited=False)]
 public sealed class Astra.Mixin.UniqueAttribute : System.Attribute
     public Astra.Mixin.UniqueConflict Conflict { get; init; }
     public UniqueAttribute()
@@ -741,8 +741,10 @@ public enum Astra.Mixin.Weaver.MemberKind : int
     Overwrite = 6
     ShadowField = 0
     ShadowMethod = 1
+    UniqueEvent = 8
     UniqueField = 2
     UniqueMethod = 3
+    UniqueProperty = 7
 
 public sealed record Astra.Mixin.Weaver.MemberReport : System.IEquatable<Astra.Mixin.Weaver.MemberReport>
     public Astra.Mixin.Weaver.MemberKind Kind { get; init; }
@@ -843,7 +845,7 @@ public sealed record Astra.Mixin.Weaver.PlanSnapshot : System.IEquatable<Astra.M
     public Astra.Mixin.Weaver.SelectionReport[] Selections { get; init; }
     public Astra.Mixin.Weaver.TargetFingerprint[] Targets { get; init; }
     public PlanSnapshot(string Host, string OriginalSha256, string OutputSha256, Astra.Mixin.Weaver.PlanMod[] Mods, Astra.Mixin.Weaver.PlanDependency[] Dependencies, Astra.Mixin.Weaver.HookReport[] Hooks, int SchemaVersion, Astra.Mixin.Weaver.TargetFingerprint[] Targets, Astra.Mixin.Weaver.MemberReport[] Members, Astra.Mixin.Weaver.InterfaceReport[] Interfaces, Astra.Mixin.Weaver.ConstructorReport[] Constructors, Astra.Mixin.Weaver.SelectionReport[] Selections, Astra.Mixin.Weaver.GroupReport[] Groups)
-    public const int CurrentSchema = 18
+    public const int CurrentSchema = 19
     public int SchemaVersion { get; init; }
     public static Astra.Mixin.Weaver.PlanSnapshot Parse(string json)
     public string Host { get; init; }

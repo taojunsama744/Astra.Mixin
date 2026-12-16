@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 from xml.sax.saxutils import escape
 
+from check_freeze import PLAN
 from check_members import ROOT, PROPS, VERSION, require
 
 
@@ -64,7 +65,7 @@ def check(opt, work):
     text = run(cli, "plan", host, *mods, "--json")
     require(text == run(cli, "plan", host, "--mod", loans, "--mod", fees, "--json"), "unstable plan")
     plan = json.loads(text)
-    require(plan["SchemaVersion"] == 18 and len(plan["Hooks"]) == 2, "schema or hook count")
+    require(plan["SchemaVersion"] == PLAN and len(plan["Hooks"]) == 2, "schema or hook count")
     require({c["Prefix"] for c in plan["Interfaces"]} == {"Fees_", "Loans_"}, "prefix mapping")
     original = [m for m in plan["Members"] if m["Shadow"]]
     require({m["Name"] for m in original} == {"Copies", "Charge"} and

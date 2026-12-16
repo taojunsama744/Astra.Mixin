@@ -49,6 +49,19 @@ internal static partial class Planner
                 if (instruction.Operand is not MemberReference member) continue;
                 if (member.DeclaringType == _source)
                 {
+                    if (member is GenericInstanceMethod generic && code is Code.Call or Code.Callvirt &&
+                        generic.ElementMethod is MethodDefinition targetMethod &&
+                        targetMethod.CustomAttributes.Any(Is<UniqueAttribute>) &&
+                        targetMethod.GenericParameters.Count == generic.GenericArguments.Count)
+                    {
+                        foreach (var arg in generic.GenericArguments)
+                        {
+                            CheckType(arg, method);
+                            if (!HelperType(arg, method))
+                                throw Error("AM342", method, $"Invalid helper type argument at IL_{instruction.Offset:X4}.");
+                        }
+                        continue;
+                    }
                     if (member is FieldDefinition field)
                     {
                         if (_fields.TryGetValue(field, out var target) && (target.IsInitOnly || field.IsInitOnly) &&
@@ -67,6 +80,8 @@ internal static partial class Planner
                     throw Invalid($"Unexpected reference to '{member.FullName}'. A mixin template cannot be constructed or used as a value.");
                 }
                 CheckType(member.DeclaringType, method);
+                if (member.DeclaringType is GenericInstanceType { ContainsGenericParameter: true } && member.Resolve() == null)
+                    throw Error("AM342", method, $"Cannot resolve generic owner of '{member.FullName}'.");
                 if (member is GenericInstanceMethod closed)
                     foreach (var arg in closed.GenericArguments) CheckType(arg, method);
                 bool platform = AssemblyGraph.IsFramework(Scope(member.DeclaringType));

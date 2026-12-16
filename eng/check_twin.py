@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+from check_freeze import PLAN
 from check_pulse import ROOT, VERSION, require
 
 
@@ -40,7 +41,7 @@ def check(opt, work):
     text = command("plan", app, "--json")
     plan = json.loads(text)
     names = ["Twin.North", "Twin.South"]
-    require(plan["SchemaVersion"] == 18 and [m["TargetType"] for m in plan["MixinTargets"]] == names, "owners")
+    require(plan["SchemaVersion"] == PLAN and [m["TargetType"] for m in plan["MixinTargets"]] == names, "owners")
     require([(g["TargetType"], g["Matched"]) for g in plan["Groups"]] == [(s, 1) for s in names], "group bounds")
     require(len(plan["Hooks"]) == 4 and sum(h["CallbackId"] == "voucher" and h["CancelOnSet"]
                                           for h in plan["Hooks"]) == 2, "callback dispatch")

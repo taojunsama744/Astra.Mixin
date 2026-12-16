@@ -10,7 +10,7 @@ internal sealed record GameTarget(string Selector, string Owner, string Method, 
     string[] Arguments, string[] ParameterNames, string Point, bool UseNameof, bool Static,
     bool Runnable, string Host, string[] References, string[] Libraries, GameCall[] Calls, bool After,
     string? OptionalAssembly, string MetadataName, bool ById, int? ModifyArgument, string[] Modules,
-    string? Expression = null);
+    ExpressionChoice? Expression = null);
 
 internal static partial class GameTargets
 {
@@ -273,7 +273,7 @@ internal static partial class GameTargets
         }
         var resolved = Resolve(host, picked.Selector, "new");
         string point;
-        string? expression = null;
+        (TypeReference Type, ExpressionChoice Choice)? expression = null;
         string[] choices = [];
         int? modifyArgument = null;
         bool byId = false;
@@ -298,7 +298,16 @@ internal static partial class GameTargets
                     Console.WriteLine("请输入列表中的表达式编号。");
                     continue;
                 }
-                expression = expressions[index - 1].Pattern;
+                var item = expressions[index - 1];
+                var match = BindExpression(graph, resolved.Method, item.Pattern, item.Offset);
+                if (match.Choice is { Count: > 1 } choice)
+                {
+                    Console.WriteLine($"AM131 · {item.Pattern} 共匹配 {choice.Count} 处。所选为第 {choice.Ordinal + 1} 处 IL_{item.Offset:X4}。");
+                    var answer = Ask($"按出现顺序定位（Require = {choice.Count}, Ordinal = {choice.Ordinal}），游戏更新后需复核。输入 y 确认，回车返回");
+                    if (answer == null) return null;
+                    if (!answer.Equals("y", StringComparison.OrdinalIgnoreCase)) continue;
+                }
+                expression = match;
                 point = "expression";
                 break;
             }
@@ -389,8 +398,10 @@ internal static partial class GameTargets
         using var graph = new AssemblyGraph();
         var host = Open(graph, game);
         Discover(graph, host, libraries, entry);
-        return Select(graph, host, Resolve(host, selector, "new"), expression != null ? "expression" : point,
-            libraries, entry, choices, optional, byId, modifyArgument, extraModules, expression);
+        var resolved = Resolve(host, selector, "new");
+        return Select(graph, host, resolved, expression != null ? "expression" : point,
+            libraries, entry, choices, optional, byId, modifyArgument, extraModules,
+            expression == null ? null : BindExpression(graph, resolved.Method, expression));
     }
 
     private static (MethodDefinition Method, Candidate View) Resolve(AssemblyGraph.Input host, string selector, string command)
@@ -446,7 +457,7 @@ internal static partial class GameTargets
 
     private static GameTarget Select(AssemblyGraph graph, AssemblyGraph.Input host, (MethodDefinition Method, Candidate View) resolved,
         string point, string[] libraries, string? entry, string[] choices, bool optional, bool byId, int? modifyArgument,
-        string[]? extraModules, string? expression)
+        string[]? extraModules, (TypeReference Type, ExpressionChoice Choice)? expression)
     {
         var (method, view) = resolved;
         if (!view.HasReturn && point is "return" or "tail" or "value")
@@ -481,8 +492,8 @@ internal static partial class GameTargets
             foreach (var call in calls) scopes.UnionWith(call.Scopes);
         }
         string[] args = method.Parameters.Select(p => TypeName(p.ParameterType, scopes)!).ToArray();
-        string result = expression == null ? TypeName(method.ReturnType, scopes)! :
-            ExpressionResult(graph, method, expression, scopes);
+        string result = TypeName(expression?.Type ?? method.ReturnType, scopes)
+            ?? throw new UsageException("The result type is not accessible from a generated C# mod.", "new");
         string metadataName = method.DeclaringType.FullName.Replace('/', '+');
         if (optional && (calls.Length != 0 || scopes.Any(s => !AssemblyGraph.IsFramework(s)) ||
                          !OptionalTargetName.Valid(host.Name, metadataName)))
@@ -505,6 +516,6 @@ internal static partial class GameTargets
                 "value" => "ModifyReturnValue", "condition" => "WrapWithCondition", _ => "Return" },
             useNameof, method.IsStatic, entry != null || host.Definition.EntryPoint != null,
             entry ?? host.Image.FilePath, optional ? [] : [host.Image.FilePath, .. references], libraries, calls, point == "after",
-            optional ? host.Name : null, metadataName, byId, modifyArgument, modules, expression?.Trim());
+            optional ? host.Name : null, metadataName, byId, modifyArgument, modules, expression?.Choice);
     }
 }

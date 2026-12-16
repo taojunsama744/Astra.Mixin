@@ -57,7 +57,8 @@ internal static partial class Planner
                             throw new MixinException("AM173", $"{id} / {caller.FullName} IL_{instruction.Offset:X4}: " +
                                 $"direct reference to the unmerged template '{declaring.FullName}'. Use the woven host.");
                     }
-                    if (instruction.Operand is MethodDefinition local && local.Module == caller.Module)
+                    if (instruction.Operand is MethodReference call && call.GetElementMethod() is MethodDefinition local &&
+                        local.Module == caller.Module)
                     {
                         pending.Push(local);
                         continue;

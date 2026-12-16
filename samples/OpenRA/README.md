@@ -91,6 +91,25 @@ if (num > 0) num = checked(num * 2);
 dotnet cli/Astra.Mixin.Cli.dll targets Game/OpenRA.Mods.Common.dll --find PlayerResources::Give
 ```
 
+### 用表达式扩容并记录玩家峰值
+
+[Capacity](Capacity/Mixin.cs) 分别选择 `this.ResourceCapacity + capacity` 和 `this.ResourceCapacity - capacity`，在建造和拆除仓库时对称地调整计算结果。它和 `Storage` 是同一需求的两种写法，选用其中一个即可。
+
+[CapacityLog](CapacityLog/Mixin.cs) 给每个 `PlayerResources` 实例加一个峰值属性和一个事件，通过 `[Shadow]` 读取实际容量。日志模组只在一次调用期间订阅，拆掉仓库后仍能显示此前的峰值。单开它不改变容量。打开扩容和双倍矿石后，标准错误输出应依次出现以下两行。
+
+```text
+capacity=4500 peak=4500
+capacity=0 peak=4500
+```
+
+在 Astra 仓库根目录完成 Release 编译和打包后，运行下面的检查。使用完整便携包时再加 `--bundle`。报告应使用新文件名。
+
+```powershell
+python eng/check_openra.py --game "D:\Games\OpenRA" --report openra-history.json
+```
+
+脚本检查两处表达式、单模组、叠加、反序、停用、基线对比和独立导出。原始仓库容量为 3,000，扩容后为 4,500，拆除后容量和库存均为 0。它也核对原始游戏程序集与地图文件的 SHA-256。无需启动图形客户端。
+
 ### 为什么无窗口场景需要专门的入口
 
 [OpenRA 的 ObjectCreator](https://github.com/OpenRA/OpenRA/blob/release-20250330/OpenRA.Game/ObjectCreator.cs) 根据清单加载程序集。本例显式声明 `OpenRA.Mods.Common.dll` 和 `OpenRA.Mods.Cnc.dll`。Astra 将 DLL 写入独立的 .NET 11 临时目录，由游戏按原有方式加载。`--lib` 仅提供查找路径。退出时清理副本，不会覆盖便携版的运行时或写入玩家设置。

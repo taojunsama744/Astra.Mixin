@@ -2,7 +2,8 @@
 from pathlib import Path
 import unittest
 
-from check_freeze import BASELINE, command_surface, compare, diagnostics, fingerprint, public_api, rc3_api, rc3_diagnostics
+from check_freeze import BASELINE, command_surface, compare, diagnostics, fingerprint, public_api, rc3_api, rc3_diagnostics, rc3_schema
+import json
 from check_pulse import VERSION
 
 
@@ -15,9 +16,19 @@ class Freeze(unittest.TestCase):
         for old, new in (("public int AssignmentWindow", "public long AssignmentWindow"),
                          ("public bool Writable", "public bool WriteBack"),
                          ("ModifyReceiver = 23", "ModifyReceiver = 22"),
-                         ("public const int CurrentSchema = 18", "public const int CurrentSchema = 19")):
-            with self.subTest(member=old), self.assertRaisesRegex(RuntimeError, "Astra.Mixin"):
+                         ("public const int CurrentSchema = 19", "public const int CurrentSchema = 20"),
+                         ("UniqueEvent = 8", "UniqueEvent = 7")):
+            with self.subTest(member=old), self.assertRaisesRegex(RuntimeError, "Astra.Mixin|reviewed API"):
                 compare(expected, public_api(rc3_api(doc.replace(old, new), VERSION)))
+
+    def test_new_member_kinds_are_checked_before_rc3_comparison(self):
+        for name in ("plan", "audit"):
+            source = Path(__file__).resolve().parents[1] / f"docs/schemas/{name}.schema.json"
+            schema = json.loads(source.read_bytes())
+            self.assertEqual(fingerprint(rc3_schema(name, schema, VERSION)), BASELINE["surface"]["schemas"][name])
+            schema["properties"]["Members"]["items"]["properties"]["Kind"]["enum"].reverse()
+            with self.assertRaisesRegex(RuntimeError, "event kinds"):
+                rc3_schema(name, schema, VERSION)
 
     def test_reviewed_extensions_are_required(self):
         doc = (Path(__file__).resolve().parents[1] / "docs/PublicAPI.md").read_text(encoding="utf-8")

@@ -35,13 +35,16 @@ def check(work, bundle):
                     f"{name} must declare the MIT license")
             for file in ("LICENSE", "README.md", "README.zh-CN.md", "docs/Tutorial.md", "docs/Tutorial.zh-CN.md",
                          "docs/AuthorGuide.md", "docs/MixinParity.md", "docs/MixinParity.en.md",
-                         "docs/Signatures.md", "docs/Signatures.zh-CN.md", "docs/Expressions.md", "docs/Expressions.zh-CN.md"):
+                         "docs/Signatures.md", "docs/Signatures.zh-CN.md", "docs/Expressions.md", "docs/Expressions.zh-CN.md",
+                         "docs/Members.md", "docs/Members.zh-CN.md"):
                 require(archive.read(file) == (ROOT / file).read_bytes(), f"{name} ships a stale {file}")
             if name == "Astra.Mixin":
                 members = ElementTree.fromstring(archive.read("lib/net11.0/Astra.Mixin.xml")).find("members")
                 documented = {m.get("name") for m in members if m.find("summary") is not None}
                 require({"T:Astra.Mixin.ModifyReturnValueAttribute", "P:Astra.Mixin.ShareAttribute.Namespace",
-                         "P:Astra.Mixin.LocalCaptureAttribute.Writable", "F:Astra.Mixin.At.InvokeAssign"} <= documented,
+                         "P:Astra.Mixin.LocalCaptureAttribute.Writable", "F:Astra.Mixin.At.InvokeAssign",
+                         "T:Astra.Mixin.ExpressionAttribute", "T:Astra.Mixin.UniqueAttribute",
+                         "T:Astra.Mixin.MixinInterfaceAttribute"} <= documented,
                         "Missing author documentation in the contract package")
                 print(f"PASS packaged XML summaries for {len(documented)} declarations")
             if name == CLI:

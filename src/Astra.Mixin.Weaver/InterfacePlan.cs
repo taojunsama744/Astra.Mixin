@@ -38,10 +38,10 @@ internal static partial class Planner
             void Bind(TypeReference reference, string? prefix)
             {
                 if (reference is TypeSpecification || reference.Resolve() is not { } contract ||
-                    !contract.IsInterface || contract.HasGenericParameters || !contract.IsPublic || contract.HasEvents ||
+                    !contract.IsInterface || contract.HasGenericParameters || !contract.IsPublic ||
                     contract.HasFields)
                     throw Error("AM180", _source, $"'{reference.FullName}' must be a public top-level, non-generic interface " +
-                        "without fields or events.");
+                        "without fields.");
                 if (!active.Add(contract))
                     throw Error("AM180", contract, "Cyclic interface inheritance.");
                 if (_prefixes.TryGetValue(contract, out var previous) && previous != prefix)
@@ -54,15 +54,19 @@ internal static partial class Planner
                     {
                         if (!slot.IsPublic || slot.IsStatic || !slot.IsAbstract || !slot.IsVirtual ||
                             slot.HasGenericParameters || slot.CallingConvention != MethodCallingConvention.Default ||
-                            slot.IsSpecialName && !slot.IsGetter && !slot.IsSetter ||
+                            slot.IsSpecialName && !slot.IsGetter && !slot.IsSetter && !slot.IsAddOn && !slot.IsRemoveOn ||
                             !SafeType(slot.ReturnType) || slot.Parameters.Any(p => !SafeType(p.ParameterType)))
-                            throw Error("AM180", slot, "Expected an abstract instance method or property accessor with a by-value signature.");
+                            throw Error("AM180", slot, "Expected an abstract instance method, property or event accessor with a by-value signature.");
 
                         IEnumerable<MethodDefinition> candidates;
                         if (prefix != null)
                         {
-                            candidates = _source.Methods.Where(m => m.Name == prefix + slot.Name && !m.IsVirtual &&
-                                !m.IsAbstract && !m.IsSpecialName);
+                            // Keep the existing Stats_get_Total() convention. Also accept the
+                            // compiler-generated get_Stats_Total() for a Stats_Total property.
+                            string? accessor = slot.IsSpecialName ? slot.Name.Insert(slot.Name.IndexOf('_') + 1, prefix) : null;
+                            candidates = _source.Methods.Where(m => !m.IsVirtual && !m.IsAbstract &&
+                                (m.Name == prefix + slot.Name && !m.IsSpecialName ||
+                                 m.Name == accessor && m.SemanticsAttributes == slot.SemanticsAttributes));
                         }
                         else
                         {
@@ -75,7 +79,9 @@ internal static partial class Planner
                             !m.HasGenericParameters && m.HasBody && Matches(m.ReturnType, slot.ReturnType) &&
                             ParametersMatch(m, 0, slot.Parameters)).ToArray();
                         if (matches.Length != 1)
-                            throw Error("AM181", slot, $"Expected one concrete instance implementation of '{prefix}{slot.Name}' with the exact contract signature.");
+                            throw Error("AM181", slot, $"Expected one concrete instance implementation of '{prefix}{slot.Name}' " +
+                                $"with the exact contract signature, found {matches.Length}. " +
+                                string.Join(", ", matches.Select(m => m.FullName).Order(StringComparer.Ordinal)));
                         if (!_slots.TryGetValue(matches[0], out var declarations))
                             _slots.Add(matches[0], declarations = []);
                         declarations.Add(slot);
@@ -95,10 +101,6 @@ internal static partial class Planner
                 Bind(contract, prefix);
             }
 
-            foreach (var property in _source.Properties)
-                if (property.GetMethod != null && !_slots.ContainsKey(property.GetMethod) ||
-                    property.SetMethod != null && !_slots.ContainsKey(property.SetMethod))
-                    throw Error("AM181", _source, $"Every accessor of '{property.Name}' must implement an interface member.");
         }
 
         private void DescribeInterfaces()

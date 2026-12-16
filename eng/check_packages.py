@@ -9,6 +9,8 @@ import tempfile
 from xml.etree import ElementTree
 from xml.sax.saxutils import escape
 
+from check_freeze import PLAN
+
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = ElementTree.parse(ROOT / "Directory.Build.props").findtext("PropertyGroup/Version")
 PACKAGES = ROOT / "artifacts/packages"
@@ -136,7 +138,7 @@ public class Rewards {
     plugin.write_text(soft, encoding="utf-8")
     run(*build)
     check = json.loads(run(cli, "plan", SHOP, "--mod", member, "--json"))
-    assert check["SchemaVersion"] == 18 and check["Interfaces"][0]["Prefix"] == "Report_"
+    assert check["SchemaVersion"] == PLAN and check["Interfaces"][0]["Prefix"] == "Report_"
     assert any(m["Shadow"] and m["Shadow"]["PrimaryName"] == "countV2" for m in check["Members"])
     assert any(m["Unique"] and m["Name"] == "count" for m in check["Members"])
     assert "total=22.00 calls=2" in run(cli, "run", SHOP, "--mod", member)
@@ -189,7 +191,7 @@ public class History {
     plugin.write_text(lifecycle_code, encoding="utf-8")
     run(*build)
     current = json.loads(run(cli, "plan", SHOP, "--mod", member, "--json"))
-    assert current["SchemaVersion"] == 18 and len(current["Constructors"]) == 2
+    assert current["SchemaVersion"] == PLAN and len(current["Constructors"]) == 2
     assert "total=24.00 calls=1" in run(cli, "run", SHOP, "--mod", member)
     for diagnostic, source in (
         ("ASA013", lifecycle_code.replace("Constructors.Instance, At.Return", "Constructors.Instance, At.Head")),

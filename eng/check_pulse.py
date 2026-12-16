@@ -8,6 +8,8 @@ import subprocess
 import tempfile
 from xml.etree import ElementTree
 
+from check_freeze import PLAN
+
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = ElementTree.parse(ROOT / "Directory.Build.props").findtext("PropertyGroup/Version")
 MODS = ("Guard", "Scale", "Tariff", "Stats")
@@ -84,7 +86,7 @@ def check(opt, work):
     text = run(cli, "plan", app, *mods, "--json").stdout
     require(text == run(cli, "plan", app, *reverse, "--json").stdout, "input order changed plan")
     plan = json.loads(text)
-    require(plan["SchemaVersion"] == 18 and len(plan["Hooks"]) == 5, "unexpected plan")
+    require(plan["SchemaVersion"] == PLAN and len(plan["Hooks"]) == 5, "unexpected plan")
     require(sum("Astra.Mixin.CallbackRef" in h["Handler"] for h in plan["Hooks"]) == 2, "callback type erased")
     baseline = work / "pulse.json"
     baseline.write_text(text, encoding="utf-8")

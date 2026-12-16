@@ -1,4 +1,4 @@
-# Astra Mixin 1.1.0-preview.1 · API 手册
+# Astra Mixin 1.2.0-preview.1 · API 手册
 
 [方法签名支持表](Signatures.zh-CN.md) · [English author guide](AuthorGuide.md) · [中文入门](Tutorial.zh-CN.md) · [English tutorial](Tutorial.md)
 
@@ -541,7 +541,8 @@ public static class PriceRules
 | `WrapOperation` | 包装调用或创建操作，可嵌套 | 接收原操作的输入，最后一个参数为强类型 `Func` 或 `Action` |
 | `WrapWithCondition` | 条件执行 `void` 调用或字段写入 | `bool` 返回值，按顺序接收实例接收者和完整输入。静态操作没有接收者 |
 | `ModifyReceiver` | 替换 `callvirt` 或实例字段读写的接收者 | `T F(T receiver)`，也可在其后接收全部输入 |
-| `ModifyExpressionValue` | 变换调用、对象创建的结果或字段读取值 | 精确的 `T F(T value)` |
+| `ModifyExpressionValue` | 变换调用、对象创建的结果或字段读取值 | 显式成员选择器使用 `T F(T value)` |
+| `ModifyExpressionValue` 配合 `Expression` | 修改原始算术、比较、字段、属性和调用组合的结果 | `T F(T value)`，可追加全部外层实参，比较结果用 `bool` |
 | `ModifyArray` | 精确选择 `T[]` 的读取或写入 | `T F(T value)` 或 `T F(T[] array, int index, T value)`，可追加局部变量 |
 | `ModifyVariable` | 按原始槽位、PDB 名称、类型及同类型序号选择读取或写入 | 精确的 `T F(T value)` |
 
@@ -1072,6 +1073,8 @@ public static int GiftWrap(int packing) => packing + 2;
 
 ## 成员合并
 
+从[摊位记账与收据](Members.zh-CN.md)开始，或直接查看[记账模组](../samples/FarmStandMods/Ledger/Ledger.cs)。1.2 允许只合并 `[Unique]` 成员，不需要虚设处理器。仅声明 `[Shadow]` 仍报 `AM110`。
+
 当一个 `[Mixin]` 类标注 `[MixinInterface]`，或包含 `[Shadow]`、`[Unique]`、`[Overwrite]` 之一时，该类进入成员合并模式。同一个 DLL 可以另写普通的静态 Mixin 类。下面的规则可以独立编译，项目引用 [Ledger.App](../samples/Ledger/App/Ledger.App.csproj) 和契约包 `Astra.Mixin`。
 
 ```csharp
@@ -1152,7 +1155,9 @@ private int Base_Fee(int days) => throw new NotSupportedException();
 ### 合并边界
 
 - 字段、辅助方法和处理器应分别声明角色。漏标、混用或引入未标记的编译器生成成员可能导致拒绝。插件中的其他代码应调用宿主公开接口，避免直接实例化或调用模板。
-- 使用直接继承 `object` 的普通类。合并类不支持参数化构造器、自定义构造逻辑、显式静态构造器、事件、嵌套类型、闭包、泛型方法和异步或迭代器状态机。增加实例字段要求非静态、自动布局的宿主类。显式布局、顺序布局与互操作结构不可追加实例字段。
+- 使用直接继承 `object` 的普通类。合并类不支持参数化构造器、自定义构造逻辑、显式静态构造器、嵌套类型、闭包和异步或迭代器状态机。增加实例字段要求非静态、自动布局的宿主类。显式布局、顺序布局与互操作结构不可追加实例字段。
+- `[Unique]` 可以直接标记属性和事件。普通自动属性的后备字段、事件存储和访问器会独立隔离。不要同时给属性和后备字段标记角色。属性可以只读或带私有写入器。独立属性不接受索引器、`required`、`init`、按引用结果或可重写访问器。事件需要可见的委托类型和成对的 `add`、`remove`。
+- 普通目标类上的 `[Unique]` 辅助方法可声明泛型参数、值参数、常见类型约束和一维数组。对泛型类型的闭合目标，仍只允许非泛型辅助方法。不支持 `allows ref struct`、`unmanaged` 和按引用签名。
 - 对于外部引用，采用可公开访问的类型和成员。插件可以把复杂逻辑留在独立的公开帮助类中。保留被引用的 Mod 和依赖 DLL。合并方法中禁止把模板类型用于字段、形参、返回值、类型令牌或局部变量，不搬移函数指针或委托构造指令。辅助方法不使用 `ref`、`out` 或指针签名。
 - 合并会改变宿主的私有成员集合，可能影响依赖反射布局的序列化和存档工具。使用真实数据验证兼容性。对已织入的宿主不要重复织入。`Shadow` 调用同一个被注入的方法时仍会触发它的回调，需避免意外递归。
 
@@ -1301,13 +1306,15 @@ public sealed class LoanTracker
 
 `Loans_Read` 对应 `ILoans.Read()`。属性和索引器按 CLR 访问器名匹配，例如 `Loans_get_Item` 对应 `this[int]` 的读取，写入则用 `Loans_set_Item(int index, int value)`。方法必须是有方法体的非虚实例方法，可为私有。参数和返回值必须与契约完全一致。宿主经 `ILoans` 访问新增实现，原有同名方法保持原状。
 
+对 `int Total { get; }` 也可直接写 `private int Loans_Total { get; set; }`，对事件可以写 `private event Action Loans_Changed`。多出的访问器必须为私有。不要同时写 `Loans_get_Total()` 与 `Loans_Total` 的 getter。二者同时命中会报 `ASA026` 或 `AM181`，织入诊断会列出候选。
+
 每个指定的接口使用一条带非空前缀的特性。可以并用一条无参 `[MixinInterface]` 为 C# 类声明中的接口提供常规实现。父接口沿用子接口的前缀，同一个父接口不能同时使用两种前缀或两种实现方式。重复指定接口或前缀配置有误报 `AM274`，缺少契约方法或签名错误报 `AM181`。`Interfaces[].Prefix` 在常规实现中为 `null`。
 
 ### 接口约束
 
-- 仅在非静态普通宿主类上添加公开、顶层、非泛型接口。支持多个接口、继承、空标记接口、方法重载、手写属性和索引器访问器。接口成员应是抽象的实例方法，参数和结果按值传递。
+- 仅在非静态普通宿主类上添加公开、顶层、非泛型接口。支持多个接口、继承、空标记接口、方法重载、自动属性、手写属性、事件和手写索引器访问器。接口成员应是抽象的实例方法，参数和结果按值传递。
 - 可用普通的公开实现，或显式写成 `int IRewards.Claim()`。多个接口可以共用一个实现。即使宿主已有同名公开方法，接口调用也指向独立生成的私有实现。调用者应通过接口访问属性，宿主的公开属性列表不会自动增加同名项。
-- 不使用默认接口方法、静态成员、字段、事件、`init`、自动属性、泛型方法、可重写实现或 `ref` 签名。实现方法不能再充当注入处理器、`Shadow`、`Unique` 或 `Overwrite`。需要共享代码时抽取一个 `[Unique]` 辅助方法。
+- 不使用默认接口方法、静态成员、字段、`init`、泛型方法、可重写实现或 `ref` 签名。实现方法不能再充当注入处理器、`Shadow`、`Unique` 或 `Overwrite`。需要共享代码时抽取一个 `[Unique]` 辅助方法。
 - 若原宿主、基类或其他 Mod 已提供同一个接口，规划会失败。同名接口的程序集身份也参与匹配。两个子接口共同继承的父接口应由同一个模板提供，避免重复注册。
 - `plan --json` 的 `Interfaces` 数组列出接口所在程序集及每个方法到实际私有实现的映射。[示例报告](Audit-v0.5.0-Rewards.html) 可直接查看。
 
@@ -1582,7 +1589,7 @@ return await runtime.RunAsync();
 
 ## 计划与升级检查
 
-在已验证的原始宿主上使用 `plan` 的 `--out baseline.json` 选项，或保留 `weave` 导出的 `astra-plan.json`。两者都能用作基线。`--out` 写入全新的 UTF-8 文件，若目标已存在则返回 1。只传 `--json` 输出到标准输出，同时指定 `--out` 时只写文件。`audit --json` 输出的是检查结果，不能直接充当基线。RC3 输出 `SchemaVersion = 18`，仍可直接读取 17。其他格式、数据不一致或将新版语义伪装成旧格式时返回 `AM160`。请保留旧计划，核对新结果后再单独批准新基线。
+在已验证的原始宿主上使用 `plan` 的 `--out baseline.json` 选项，或保留 `weave` 导出的 `astra-plan.json`。两者都能用作基线。`--out` 写入全新的 UTF-8 文件，若目标已存在则返回 1。只传 `--json` 输出到标准输出，同时指定 `--out` 时只写文件。`audit --json` 输出的是检查结果，不能直接充当基线。1.2 输出 `SchemaVersion = 19`，仍可直接读取 17 和 18。其他格式、数据不一致或将新版语义伪装成旧格式时返回 `AM160`。请保留旧计划，核对新结果后再单独批准新基线。
 
 下面的代码在应用内保存并检查计划。实际项目中将保存和复核分别放在两个版本上执行。保存前应确认该版本的业务测试已经通过。
 
@@ -1633,6 +1640,8 @@ await session.RunAsync();
 | 顶层 `Interfaces` | 接口所属程序集、完整名称、目标类、实现者和 `Slots` 分派映射。空标记接口也会单独记录 |
 
 所有计划均包含 `Refmaps`、`Hooks`、`Targets`、`Members`、`Interfaces`、`Constructors`、`Selections` 和 `Groups`。没有对应操作时使用空数组。`Hooks` 只包含实际生效的处理器与目标方法组合，同一处理器可能有多行。`Hooks[].Merged` 为 `true` 表示该回调合并进宿主，缺省表示外部调用。`AM176` 要求复核成员映射、只读性或映射与覆盖的原始方法体变化。`AM185` 表示接口或其分派关系变化。指纹只覆盖被检查的方法本身。
+
+`Members[].Kind` 的 `UniqueProperty` 和 `UniqueEvent` 描述元数据行。`UniqueField` 表示实际存储，访问器各自以 `InterfaceMethod` 或 `UniqueMethod` 出现。`IsStatic`、访问器签名与声明需要一致。
 
 `Members[].HasInitializer` 表示编译器生成了需要迁移的字段赋值。`Constructors` 按目标类型列出相关的实例构造链或静态构造器。`Kind` 区分直接调用基类的 `Root`、同类委托 `Delegating` 和 `Static`。`Calls` 给出实际的委托或基类签名。`Synthesized` 标记新建的静态构造器，`BeforeFieldInit` 标记要清除的原始类型标志。`Initializers` 按写入顺序列出插件与源字段，同一模板的同类字段共享原始初始化方法体的哈希。构造器、链路、顺序或初始化方法体变化会产生 `AM193`。见 [更改委托关系后的报告](Audit-v0.6.0-ConstructorChange.html)。
 

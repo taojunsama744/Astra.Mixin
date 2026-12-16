@@ -4,9 +4,11 @@
 
 Astra Mixin lets you change the rules of a managed C# game with a separate mod DLL. Select a class and a method, write a typed handler, then preview exactly where it will run. Astra weaves a copy of the game assemblies before their first load. The original files stay intact.
 
-**1.1.0-preview.1** · .NET 11 · C# 15 · [MIT](LICENSE)
+**1.2.0-preview.1** · .NET 11 · C# 15 · [MIT](LICENSE)
 
 Try the [expression tutorial](docs/Expressions.md). Select `price * units` to discount apples while leaving delivery and the price of pears unchanged. Inspect the original method with `targets --expressions`, then generate a typed handler with `new --expression`.
+
+Next, [give each shop its own history](docs/Members.md). One mod adds two properties and an event. A second mod prints receipts through a shared C# interface and still runs if you remove the first mod.
 
 ## One change, one building
 
@@ -69,6 +71,8 @@ The repository contains source. To build a portable kit with `cli/`, `demo/`, `p
 | Compose around another mod | `[WrapOperation]` or `[WrapMethod]` | Call the typed continuation to let the next handler run. |
 | Carry a value from entry to exit | `[Share]` | A fresh slot belongs to one invocation. Recursion and other mods stay isolated by default. |
 | Inspect or edit a local | `locals` and `[LocalCapture]` | Check type, assignment and scope. Writing requires `Writable = true` and `ref`. |
+| Edit part of a calculation | `[ModifyExpressionValue]` and `[Expression]` | Inspect original operands and offsets. Select an exact match or explicitly confirm an occurrence in the wizard. |
+| Keep per-instance state | `[Unique]` and `[MixinInterface]` | Store properties or events privately and expose only the shared contract. |
 | Support a changed signature | `[Surrogate]` | The primary wins if compatible. Otherwise exactly one alternate must match. |
 
 Check the [supported method signatures](docs/Signatures.md) before choosing a patch. See the [author reference](docs/AuthorGuide.md), [public signatures](docs/PublicAPI.md), [Java comparison](docs/MixinParity.en.md) and [Chinese API manual](docs/API.md). The `Astra.Mixin` package includes English XML documentation, a Roslyn analyzer, source generators and code fixes.

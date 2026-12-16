@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import tempfile
 
+from check_freeze import PLAN
 from check_pulse import ROOT, VERSION, require
 
 
@@ -54,7 +55,7 @@ def check(opt, work):
                             "--json"), "policy path leaked into plan")
     base = json.loads(text)
     env = base["Environment"]
-    require(base["SchemaVersion"] == 18 and env["Side"] == "Client" and env["Flags"] == [], "side")
+    require(base["SchemaVersion"] == PLAN and env["Side"] == "Client" and env["Flags"] == [], "side")
     require(env["Services"][0]["Id"] == env["ConfigPlugins"][0]["Service"] ==
             env["ServicePoints"][0]["Service"] == "beacon.service", "extension origin")
     require([d["Apply"] for d in env["Decisions"]] == [True, False, False, False] and

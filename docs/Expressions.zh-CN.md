@@ -1,6 +1,6 @@
 # 只改小计，保留配送费
 
-[English](Expressions.md) · [中文教程](Tutorial.zh-CN.md) · [签名支持表](Signatures.zh-CN.md) · [示例源码](../samples/FarmStand/Program.cs)
+[English](Expressions.md) · [中文教程](Tutorial.zh-CN.md) · [签名支持表](Signatures.zh-CN.md) · [示例源码](../samples/FarmStand/Program.cs) · [下一步，叠加记账和收据模组](Members.zh-CN.md)
 
 农贸摊卖 3 个单价 100 的苹果，另收配送费 60。只给苹果打五折，正确结果是 **210**。把最后的 360 除以二会连配送费一起打折。用 `Expression` 选中 `price * units`，就能让游戏继续执行原来的加法。
 
@@ -13,7 +13,7 @@ dotnet src/Astra.Mixin.Cli/bin/Release/net11.0/Astra.Mixin.Cli.dll targets sampl
 dotnet src/Astra.Mixin.Cli/bin/Release/net11.0/Astra.Mixin.Cli.dll new farm.half --game samples/FarmStand/bin/Release/net11.0/FarmStand.dll --target "Stand::Quote" --expression "price * units" --out .local/Half
 ```
 
-列表按原始 IL 顺序显示表达式、结果类型和偏移。也可以在交互向导中选 **9 修改表达式结果**。预览不运行游戏，生成时要求目标唯一。编辑 `.local/Half/Mixin.cs`，把 `return current;` 改成下面这一行。
+列表按原始 IL 顺序显示表达式、结果类型和偏移。也可以在交互向导中选 **9 修改表达式结果**。预览不运行游戏。直接用 `--expression` 生成时要求目标唯一。编辑 `.local/Half/Mixin.cs`，把 `return current;` 改成下面这一行。
 
 ```csharp
 return item == "apple" ? current / 2 : current;
@@ -55,7 +55,7 @@ public static bool AllowPurchase(bool current, int coins, int total)
 
 ## 命中不唯一时
 
-- `AM131` 给出候选数和原始偏移。先缩小表达式或用 `Slice` 把整段计算圈进来。确认恰有两处、只要第二处时，手写 `[ModifyExpressionValue("Quote", Require = 2, Ordinal = 1)]`。单独设置 `Require = 2` 会改两处。
+- `AM131` 给出候选数和原始偏移。先缩小表达式或用 `Slice` 把整段计算圈进来。也可在向导里选择对应的行，核对偏移后输入 `y` 确认。如果选了两处中的第二处，向导会写入 `Require = 2, Ordinal = 1`。以后候选总数改变会停止织入。即使数量没变，升级后也要复核顺序。单独设置 `Require = 2` 会改两处。
 - `ASA045` 或 `AM340` 表示表达式语法或配对错误。检查报错列，使用单参数 `ModifyExpressionValue`，不要再混入成员或字符串过滤器。
 - `AM139` 表示结果或参数类型不匹配。以 `targets --expressions` 的结果类型为准。外层方法的返回类型可能不同。
 - 游戏更新时用 `audit --baseline` 对照原计划。位置移动需要复核，默认条件下目标消失或重复会阻止执行。运行 `python eng/check_expressions.py` 可重现这些升级场景。

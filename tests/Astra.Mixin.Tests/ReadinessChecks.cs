@@ -85,12 +85,15 @@ internal static class ReadinessChecks
             Check(new OptionalMixinAttribute("Game", "Shop") is { Side: MixinSide.Any, Priority: 0, Id: null },
                 "optional activation");
         });
-        test("The 1.0 plan writer emits 18 and accepts a compatible 17 baseline", () =>
+        test("The plan writer emits 19 and accepts compatible 17 and 18 baselines", () =>
         {
             var current = MixinWeaver.Weave(f.Host, f.Plugin(Sources.Double)).Snapshot();
-            Check(current.SchemaVersion == 18 && PlanSnapshot.CurrentSchema == 18, "writer version");
-            var legacy = PlanSnapshot.Parse((current with { SchemaVersion = 17 }).ToJson());
-            Check(current.CompareTo(legacy).Status == AuditStatus.Ready, "legacy plan");
+            Check(current.SchemaVersion == 19 && PlanSnapshot.CurrentSchema == 19, "writer version");
+            foreach (int version in new[] { 17, 18 })
+            {
+                var legacy = PlanSnapshot.Parse((current with { SchemaVersion = version }).ToJson());
+                Check(current.CompareTo(legacy).Status == AuditStatus.Ready, "legacy plan");
+            }
         });
 
         string first = f.Plugin(Sources.Double, ", Id = \"aaa\"", "OrderZ");

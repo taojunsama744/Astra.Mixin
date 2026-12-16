@@ -13,7 +13,7 @@ dotnet src/Astra.Mixin.Cli/bin/Release/net11.0/Astra.Mixin.Cli.dll targets sampl
 dotnet src/Astra.Mixin.Cli/bin/Release/net11.0/Astra.Mixin.Cli.dll new farm.half --game samples/FarmStand/bin/Release/net11.0/FarmStand.dll --target "Stand::Quote" --expression "price * units" --out .local/Half
 ```
 
-The list shows the pattern, result type and original offset in IL order. Option **9** in the interactive wizard uses the same list. Preview reads metadata without running the game. Generation requires a unique match. Open `.local/Half/Mixin.cs` and replace `return current;` with the following line.
+The list shows the pattern, result type and original offset in IL order. Option **9** in the interactive wizard uses the same list. Preview reads metadata without running the game. The `--expression` flag requires a unique match. Open `.local/Half/Mixin.cs` and replace `return current;` with the following line.
 
 ```csharp
 return item == "apple" ? current / 2 : current;
@@ -25,6 +25,8 @@ dotnet run --project .local/Half/Mod.csproj -c Release
 ```
 
 Expect `apple=210 pear=360 affordable=True`. Pears still cost 360. The game's original affordability check sees the new price and accepts the player's 250 coins.
+
+Next, [add a ledger and print receipts](Members.md). Keep this discount DLL and run all three mods together.
 
 ## Write a rule by hand
 
@@ -55,7 +57,7 @@ Patterns describe original managed IL within a basic block. Astra does not execu
 
 ## Resolve ambiguity
 
-- `AM131` reports counts and original offsets. Refine the expression or enclose the entire computation in a `Slice`. For exactly two occurrences, use `[ModifyExpressionValue("Quote", Require = 2, Ordinal = 1)]` to select the second. `Require = 2` alone changes both.
+- `AM131` reports counts and original offsets. Refine the expression or enclose the entire computation in a `Slice`. The interactive wizard shows each occurrence. Select a row and confirm with `y` to bind by order. For the second of two it writes `[ModifyExpressionValue("Quote", Require = 2, Ordinal = 1)]`. A changed count will block the patch. Review the order after an update even if the count stays the same. `Require = 2` alone changes both.
 - `ASA045` or `AM340` indicates a malformed pattern or declaration. Check the column and pair a single `Expression` with the one-argument `ModifyExpressionValue`. Omit member and string filters.
 - For `AM139` check the result type in `targets --expressions`. It can differ from the enclosing return type.
 - Keep an approved plan for `audit --baseline` after game updates. Moved matches require review. Missing or repeated matches block by default. Run `python eng/check_expressions.py` to replay these changes.

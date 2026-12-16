@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+from check_freeze import PLAN
 from check_pulse import ROOT, VERSION, require
 
 
@@ -44,7 +45,7 @@ def check(opt, work):
         plan = json.loads(text)
         hook, = plan["Hooks"]
         row, = plan["Selections"]
-        require(plan["SchemaVersion"] == 18 and hook["Point"] == "Multi" and hook["Slice"] is None, "multi")
+        require(plan["SchemaVersion"] == PLAN and hook["Point"] == "Multi" and hook["Slice"] is None, "multi")
         parts = row["Slices"]
         require([s["Id"] for s in parts] == ["encore", "opening"] and len(row["SliceSha256"]) == 64, "slice IDs")
         offsets = []

@@ -2,11 +2,17 @@
 
 [快速开始](../README.md) · [接口冻结与同包复测](Freeze-v1.0.md) · [当前验收记录](Roadmap.md#验收记录) · [公开签名](PublicAPI.md) · [运行时语义](API.md)
 
+## 1.2 成员合并预览
+
+`1.2.0-preview.1` 的契约程序集为 `1.2.0.0`。`UniqueAttribute` 扩展到属性和事件。`MemberKind` 在原枚举末尾追加 `UniqueProperty = 7`、`UniqueEvent = 8`。编译诊断增加 `ASA046`、`ASA047`，织入诊断增加 `AM341`、`AM342`。[两模组示例](Members.zh-CN.md)演示如何通过接口共享状态。
+
+1.2 写入计划格式 19，继续读取格式 17 和 18。消费计划的工具应更新枚举列表，并同时核对属性、事件、访问器和后备字段。RC2 Local.4、RC3 和 1.1 的插件可用原二进制试运行。旧版加载器会以 `AM151` 拒绝依赖新契约的模组。回退时请一起恢复对应版本的工具、插件、原始游戏和计划，保留新旧两套输出。不要直接修改计划版本号。
+
 ## 1.1 表达式预览
 
 `1.1.0-preview.1` 的契约程序集为 `1.1.0.0`。1.0 的方法、默认值和三参数 `ModifyExpressionValue` 保持原样，新增单参数构造器与 `ExpressionAttribute`。构建诊断增加 `ASA045`，织入诊断增加 `AM340`。请同步升级 CLI、游戏加载器与契约包。
 
-计划仍写格式 18。新表达式使用 `ModifyExpressionValue`、空 `Operation` 和 `Selections[].PointSpec` 中的 `Expression ` 前缀。旧工具无法消费这种新绑定。保留原版插件、游戏与计划以便整体回退。1.0 冻结文件不改动，校验脚本会逐项核对新增接口，再与 RC3 原始指纹比对。
+1.1 写入格式 18。新表达式使用 `ModifyExpressionValue`、空 `Operation` 和 `Selections[].PointSpec` 中的 `Expression ` 前缀。旧工具无法消费这种新绑定。保留原版插件、游戏与计划以便整体回退。1.0 冻结文件不改动，校验脚本会逐项核对新增接口，再与 RC3 原始指纹比对。
 
 ## RC3 的升级与回退
 

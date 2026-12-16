@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+from check_freeze import PLAN
 from check_pulse import ROOT, VERSION, require
 
 
@@ -44,7 +45,7 @@ def check(opt, work):
     text = run(cli, "plan", app, *mods, "--json")
     require(text == run(cli, "plan", app, "--mod", labels, "--mod", rates, "--json"), "plugin order")
     plan = json.loads(text)
-    require(plan["SchemaVersion"] == 18 and len(plan["Hooks"]) == 5, "schema and hook count")
+    require(plan["SchemaVersion"] == PLAN and len(plan["Hooks"]) == 5, "schema and hook count")
     typed, = [h for h in plan["Hooks"] if h["Point"] == "ModifyVariable"]
     capture, = [h for h in plan["Hooks"] if h["Point"] == "InvokeAssign"]
     require(typed["LocalTypeOrdinal"] == 1 and typed["LocalIndex"] == 1 and

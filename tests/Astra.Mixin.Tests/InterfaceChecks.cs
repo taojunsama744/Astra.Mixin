@@ -310,7 +310,17 @@ internal static class InterfaceChecks
         InvalidContract("Non-public contract", "AM180", "internal interface I {}", ": I", "");
         InvalidContract("Ref argument on interface", "AM180", "public interface I { void Set(ref int n); }", ": I", "public void Set(ref int n) {}");
         InvalidContract("Virtual implementation", "AM181", "public interface I { int Read(); }", ": I", "public virtual int Read() => 1;");
-        InvalidContract("Compiler-generated auto-property storage", "AM170", "public interface I { int Value { get; } }", ": I", "public int Value { get; }");
+        test("Compiler-generated auto-property storage implements a read-only contract", () =>
+        {
+            var mod = w.Plugin("Auto", """
+                using Astra.Mixin;
+                public interface I { int Value { get; } }
+                [Mixin(typeof(Wallet)), MixinInterface] public class Patch : I { public int Value { get; } = 9; }
+                """);
+            using var runtime = MixinRuntime.Load(w.HostPath, mod);
+            var wallet = Instance(runtime);
+            Check(Equals(wallet.GetType().GetInterface("I")!.GetProperty("Value")!.GetValue(wallet), 9), "missing initial value");
+        });
         InvalidContract("Property with unrelated accessor", "AM181", "public interface I { int Value { get; } }", ": I", "public int Value { get => 0; set {} }");
         InvalidContract("Interface role plus patch", "AM181", "public interface I { int Adjust(int n); }", ": I",
             """[ModifyReturnValue("Quote")] public int Adjust(int n) => n;""");

@@ -1,4 +1,4 @@
-"""Replay pinned historical releases through RC3 against the candidate CLI."""
+"""Replay pinned historical releases through 1.1 against the candidate CLI."""
 import argparse
 from difflib import SequenceMatcher
 from hashlib import sha256
@@ -44,6 +44,7 @@ def compare_packages(work, old, version, bundle):
 
 def pinned_version(archive):
     releases = {
+        "d5e38d9a76017ba6de5b8582ea2e546007fe6b0b1dac45b459581c89180ef2a1": "1.1.0-preview.1",
         check_freeze.BASELINE["archiveSha256"]: check_freeze.BASELINE["reference"],
         "9d1e65625c5840be4e0728180d9d3a9fa57ac5411ff24f970bda3d996a9a6a77": "1.0.0-rc.2.local.4",
         "c8a028ffd80e998dc62083e2c127283bb7deb3682f624b496aa806900e2d5ba6": "1.0.0-rc.2.local.3",
@@ -65,7 +66,7 @@ def pinned_version(archive):
 
 
 def plan_schema(version):
-    return 18 if version == check_freeze.BASELINE["reference"] else 17
+    return 18 if version in (check_freeze.BASELINE["reference"], "1.1.0-preview.1") else 17
 
 
 def check_rc3_api(previous, current):
@@ -125,12 +126,43 @@ def replay(work, options):
         require(result.returncode == status, f"{args} -> {result.returncode} {result.stdout} {result.stderr}")
         return result.stdout.strip()
 
-    if version == check_freeze.BASELINE["reference"]:
+    if version in (check_freeze.BASELINE["reference"], "1.1.0-preview.1"):
         check_freeze.verify(old, previous)
         check_freeze.verify(ROOT, current)
     else:
         legacy_contracts(old, version, previous, current, command)
     replay_plugins(work, old, version, previous, current, command)
+    if version == "1.1.0-preview.1":
+        replay_expression(work, old, previous, current, command, options.bundle)
+
+
+def replay_expression(work, old, previous, current, command, bundle):
+    """Compile once with the previous author kit. Upgrade the loader and then roll back."""
+    game = old / "demo/farmstand/FarmStand.dll"
+    project = work / "Discount"
+    command(previous, "new", "farm.half", "--game", game, "--target", "Stand::Quote",
+            "--expression", "price * units", "--out", project)
+    path = project / "Mixin.cs"
+    source = path.read_text(encoding="utf8").replace("return current;", 'return item == "apple" ? current / 2 : current;')
+    path.write_text(source, encoding="utf8")
+    command("build", project, "-c", "Release", "--disable-build-servers", "-m:1",
+            "--source", old / "packages", "--packages", work / "cache")
+    release = Path("bin/Release/net11.0")
+    mod = project / release / "AstraPlugin.farm.half.dll"
+    saved = work / "discount.json"
+    command(previous, "plan", game, "--mod", mod, "--out", saved)
+    originals = {p: sha256(p.read_bytes()).digest() for p in (game, mod, saved)}
+    for cli in (previous, current, previous):
+        require(command(cli, "run", game, "--mod", mod, "--baseline", saved) ==
+                "apple=210 pear=360 affordable=True", "1.1 expression or rollback drift")
+    require(all(sha256(p.read_bytes()).digest() == digest for p, digest in originals.items()), "Changed a 1.1 input")
+    folder = ROOT / "demo/farmstand" if bundle else ROOT / "samples/FarmStand" / release
+    mods = folder / "mods" if bundle else ROOT / "samples/FarmStandMods/Ledger" / release
+    blocked = json.loads(command(previous, "audit", folder / "FarmStand.dll", "--mod",
+                                 mods / "FarmStand.Ledger.dll", "--json", status=2))
+    require(blocked["Status"] == "Blocked" and any(f["Code"] == "AM151" and "Astra.Mixin" in f["Message"]
+            for f in blocked["Findings"]), "old loader accepted a newer member contract")
+    print("PASS 1.1 expression plugin and plan across upgrade and rollback, older loader rejects 1.2 with AM151")
 
 
 def legacy_contracts(old, version, previous, current, command):
@@ -186,7 +218,8 @@ public sealed class Astra.Mixin.OptionalMixinAttribute : System.Attribute
     if rc2 or version in ("1.0.0-preview.3", "1.0.0-rc.1.local.3", "1.0.0-rc.1.local.4"):
         # Preserve machine-readable contracts without freezing localized advice.
         for name in ("profile", "manifest", "mapping", "refmap", "plan", "audit", "resolve"):
-            check_schema(name, json.loads(command(previous, "schema", name)), json.loads(command(current, "schema", name)))
+            check_schema(name, json.loads(command(previous, "schema", name)),
+                         check_freeze.rc3_schema(name, json.loads(command(current, "schema", name)), VERSION))
         def weaver_codes(cli):
             return sorted(row["Code"] for row in json.loads(command(cli, "explain", "--weaver", "--json")))
         added = ["AM215", "AM216", "AM217", "AM218", "AM219", "AM283", *check_freeze.WEAVER_ADDITIONS]
@@ -214,7 +247,7 @@ def replay_plugins(work, old, version, previous, current, command):
         after = json.loads(command(current, "plan", *inputs, "--json"))
         # The emitted host may reference a newer contract. Everything else, including
         # hook order, candidates, original offsets and digests, must still agree.
-        for plan, schema in ((prior, plan_schema(version)), (after, 18)):
+        for plan, schema in ((prior, plan_schema(version)), (after, check_freeze.PLAN)):
             require(plan.pop("SchemaVersion") == schema and len(plan.pop("OutputSha256")) == 64, "Missing plan fields")
         require(prior == after, f"{name} plan drift")
         ready = json.loads(command(current, "audit", *inputs, "--baseline", path, "--json"))
@@ -232,7 +265,7 @@ def replay_plugins(work, old, version, previous, current, command):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("previous", type=Path, help="pinned release from 0.19.0 through RC3")
+    parser.add_argument("previous", type=Path, help="pinned release from 0.19.0 through 1.1.0-preview.1")
     parser.add_argument("--bundle", action="store_true")
     parser.add_argument("--packages", action="store_true", help="also run SDK ApiCompat on the actual three library packages")
     with tempfile.TemporaryDirectory(prefix="astra-replay-") as temp:

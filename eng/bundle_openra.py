@@ -10,6 +10,7 @@ SAMPLE_FILES = (
     "README.md", "OpenRA-Lab.slnx", "Directory.Build.props", "Play.cmd", "New-Mod.cmd",
     "Offline/Offline.csproj", "Offline/Program.cs", "Headless/Headless.csproj", "Headless/DisplayAdapter.cs",
     "DoubleOre/DoubleOre.csproj", "DoubleOre/Mixin.cs", "Storage/Storage.csproj", "Storage/Mixin.cs",
+    "Capacity/Capacity.csproj", "Capacity/Mixin.cs", "CapacityLog/CapacityLog.csproj", "CapacityLog/Mixin.cs",
     "Client.cmd", "Play-Solo.cmd", "New-Client-Mod.cmd", "ClientTest/Project.props", "ClientTest/ClientTest.csproj",
     "ClientTest/Scenario.cs", "PowerPlant/PowerPlant.csproj", "PowerPlant/Mixin.cs",
     "ClientTest/PriceTrace.cs", "GridFee/GridFee.csproj", "GridFee/Mixin.cs", "EarlyFee/EarlyFee.csproj",

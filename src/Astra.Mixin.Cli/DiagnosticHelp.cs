@@ -59,6 +59,8 @@ internal static class DiagnosticHelp
             "Add ref to a shared parameter."),
         new("ASA044", ["AM219"], "Put Surrogate on a same-name overload. Keep one matching alternative for each unsupported target signature."),
         new("ASA045", ["AM340"], "Pair one Expression with ModifyExpressionValue(method). Use the deployed parameter names or $0, $1 and a single supported expression."),
+        new("ASA046", ["AM341"], "Use Unique once on a non-indexed property or event, or bind its accessors through MixinInterface. Do not mark the generated storage again."),
+        new("ASA047", ["AM342"], "Use a synchronous Unique helper with by-value arguments and result. Keep ref, unsafe and byref-like types outside its signature."),
         new("ASG001", [], "Use a partial target and a single ordinary source annotated with GenerateMixin in the same compilation."),
         new("ASG002", [], "Rename one of the colliding members before composing the source types."),
         new("ASG003", ["AM313"], "Declare a public static partial bridge in a top-level static partial class. Use an explicit owner for static access."),

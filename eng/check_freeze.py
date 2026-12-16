@@ -1,6 +1,7 @@
 """Compare the 1.0 contract against its reviewed RC3 baseline. Never rewrite the baseline."""
 import argparse
 from hashlib import sha256
+from copy import deepcopy
 import json
 from pathlib import Path
 import re
@@ -10,10 +11,12 @@ from xml.etree import ElementTree
 
 BASELINE = json.loads(Path(__file__).with_name("frozen-1.0.json").read_bytes())
 SCHEMAS = ("profile", "manifest", "mapping", "refmap", "resolve", "plan", "audit")
-CONTRACTS = {"1.0.0": BASELINE["surface"]["contract"], "1.1.0": "1.1.0.0"}
+CONTRACTS = {"1.0.0": BASELINE["surface"]["contract"], "1.1.0": "1.1.0.0", "1.2.0": "1.2.0.0"}
+PLAN = 19
 OPTIONS = {"targets": "--expressions Type::Method", "new": "--expression PATTERN"}
-COMPILER_ADDITIONS = {"ASA045": ["AM340"]}
-WEAVER_ADDITIONS = {"AM340": []}
+EXPRESSION_DIAGNOSTICS = {"ASA045": ["AM340"]}
+COMPILER_ADDITIONS = {**EXPRESSION_DIAGNOSTICS, "ASA046": ["AM341"], "ASA047": ["AM342"]}
+WEAVER_ADDITIONS = {code: [] for codes in COMPILER_ADDITIONS.values() for code in codes}
 
 
 def release_line(version):
@@ -25,8 +28,22 @@ def release_line(version):
 
 def rc3_api(document, version):
     """Remove exactly the reviewed extensions. Anything else must match the original RC3 hash."""
-    if release_line(version) == "1.0.0":
+    line = release_line(version)
+    if line == "1.0.0":
         return document
+    if line == "1.2.0":
+        replacements = [
+            ("[AttributeUsage(Method, Property, Field, Event, AllowMultiple=False, Inherited=False)]\n"
+             "public sealed class Astra.Mixin.UniqueAttribute",
+             "[AttributeUsage(Method, Field, AllowMultiple=False, Inherited=False)]\n"
+             "public sealed class Astra.Mixin.UniqueAttribute"),
+            ("    UniqueProperty = 7\n", ""), ("    UniqueEvent = 8\n", ""),
+            ("    public const int CurrentSchema = 19\n", "    public const int CurrentSchema = 18\n"),
+        ]
+        for addition, original in replacements:
+            if document.count(addition) != 1:
+                raise RuntimeError(f"Missing or repeated reviewed API: {addition.strip()}")
+            document = document.replace(addition, original)
     for addition in ("""[AttributeUsage(Method, AllowMultiple=False, Inherited=False)]
 public sealed class Astra.Mixin.ExpressionAttribute : System.Attribute
     public ExpressionAttribute(string pattern)
@@ -37,6 +54,22 @@ public sealed class Astra.Mixin.ExpressionAttribute : System.Attribute
             raise RuntimeError(f"Missing or repeated reviewed API: {addition.strip()}")
         document = document.replace(addition, "")
     return document
+
+
+def rc3_schema(name, schema, version):
+    if release_line(version) != "1.2.0" or name not in ("plan", "audit"):
+        return schema
+    original = deepcopy(schema)
+    properties = original["properties"]
+    kinds = properties["Members"]["items"]["properties"]["Kind"]["enum"]
+    if kinds[-2:] != ["UniqueProperty", "UniqueEvent"]:
+        raise RuntimeError("Expected the reviewed property and event kinds")
+    del kinds[-2:]
+    if name == "plan":
+        if properties["SchemaVersion"]["const"] != PLAN:
+            raise RuntimeError("Unexpected schema version for member plans")
+        properties["SchemaVersion"]["const"] = 18
+    return original
 
 
 def rc3_diagnostics(rows, additions):
@@ -98,12 +131,12 @@ def measure(root, cli, env=None):
         schema = json.loads(call("schema", name))
         if schema != json.loads((root / "docs/schemas" / (name + ".schema.json")).read_bytes()):
             raise RuntimeError(f"CLI and documented {name} schema disagree")
-        schemas[name] = fingerprint(schema)
+        schemas[name] = fingerprint(rc3_schema(name, schema, line))
     compiler = json.loads(call("explain", "--json"))
     weaver = json.loads(call("explain", "--weaver", "--json"))
     if line != "1.0.0":
-        compiler = rc3_diagnostics(compiler, COMPILER_ADDITIONS)
-        weaver = rc3_diagnostics(weaver, WEAVER_ADDITIONS)
+        compiler = rc3_diagnostics(compiler, EXPRESSION_DIAGNOSTICS if line == "1.1.0" else COMPILER_ADDITIONS)
+        weaver = rc3_diagnostics(weaver, {"AM340": []} if line == "1.1.0" else WEAVER_ADDITIONS)
     return {
         "framework": props.findtext("PropertyGroup/TargetFramework"),
         "contract": info["ContractVersion"],
@@ -118,7 +151,7 @@ def measure(root, cli, env=None):
 
 def verify(root, cli, env=None):
     line = release_line(ElementTree.parse(root / "Directory.Build.props").findtext("PropertyGroup/Version"))
-    expected = dict(BASELINE["surface"], contract=CONTRACTS[line])
+    expected = dict(BASELINE["surface"], contract=CONTRACTS[line], plan=PLAN if line == "1.2.0" else 18)
     current = measure(root, cli, env)
     compare(expected, current)
     print(f"PASS 1.0 freeze + reviewed {line} surface: 3 API snapshots, 7 JSON schemas, CLI commands and diagnostic mappings", flush=True)

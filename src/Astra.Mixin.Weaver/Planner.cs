@@ -177,10 +177,8 @@ internal static partial class Planner
                 try
                 {
                     var surrogates = CollectSurrogates(ref handlers);
-                    if (mixin == null || !type.IsPublic || type.HasGenericParameters ||
-                        handlers.Length == 0 && !type.CustomAttributes.Any(Is<MixinInterfaceAttribute>) &&
-                        !type.Methods.Any(m => m.CustomAttributes.Any(Is<OverwriteAttribute>)))
-                        throw new MixinException("AM110", $"{owner}: use a public top-level non-generic [Mixin] class with a handler, MixinInterface or Overwrite.");
+                    if (mixin == null || !type.IsPublic || type.HasGenericParameters || handlers.Length == 0 && !merge)
+                        throw new MixinException("AM110", $"{owner}: use a public top-level non-generic [Mixin] class with a handler or a member to merge.");
 
                     if (string.IsNullOrWhiteSpace(id))
                         throw new MixinException("AM111", $"{owner}: empty mixin ID.");
@@ -205,6 +203,9 @@ internal static partial class Planner
                         try
                         {
                             var members = merge ? new MemberPlan(id, priority, type, application, reserved, graph) : null;
+                            if (handlers.Length == 0 && members != null && members.Interfaces.Count == 0 &&
+                                !members.Reports.Any(r => r.Unique != null || r.Kind == MemberKind.Overwrite))
+                                throw new MixinException("AM110", $"{owner}: a Shadow alone does not modify the target.");
                             int first = hooks.Count;
                             foreach (var handler in handlers)
                             {
@@ -215,7 +216,7 @@ internal static partial class Planner
                                     audit.Error(e, mod.Name.Name, id, handler.FullName, Scope(target), application.Name);
                                 }
                             }
-                            if (members != null && (hooks.Count > first || members.Overwrites.Any() || members.Interfaces.Count != 0))
+                            if (members != null && (handlers.Length == 0 || hooks.Count > first || members.Overwrites.Any() || members.Interfaces.Count != 0))
                             {
                                 members.RemoveInactiveHandlers(hooks.Skip(first).Select(h => h.Handler).ToHashSet());
                                 merges.Add(members);

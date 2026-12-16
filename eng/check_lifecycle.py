@@ -8,6 +8,8 @@ import subprocess
 import tempfile
 from xml.etree import ElementTree
 
+from check_freeze import PLAN
+
 ROOT = Path(__file__).resolve().parents[1]
 PROPS = ElementTree.parse(ROOT / "Directory.Build.props")
 VERSION = PROPS.findtext("PropertyGroup/Version")
@@ -40,7 +42,7 @@ def check(opt, work):
             "incomplete text plan")
     source = run(cli, "plan", host, *mod, "--json")
     plan = json.loads(source)
-    require(plan["SchemaVersion"] == 18 and len(plan["Hooks"]) == 5, "schema or hooks")
+    require(plan["SchemaVersion"] == PLAN and len(plan["Hooks"]) == 5, "schema or hooks")
     ctors = {c["Kind"]: c for c in plan["Constructors"]}
     require(len(plan["Constructors"]) == 3 and ctors["Static"]["Synthesized"] and ctors["Static"]["BeforeFieldInit"],
             "missing static constructor")

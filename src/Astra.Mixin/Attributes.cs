@@ -64,8 +64,8 @@ public enum UniqueConflict
     Error
 }
 
-/// <summary>Merge private storage or a helper. A conflict never causes reuse of another member.</summary>
-[AttributeUsage(AttributeTargets.Field | AttributeTargets.Method, Inherited = false)]
+/// <summary>Merge private storage, a helper, property or event. Accessors and backing stores are isolated per mixin.</summary>
+[AttributeUsage(AttributeTargets.Field | AttributeTargets.Method | AttributeTargets.Property | AttributeTargets.Event, Inherited = false)]
 public sealed class UniqueAttribute : Attribute
 {
     /// <summary>The collision policy. The default gives each mixin its own private name.</summary>

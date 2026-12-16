@@ -565,7 +565,9 @@
               "UniqueMethod",
               "Handler",
               "InterfaceMethod",
-              "Overwrite"
+              "Overwrite",
+              "UniqueProperty",
+              "UniqueEvent"
             ]
           },
           "Source": {
