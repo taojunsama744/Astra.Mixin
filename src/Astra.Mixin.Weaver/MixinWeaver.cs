@@ -90,9 +90,8 @@ public static class MixinWeaver
                 audit.Interfaces = interfaces;
                 audit.Constructors = constructors;
                 audit.Targets = fingerprints;
-                bool blocked = audit.Findings.Count != 0 || denied != null;
-                audit.Findings.AddRange(shared);
-                if (blocked) return null;
+                audit.SharedWrites = shared;
+                if (audit.Findings.Count != 0 || denied != null) return null;
             }
             var targets = hooks.Select(h => h.Target.Module.Assembly)
                 .Concat(merges.Select(m => m.Target.Module.Assembly)).ToHashSet();

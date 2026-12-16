@@ -89,10 +89,16 @@ internal static class CheckAudit
         Value original = Run(Seq([cli, .. planArgs]))["stdout"];
         Value baseline = Write("saved plan.json", original);
         Value shared = Report("Shared", desk, Seq([.. mods, "--baseline", baseline]));
+        Value notice = shared["Findings"].Single();
+        Value chain = shared["Sites"].Single(s => s["Chain"].Length == 3);
         Require(
-            (shared["ComparedToBaseline"].HasValue && shared["Findings"] == Seq() &&
-                shared["Sites"].Any(s => (s["Chain"].Length == 3 && !s["Conflict"].HasValue))),
-            "Legal wrappers were flagged");
+            shared["ComparedToBaseline"].HasValue && !chain["Conflict"].HasValue &&
+            notice["Code"] == "AM188" && notice["Severity"] == "Info" &&
+            notice["Target"] == chain["Target"] && notice["Offset"] == chain["Offset"] &&
+            Collect(notice["Participants"].Select(p => Seq(p["Id"], p["Role"]))) ==
+                Seq(Seq("parcel.member", "WrapOperation"), Seq("parcel.allowance", "WrapOperation"),
+                    Seq("parcel.allowance", "ModifyExpressionValue")),
+            "Expected an informational AM188 with both wrappers and the value transform in dispatch order");
         Value ready = folder / "ready";
         Run(Seq([cli, "weave", desk, .. mods, "--baseline", baseline, "--out", ready]));
         Require(ParseJson(original) == ParseJson((ready / "astra-plan.json").ReadText()), "Saved plan and export differ");
@@ -128,7 +134,8 @@ internal static class CheckAudit
         }
         Value foreign = Write("unusual.json", Json(changed));
         Value wrongHost = Run(Seq([cli, "audit", desk, .. mods, "--baseline", foreign, "--html", "escaped.html", "--json"]), code: 2);
-        Require(ParseJson(wrongHost["stdout"])["Findings"][0]["Code"] == "AM161", "Expected a valid foreign plan");
+        Require(Collect(ParseJson(wrongHost["stdout"])["Findings"].Select(f => f["Code"])) == Seq("AM161", "AM188"),
+            "The blocking foreign-host diagnostic must precede the shared expression notice");
         Value escaped = (folder / "escaped.html").ReadText();
         Require((escaped.Has("Other&lt;test&gt;&amp;Host") && !escaped.Has("Other<test>")), "Unescaped HTML value");
         Log("PASS baseline round-trip, compatible chains, guarded execution and no overwrite");
@@ -183,7 +190,10 @@ internal static class CheckAudit
         Value competing = Seq([.. mods, "--mod", Redirect("Weekend"), "--mod", Redirect("Partner")]);
         Value conflict = Report("Conflict", desk, competing, status: "Blocked");
         Value site = Collect(conflict["Sites"].Where(s => s["Conflict"].HasValue)).First();
-        issue = conflict["Findings"].Single();
+        Require(conflict["Findings"].Length == 2 &&
+            conflict["Findings"].Single(f => f["Code"] == "AM188") == notice,
+            "Competing redirects must not change the shared expression notice");
+        issue = conflict["Findings"].Single(f => f["Code"] == "AM134");
         Require(
             (issue["Code"] == "AM134" && issue["Offset"] == site["Offset"] &&
                 Distinct(issue["Participants"].Select(c => c["Id"])) == Distinct(Seq("parcel.weekend", "parcel.partner")) &&

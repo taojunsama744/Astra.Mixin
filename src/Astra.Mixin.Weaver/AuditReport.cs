@@ -78,6 +78,7 @@ internal sealed class AuditCollector(string host)
     public GroupReport[] Groups { get; set; } = [];
     public TargetFingerprint[] Targets { get; set; } = [];
     public List<AuditFinding> Findings { get; } = [];
+    public AuditFinding[] SharedWrites { get; set; } = [];
 
     public void Error(MixinException error, string? mod = null, string? id = null, string? handler = null,
         string? assembly = null, string? target = null) =>
@@ -90,7 +91,7 @@ internal sealed class AuditCollector(string host)
 
     public AuditReport Finish()
     {
-        var denied = Findings.Where(f => f.Code is "AM187" or "AM188" && f.Severity == FindingSeverity.Error)
+        var denied = SharedWrites.Where(f => f.Severity == FindingSeverity.Error)
             .Select(f => (f.Assembly, f.Target, f.Offset)).ToHashSet();
         var originals = Targets.SelectMany(t => t.Sites.Select(site =>
             (Key: (t.Assembly, t.Method, site.Offset), site.Instruction))).ToDictionary(s => s.Key, s => s.Instruction);
@@ -117,7 +118,11 @@ internal sealed class AuditCollector(string host)
                     Assignment = h.Assignments.Length == 0 ? null :
                             h.Assignments[Array.BinarySearch(h.Offsets, g.Key.offset)]
                 }).ToArray())).ToArray();
-        var findings = Findings.Concat(Selections.Where(s => s.ExpectationMissed).Select(s => s.ExpectationFinding()));
+        // Compare the baseline first. A shared site must never obscure the reason
+        // for rejecting a plan, even when only one sharing policy is strict.
+        var findings = Findings.Concat(SharedWrites.Where(f => f.Severity == FindingSeverity.Error))
+            .Concat(SharedWrites.Where(f => f.Severity != FindingSeverity.Error))
+            .Concat(Selections.Where(s => s.ExpectationMissed).Select(s => s.ExpectationFinding()));
         return new(Host, Hooks.Length, sites, findings.ToArray())
         {
             Environment = Environment,
